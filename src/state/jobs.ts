@@ -1,0 +1,62 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { create } from 'zustand';
+import { SERVER, convert, readPdf } from '../books/convert';
+import { guessGenre } from '../books/genre';
+import { BookError, bookId, readBook, type RawBook, type Trouble } from '../books/import';
+import { pack } from '../books/library';
+import type { Genre } from '../books/types';
+import { readPicked, saveText } from '../services/files';
+import { tell } from '../services/notify';
+import { LIMITS, useBilli } from './store';
+
+/** A book on its way to the shelf. */
+export type Job = { id: string; title: string; author: string; genre: Genre; done: number; total: number; state: 'asking' | 'working' | 'ready' | 'failed'; why?: string; raw?: RawBook };
+export const useJob = create<{ job: Job | null }>(() => ({ job: null }));
+const set = (p: Partial<Job>) => useJob.setState((s) => ({ job: s.job && { ...s.job, ...p } }));
+
+const WHY: Record<Trouble, string> = {
+  locked: 'This book is locked by the shop that sold it, so it can’t be opened here.',
+  empty: 'There were no words in this file. If it’s a scan, it can’t be read yet.',
+  pdf: 'PDFs need the book server, which isn’t connected in this version. An EPUB, Word or text file will work.',
+  kindle: 'Kindle files can’t be opened. Look for an EPUB copy of the same book.',
+  format: 'This kind of file isn’t a book I can read. EPUB, Word, text and web pages work.',
+  broken: 'This file is damaged, or it stopped halfway through downloading. Try downloading it again.',
+};
+
+export const booksLeft = () => { const { plan } = useBilli.getState(); return Math.max(0, LIMITS[plan.kind] - plan.used); };
+
+export async function pickBook(): Promise<'picked' | 'none'> {
+  const got = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+  if (got.canceled || !got.assets?.[0]) return 'none';
+  const file = got.assets[0];
+  useJob.setState({ job: { id: '', title: file.name, author: '', genre: 'adventure', done: 0, total: 0, state: 'working' } });
+  // Let the screen show that it has started before the heavy work begins.
+  await new Promise((ok) => setTimeout(ok, 60));
+  try {
+    const bytes = await readPicked(file), id = bookId(bytes), held = useBilli.getState().uploads.find((u) => u.id === id);
+    if (held) { useBilli.getState().set({ current: id }); set({ id, title: held.title, state: 'ready', done: 1, total: 1, why: 'You already had this one, so it didn’t use up a book.' }); return 'picked'; }
+    let raw: RawBook;
+    try { raw = readBook(bytes, file.name); } catch (e) { if (e instanceof BookError && e.why === 'pdf' && SERVER) raw = await readPdf(bytes); else throw e; }
+    set({ id, title: raw.title, author: raw.author, genre: guessGenre(raw.chapters), total: raw.chapters.length, state: 'asking', raw });
+  } catch (e) {
+    const why = e instanceof BookError ? WHY[e.why] : (e as Error).message in WHY ? WHY[(e as Error).message as Trouble] : WHY.broken;
+    set({ state: 'failed', why, raw: undefined });
+  }
+  return 'picked';
+}
+
+export async function makeBook() {
+  const job = useJob.getState().job;
+  if (!job?.raw) return;
+  set({ state: 'working', done: 0 });
+  try {
+    const { text } = await convert(job.raw, (done) => set({ done }));
+    await saveText(job.id, JSON.stringify(pack(text)));
+    useBilli.getState().addBook({ id: job.id, title: job.title.trim() || 'Untitled', author: job.author.trim(), genre: job.genre, chapterSizes: text.chapters.map((c) => c.beats.length), source: 'upload' }, true);
+    set({ state: 'ready', raw: undefined });
+    void tell(`${job.title} is ready.`);
+  } catch {
+    set({ state: 'failed', why: 'Something went wrong while I was sorting the pages. It didn’t use up a book, so you can try again.', raw: undefined });
+    void tell(`${job.title} couldn’t be prepared.`);
+  }
+}

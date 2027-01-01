@@ -4,7 +4,7 @@ import Svg, { G } from 'react-native-svg';
 import type { Director } from '../cat/director';
 import { compose, windowRain, type Cast } from '../cat/player';
 import { setArt, setSky, type SetLook } from '../cat/sets';
-import type { Cam, SetId } from '../cat/scenes';
+import { SCENES, type Cam, type SetId } from '../cat/scenes';
 import { Paper } from './Paper';
 
 /** The picture is this many units wide at rest. A grown cat is about 230 tall. */
@@ -24,6 +24,8 @@ type Props = {
   zoom?: number;
   /** False stops the clock, for a tab nobody is looking at. */
   active?: boolean;
+  /** Lets a scene take her to its own set, such as the front door. */
+  follow?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -38,34 +40,26 @@ const Backdrop = memo(function Backdrop({ art, id, view, cam, width, height }: {
 const camera = (c: Cam) => `scale(${c.s.toFixed(3)}) translate(${(-c.x).toFixed(1)} ${c.y.toFixed(1)})`;
 
 /** A set with her in it, drawn on twos: 12 pictures a second. */
-export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, active = true, style }: Props) {
+export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, active = true, follow, style }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const clock = useRef(0);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let last = Date.now();
-    const timer = setInterval(() => {
-      const now = Date.now();
-      // After a pause the clock carries on from where it was.
-      clock.current += Math.min(0.25, (now - last) / 1000);
-      last = now;
-      tick((n) => n + 1);
-    }, 1000 / FPS);
-    return () => clearInterval(timer);
-  }, [active]);
+  const t = useTicks(active);
 
   const unit = (STAGE_W / zoom) / Math.max(1, width);
   const view = `${(-STAGE_W / zoom / 2).toFixed(1)} ${(-(height - floor) * unit).toFixed(1)} ${(STAGE_W / zoom).toFixed(1)} ${(height * unit).toFixed(1)}`;
-  const scenery = useMemo(() => setArt(set, look), [set, look.weather, look.night]);
-  const t = clock.current;
   const frame = director.frame(t);
+  const asked = director.scene ? SCENES[director.scene].set : null;
+  const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
+  const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night]);
   const { art, top } = compose(frame, cast, t, director.scene ?? undefined);
   const cam = camera(frame.cam);
-  const wetWindow = set === 'ROOM' && look.weather === 'rain' && !look.night;
+  const wetWindow = place === 'ROOM' && look.weather === 'rain' && !look.night;
+  // A change of place is a short fade, not a jump.
+  const cut = useRef({ place, at: -9 });
+  if (cut.current.place !== place) cut.current = { place, at: t };
+  const veil = Math.max(0, 1 - (t - cut.current.at) / 0.34);
 
   return (
-    <View style={[{ width, height, backgroundColor: set === 'PAGE' ? undefined : setSky(set, look), overflow: 'hidden' }, style]} pointerEvents="none">
+    <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none">
       {scenery.back.length > 0 && <Backdrop art={scenery.back} id={`${id}b`} view={view} cam={cam} width={width} height={height} />}
       <Svg width={width} height={height} viewBox={view} style={StyleSheet.absoluteFill}>
         <G transform={cam}>
@@ -75,8 +69,21 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
           {top.length > 0 && <Paper art={top} id={`${id}t`} />}
         </G>
       </Svg>
+      {veil > 0 && place !== 'PAGE' && <View style={[StyleSheet.absoluteFill, { backgroundColor: setSky(place, look), opacity: veil }]} />}
     </View>
   );
+}
+
+/** A clock that ticks 12 times a second while it is being watched. */
+export function useTicks(active: boolean): number {
+  const clock = useRef(0), [, tick] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    let last = Date.now();
+    const timer = setInterval(() => { const now = Date.now(); clock.current += Math.min(0.25, (now - last) / 1000); last = now; tick((n) => n + 1); }, 1000 / FPS);
+    return () => clearInterval(timer);
+  }, [active]);
+  return clock.current;
 }
 
 /** One still drawing, for icons, covers and cards. */

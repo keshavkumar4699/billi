@@ -1,0 +1,92 @@
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { TABS, touch, useNav } from '../state/nav';
+import { C } from '../theme';
+import { buzz } from '../services/buzz';
+import { useBox } from './frame';
+import { Icon, type IconName } from './icons';
+
+export const BAR = 62;
+const ICONS: [IconName, string][] = [['book', 'Reading'], ['basket', 'Inventory'], ['cat', 'Your cat'], ['trail', 'Memory'], ['person', 'Profile']];
+
+/** Five places side by side. Slide left or right, or tap an icon. */
+export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNode)[]; alerts: boolean[] }) {
+  const { width, height, bottom } = useBox(), tab = useNav((s) => s.tab), over = useNav((s) => !!s.over);
+  const x = useRef(new Animated.Value(-tab * width)).current, size = useRef(width), host = useRef<ComponentRef<typeof View>>(null);
+  const [ready, setReady] = useState(1);
+  size.current = width;
+
+  // The tab being read comes first. The others are drawn one by one behind it.
+  useEffect(() => {
+    if (ready >= TABS.length) return;
+    const t = setTimeout(() => setReady(ready + 1), 220);
+    return () => clearTimeout(t);
+  }, [ready]);
+  useEffect(() => { Animated.spring(x, { toValue: -tab * width, useNativeDriver: true, speed: 20, bounciness: 2 }).start(); }, [tab, width, x]);
+
+  const pan = useMemo(() => {
+    const settle = (dx: number, vx: number) => {
+      const from = useNav.getState().tab, w = size.current;
+      const to = dx < -w * 0.24 || vx < -0.45 ? from + 1 : dx > w * 0.24 || vx > 0.45 ? from - 1 : from;
+      const next = Math.max(0, Math.min(TABS.length - 1, to));
+      if (next !== from) useNav.setState({ tab: next });
+      else Animated.spring(x, { toValue: -from * w, useNativeDriver: true, speed: 20, bounciness: 2 }).start();
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: () => { touch.moved = false; return false; },
+      onMoveShouldSetPanResponder: (_, g) => !touch.sideways && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: () => { touch.moved = true; x.stopAnimation(); },
+      onPanResponderMove: (_, g) => {
+        const at = useNav.getState().tab, end = (at === 0 && g.dx > 0) || (at === TABS.length - 1 && g.dx < 0);
+        x.setValue(-at * size.current + g.dx * (end ? 0.25 : 1));
+      },
+      onPanResponderRelease: (_, g) => settle(g.dx, g.vx),
+      onPanResponderTerminate: (_, g) => settle(g.dx, 0),
+    });
+  }, [x]);
+
+  // A browser sends a click after a drag. That click isn't a tap.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = host.current as unknown as HTMLElement;
+    const stop = (e: Event) => { if (touch.moved) { e.stopPropagation(); e.preventDefault(); touch.moved = false; } };
+    el.addEventListener('click', stop, true);
+    return () => el.removeEventListener('click', stop, true);
+  }, []);
+
+  const step = width / TABS.length, mark = 46;
+  return (
+    <View ref={host} style={[{ width, height, overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y' } as object)]} {...pan.panHandlers} aria-hidden={over}>
+      <Animated.View style={{ flexDirection: 'row', width: width * TABS.length, height, transform: [{ translateX: x }] }}>
+        {pages.map((page, i) => (
+          <View key={TABS[i]} style={{ width, height, overflow: 'hidden' }} aria-hidden={i !== tab} importantForAccessibility={i === tab ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={i !== tab}>
+            {i < ready || i === tab ? page(i === tab && !over) : null}
+          </View>
+        ))}
+      </Animated.View>
+      <View style={[styles.bar, { height: BAR + bottom, paddingBottom: bottom }]} accessibilityRole="tablist" pointerEvents="box-none">
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (step - mark) / 2, top: (BAR - mark) / 2, width: mark, height: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }}>
+          <View style={[styles.glow, { backgroundColor: C.amber[2] }]}><View style={[styles.glow, { margin: 4, backgroundColor: C.amber[1] }]} /></View>
+        </Animated.View>
+        {ICONS.map(([icon, name], i) => (
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === tab }} onPress={() => { if (i !== tab) buzz('tap'); useNav.setState({ tab: i }); }} style={styles.tab}>
+            <Icon name={icon} size={27} width={i === tab ? 2.3 : 2} color={C.ink} />
+            {alerts[i] && i !== tab && <View style={styles.dot} />}
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row' },
+  tab: { flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' },
+  glow: { flex: 1, borderRadius: 30 },
+  dot: { position: 'absolute', top: 13, left: '50%', marginLeft: 9, width: 11, height: 11, borderRadius: 6, backgroundColor: C.orange, borderWidth: 2, borderColor: C.white },
+});
+
+/** The strip under the icons. It belongs to the page, so its colour slides with the page. */
+export function BarStrip({ color, edge }: { color: string; edge: string }) {
+  const { bottom } = useBox();
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom, backgroundColor: color, borderTopWidth: 2, borderTopColor: edge }} />;
+}

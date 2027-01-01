@@ -48,6 +48,8 @@ type Actions = {
   wake: () => void;
   /** One beat that stayed long enough. Returns what happened to her. */
   read: (book: BookMeta, chapter: number, beat: number, ms: number) => CareEvent[];
+  /** Time on a beat after it was counted. It still helps her grow. */
+  spend: (book: BookMeta, ms: number) => void;
   go: (book: BookMeta, chapter: number, beat: number, swiped?: boolean) => void;
   open: (book: BookMeta) => void;
   finish: (book: BookMeta, title?: string) => boolean;
@@ -193,6 +195,16 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
     return events;
   },
 
+  spend: (book, ms) => set((s) => {
+    const was = s.books[book.id], day = today(), log = s.log[day];
+    if (!was || s.plan.kind === 'none' || ms <= 0) return s;
+    const totalMs = s.care.totalMs + ms, grew = stageOf(totalMs) > stageOf(s.care.totalMs);
+    return {
+      care: { ...s.care, totalMs }, books: { ...s.books, [book.id]: { ...was, ms: was.ms + ms } },
+      log: log ? { ...s.log, [day]: { ...log, ms: log.ms + ms } } : s.log,
+      ...(grew ? { moments: [...s.moments, { kind: 'grew', stage: stageOf(totalMs) as 1 | 2 }], diary: write(s, day, 'grew') } : {}),
+    };
+  }),
   go: (book, chapter, beat, swiped = false) => set((s) => {
     const was = s.books[book.id] ?? begun(), at = startOf(book, chapter) + beat;
     return { current: book.id, books: { ...s.books, [book.id]: { ...was, chapter, beat, top: Math.max(was.top, at), swipes: was.swipes + (swiped ? 1 : 0), last: now() } } };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
+import { touch } from '../state/nav';
 import { C, F } from '../theme';
 import { Icon, type IconName } from './icons';
 
@@ -58,10 +59,9 @@ export function Card({ children, edge = '#E3D5B4', bg = C.white, onPress, label,
 export const Row = ({ children, style, gap = 10 }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 
 /** Chips and shelves scroll sideways. While a finger is on one, the tabs hold still. */
-export const sideways = { on: false };
 export function Side({ children, gap = 8, pad = 18, style }: { children: ReactNode; gap?: number; pad?: number; style?: StyleProp<ViewStyle> }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]} contentContainerStyle={{ gap, paddingHorizontal: pad }} onTouchStart={() => { sideways.on = true; }} onTouchEnd={() => { sideways.on = false; }} onTouchCancel={() => { sideways.on = false; }} onScrollEndDrag={() => { sideways.on = false; }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, style]} contentContainerStyle={{ gap, paddingHorizontal: pad }} onTouchStart={() => { touch.sideways = true; }} onTouchEnd={() => { touch.sideways = false; }} onTouchCancel={() => { touch.sideways = false; }} onScrollEndDrag={() => { touch.sideways = false; }}>
       {children}
     </ScrollView>
   );

@@ -1,0 +1,317 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Animated, AppState, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { LIBRARY, bookText, findBook } from '../books/library';
+import { fitSize, minutes, needMs, peakOf, readMs } from '../books/pace';
+import type { BookMeta, BookText, Genre, Mood } from '../books/types';
+import type { CareEvent } from '../care/engine';
+import { ZOOM } from '../care/stage';
+import type { SceneId } from '../cat/scenes';
+import { buzz } from '../services/buzz';
+import { lengthOf, useBilli } from '../state/store';
+import { touch, useNav } from '../state/nav';
+import type { Kept, Span } from '../state/types';
+import { C, F, WORLD } from '../theme';
+import { useCast, useDirector, useStill } from '../ui/cast';
+import { useBox } from '../ui/frame';
+import { Icon } from '../ui/icons';
+import { Bar, Belly, Btn, IconBtn, Row, T } from '../ui/kit';
+import { BAR, BarStrip } from '../ui/Pager';
+import { quoteText, shareText } from '../ui/share';
+import { openSheet, say, useOver } from '../ui/sheet';
+import { Stage } from '../ui/Stage';
+import { Words, slice, useHold, wordsOf } from '../ui/Words';
+import { ChapterList, Meaning, MoreOptions, NoteSheet, TodaySheet } from './ReadingSheets';
+
+const MOOD: Record<Mood, SceneId> = { calm: 'M1', curious: 'M2', happy: 'M3', sad: 'M4', tense: 'M5', scared: 'M6', inspired: 'M7', sleepy: 'M8' };
+const OPENING: Record<Genre, SceneId> = { mystery: 'G1', poetry: 'G2', science: 'G3', horror: 'G4', humour: 'G5', romance: 'G8', adventure: 'G9', fantasy: 'G10', history: 'G11', motivation: 'G12' };
+export const TEXT_SIZE = [20, 23.5, 27, 31];
+const SHELF = 56, HEAD = 54;
+const W = WORLD.reading;
+
+export function useBookText(id: string): BookText | 'loading' | 'failed' {
+  const [got, setGot] = useState<{ id: string; text: BookText | 'failed' } | null>(null);
+  useEffect(() => {
+    let on = true;
+    bookText(id).then((text) => on && setGot({ id, text }), () => on && setGot({ id, text: 'failed' }));
+    return () => { on = false; };
+  }, [id]);
+  return got?.id === id ? got.text : 'loading';
+}
+
+export function Reading({ active }: { active: boolean }) {
+  const id = useBilli((s) => s.current), uploads = useBilli((s) => s.uploads), { width, height } = useBox();
+  const book = findBook(id, uploads) ?? LIBRARY[0], text = useBookText(book.id);
+  const director = useDirector(), cast = useCast();
+  return (
+    <View style={{ flex: 1, backgroundColor: W.field }}>
+      {typeof text === 'object' ? <Reader key={book.id} book={book} text={text} active={active} director={director} cast={cast} /> : (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14, paddingBottom: height * 0.3 }}>
+          <T k="head" center>{text === 'loading' ? 'Opening your book' : 'This book won’t open'}</T>
+          {text === 'failed' && <><T center c={W.soft}>Its file is missing from this phone. Your place and everything you kept are safe.</T><Btn label="Choose another book" onPress={() => useNav.getState().go('inventory')} style={{ width: width * 0.66 }} /></>}
+        </View>
+      )}
+      <BarStrip color={W.bar} edge={W.edge} />
+    </View>
+  );
+}
+
+type Mark = Span & { a: [number, number] };
+const order = (a: [number, number], b: [number, number]): Span => (a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? { b0: a[0], w0: a[1], b1: b[0], w1: b[1] } : { b0: b[0], w0: b[1], b1: a[0], w1: a[1] });
+const inSpan = (s: Span, b: number, w: number) => (b > s.b0 || (b === s.b0 && w >= s.w0)) && (b < s.b1 || (b === s.b1 && w <= s.w1));
+
+function Reader({ book, text, active, director, cast }: { book: BookMeta; text: BookText; active: boolean; director: ReturnType<typeof useDirector>; cast: ReturnType<typeof useCast> }) {
+  const { width, height, top, bottom } = useBox(), still = useStill();
+  const p = useBilli((s) => s.books[book.id]), goal = useBilli((s) => s.reader.goal), today = useBilli((s) => s.care.beatsToday), big = useBilli((s) => s.prefs.text), asleep = useBilli((s) => s.plan.kind === 'none');
+  const away = useBilli((s) => s.care.place !== 'home'), seen = useBilli((s) => s.seen), kept = useBilli((s) => s.kept);
+  const covered = useOver((s) => !!s.sheet), live = active && !covered;
+  const chapter = Math.min(p?.chapter ?? 0, text.chapters.length - 1), { title, beats } = text.chapters[chapter];
+  const beat = Math.min(p?.beat ?? 0, beats.length), here = beats[beat], ended = !here, last = chapter === text.chapters.length - 1;
+  const peak = useMemo(() => peakOf(text.chapters[chapter]), [text, chapter]);
+  const [mark, setMark] = useState<Mark | null>(null);
+  const [leaving, setLeaving] = useState<{ text: string; size: number; key: string } | null>(null);
+  const [finished, setFinished] = useState(true);
+  const key = `${chapter}/${beat}`, host = useRef<ComponentRef<typeof View>>(null);
+
+  // ------------------------------------------------ the page
+  const floor = BAR + bottom + SHELF, headTop = top + HEAD, tall = [104, 138, 166][cast.stage] * (width / 390);
+  const room = height - headTop - floor, textW = width - 48, lead = beat === 0 && !ended;
+  const size = here ? fitSize(here.text, textW, room - 30 - (lead ? 52 : 0), TEXT_SIZE[big]) : 22;
+  const [textH, setTextH] = useState(0), overlap = textH + 26 > room - tall - 6;
+
+  // ------------------------------------------------ turning
+  const y = useRef(new Animated.Value(0)).current, fade = useRef(new Animated.Value(1)).current, outY = useRef(new Animated.Value(0)).current, outFade = useRef(new Animated.Value(0)).current;
+  const lastTurn = useRef(0);
+  const turn = (dir: 1 | -1, drag = 0) => {
+    let c = chapter, b = beat + dir;
+    const none = (b > beats.length && last) || (b < 0 && c === 0);
+    if (none) { Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 9 }).start(); return; }
+    if (b > beats.length) { c++; b = 0; } else if (b < 0) { c--; b = text.chapters[c].beats.length - 1; }
+    if (here) setLeaving({ text: here.text, size, key });
+    outY.setValue(drag); outFade.setValue(still ? 0 : 1); y.setValue(still ? 0 : dir * 54); fade.setValue(0);
+    Animated.parallel([
+      Animated.timing(outY, { toValue: drag - dir * 76, duration: 170, useNativeDriver: true }), Animated.timing(outFade, { toValue: 0, duration: 140, useNativeDriver: true }),
+      Animated.timing(y, { toValue: 0, duration: 230, useNativeDriver: true }), Animated.timing(fade, { toValue: 1, duration: 210, delay: 40, useNativeDriver: true }),
+    ]).start(({ finished: done }) => { if (done) setLeaving(null); });
+    const s = useBilli.getState();
+    s.go(book, c, b, dir > 0);
+    if (!seen.includes('swipe') && dir > 0) s.seen_('swipe');
+    // A highlight follows her over the page.
+    if (mark && c === chapter && b < beats.length) setMark({ ...order(mark.a, [b, dir > 0 ? 0 : wordsOf(beats[b].text).length - 1]), a: mark.a }); else if (mark) setMark(null);
+  };
+  const api = useRef({ turn });
+  api.current.turn = turn;
+  const pan = useMemo(() => {
+    const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 6 }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 9 && Math.abs(g.dy) > Math.abs(g.dx) * 1.1,
+      onPanResponderGrant: () => { touch.moved = true; },
+      onPanResponderMove: (_, g) => y.setValue(g.dy * 0.62),
+      onPanResponderRelease: (_, g) => { if (g.dy < -38 || g.vy < -0.45) api.current.turn(1, g.dy * 0.62); else if (g.dy > 54 || g.vy > 0.55) api.current.turn(-1, g.dy * 0.62); else back(); },
+      onPanResponderTerminate: back,
+    });
+  }, [y]);
+
+  // A wheel or the arrow keys do the same in a browser.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !live) return;
+    let rest = 0;
+    const el = host.current as unknown as HTMLElement;
+    const wheel = (e: WheelEvent) => { e.preventDefault(); const n = Date.now(); if (n - rest < 420 || Math.abs(e.deltaY) < 8) return; rest = n; api.current.turn(e.deltaY > 0 ? 1 : -1); };
+    const press = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !(e.target as HTMLElement).closest('[role=button],[role=tab]'))) { e.preventDefault(); api.current.turn(1); } else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); api.current.turn(-1); }
+    };
+    el.addEventListener('wheel', wheel, { passive: false }); window.addEventListener('keydown', press);
+    return () => { el.removeEventListener('wheel', wheel); window.removeEventListener('keydown', press); };
+  }, [live]);
+
+  // ------------------------------------------------ what she feels
+  const was = useRef({ active: false, scene: '' as SceneId | '' });
+  useEffect(() => {
+    if (!active) { was.current.active = false; return; }
+    if (!was.current.active) {
+      was.current.active = true;
+      if (!was.current.scene) { const s = OPENING[book.genre]; was.current.scene = s; director.play(s, { hold: 1.4 }); return; }
+      director.play('T1');
+    }
+  }, [active, book.genre, director]);
+  useEffect(() => {
+    if (!active || away || asleep) return;
+    const now = Date.now(), fast = now - lastTurn.current < 900;
+    lastTurn.current = now;
+    if (ended) { director.play(last ? 'M7' : 'M1', { delay: 0.3 }); return; }
+    // Turning quickly is skimming. She waits until it stops.
+    const go = () => { const scene = beat === peak ? 'G6' : MOOD[here.mood]; if (scene !== was.current.scene || beat === peak) director.play(scene, { delay: 0.05 }); was.current.scene = scene; };
+    const t = setTimeout(go, fast ? 1200 : 300);
+    return () => clearTimeout(t);
+  }, [key, active, away, asleep]);
+
+  const react = useCallback((events: CareEvent[]) => {
+    if (events.includes('goal')) director.play('D2', { hold: 2.6 });
+    else if (events.includes('half')) director.play('D1', { hold: 1.4 });
+    else if (events.includes('safe')) director.play('D5', { hold: 1.2 });
+    was.current.scene = events.length ? 'M0' : was.current.scene;
+  }, [director]);
+
+  // ------------------------------------------------ counting
+  const clock = useRef({ spent: 0, counted: false });
+  useEffect(() => {
+    clock.current = { spent: 0, counted: false };
+    const need = here ? needMs(here.text) : 0;
+    return () => { const c = clock.current; if (c.counted) useBilli.getState().spend(book, Math.min(c.spent - need, 90_000)); };
+  }, [key]);
+  useEffect(() => {
+    if (!live || !here) return;
+    const need = needMs(here.text);
+    let then = Date.now();
+    const timer = setInterval(() => {
+      const n = Date.now(), c = clock.current;
+      if (AppState.currentState !== 'background') c.spent += Math.min(600, n - then);
+      then = n;
+      if (!c.counted && c.spent >= need) { c.counted = true; react(useBilli.getState().read(book, chapter, beat, need)); }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [key, live, react]);
+  useEffect(() => { if (ended && last) setFinished(useBilli.getState().finish(book)); }, [ended, last, book]);
+
+  // ------------------------------------------------ keeping
+  const at = { book: book.id, chapter, beat };
+  const mine = useMemo(() => kept.filter((k) => k.book === book.id && k.chapter === chapter), [kept, book.id, chapter]);
+  const has = (kind: Kept['kind']) => mine.some((k) => k.kind === kind && k.beat === beat && !k.span);
+  const store = useBilli.getState;
+  const source = mark ? spanText(beats.map((b) => b.text), mark) : here?.text ?? '';
+  const save = () => {
+    const on = has('quote') && !mark;
+    if (mark) { const { a: _a, ...span } = mark; store().keep('quote', { ...at, beat: mark.b0 }, source, { span }); setMark(null); } else store().keep('quote', at, source);
+    if (!on) { buzz('tap'); director.play('G7', { hold: 1.6 }); say(`${store().cat.name} put it in your keepsakes`); } else say('Taken out of your keepsakes');
+  };
+  const note = () => openSheet(<NoteSheet text={source} at={mark ? { ...at, beat: mark.b0 } : at} span={mark ? { b0: mark.b0, w0: mark.w0, b1: mark.b1, w1: mark.w1 } : undefined} done={() => setMark(null)} />);
+  const share = () => { store().keep('share', mark ? { ...at, beat: mark.b0 } : at, source); void shareText(quoteText(source, book.title, book.author)); setMark(null); };
+  const more = useCallback(() => { buzz('tap'); openSheet(<MoreOptions book={book} text={text} chapter={chapter} beat={beat} />); }, [book, text, chapter, beat]);
+
+  const colour = useCallback((w: number) => {
+    if (mark && inSpan(mark, beat, w)) return C.amber[1];
+    return mine.some((k) => k.span && inSpan(k.span, beat, w)) ? '#FBE3AE' : null;
+  }, [mark, mine, beat]);
+  const onWord = useCallback((w: number, raw: string) => {
+    if (mark) { setMark({ ...order(mark.a, [beat, w]), a: mark.a }); return; }
+    if (!/[\p{L}]/u.test(raw)) return;
+    store().seen_('word');
+    openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat }} />);
+  }, [mark, beat, book.id, chapter, store]);
+  const onHold = useCallback((w: number | null) => {
+    if (w === null) { more(); return; }
+    buzz('tap'); store().seen_('hold');
+    setMark({ b0: beat, w0: w, b1: beat, w1: w, a: [beat, w] });
+  }, [beat, more, store]);
+  useHold(host, onHold);
+
+  // ------------------------------------------------ hints, one at a time
+  const hint = mark || ended ? null : !seen.includes('swipe') ? 'Swipe up to read on' : beat >= 2 && !seen.includes('word') ? 'Tap a word to see what it means' : beat >= 5 && seen.includes('word') && !seen.includes('hold') ? 'Hold a word to highlight it' : null;
+  const catH = tall + 26, hintY = height - floor - tall - 44;
+
+  return (
+    <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
+      <Pressable style={StyleSheet.absoluteFill} onLongPress={more} delayLongPress={430} accessible={false} />
+
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: floor - 2, opacity: away ? 0 : overlap ? 0.2 : 1 }}>
+        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage]} active={active} />
+      </View>
+      {!away && !overlap && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: floor, height: catH }}
+          onPress={() => director.play('H1')} delayLongPress={380} onLongPress={() => director.play('H2')} onPressOut={() => { if (director.scene === 'H2') director.rest(); }} />
+      )}
+
+      {/* ---------------------------------------------- the words */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, right: 24, top: headTop + 18, height: room - 18, overflow: 'visible' }}>
+        {leaving && leaving.key !== key && (
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
+        )}
+        <Animated.View
+          pointerEvents="box-none" style={{ opacity: fade, transform: [{ translateY: y }] }} onLayout={(e) => setTextH(e.nativeEvent.layout.height)}
+          accessibilityActions={[{ name: 'increment', label: 'Next beat' }, { name: 'decrement', label: 'Previous beat' }]} onAccessibilityAction={(e) => turn(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+        >
+          {here ? (
+            <>
+              {lead && <View style={{ marginBottom: 14 }}><T k="head" c="#9A5B0A">{title}</T></View>}
+              <Words text={here.text} size={size} mark={colour} onWord={onWord} onHold={onHold} onBlank={more} />
+            </>
+          ) : <ChapterEnd book={book} text={text} chapter={chapter} finished={finished} />}
+        </Animated.View>
+      </View>
+
+      {hint && !overlap && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.max(hintY, headTop + 30 + textH), alignItems: 'center' }}>
+          <Row gap={6} style={styles.hint}>{hint.startsWith('Swipe') && <Icon name="up" size={17} color={C.ink} width={2.6} />}<T k="small" style={{ fontFamily: F.semi }}>{hint}</T></Row>
+        </View>
+      )}
+
+      {/* ---------------------------------------------- above and below */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop, paddingTop: top, backgroundColor: W.field }}>
+        <Row style={{ flex: 1, paddingLeft: 24, paddingRight: 14 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />)} style={{ flex: 1 }}>
+            <T k="small" numberOfLines={1} style={{ fontFamily: F.bold }}>{book.title}</T>
+            <T k="tiny" c={W.soft} numberOfLines={1}>{ended ? `${title}, finished` : `${title}, ${beat + 1} of ${beats.length}`}</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${today} of ${goal} beats today`} onPress={() => openSheet(<TodaySheet />)} hitSlop={6}>
+            <Belly share={today / goal} size={46}><T k="small" style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1}>{today}</T></Belly>
+          </Pressable>
+        </Row>
+        <Bar share={beat / beats.length} h={3} track="#F1E8D0" color={C.mustard} />
+      </View>
+
+      <View style={[styles.shelf, { bottom: BAR + bottom, height: SHELF }]}>
+        {mark ? (
+          <Row gap={6} style={{ flex: 1, paddingHorizontal: 12 }}>
+            <IconBtn name="close" label="Stop highlighting" onPress={() => setMark(null)} />
+            <T k="small" style={{ flex: 1 }} numberOfLines={2}>Tap the last word, or swipe up to carry on</T>
+            <IconBtn name="note" label="Write a note" onPress={note} /><Btn small label="Save" onPress={save} />
+          </Row>
+        ) : ended ? <Row style={{ flex: 1, justifyContent: 'center' }}><T k="small" c={W.soft}>{last ? 'You can always walk back through it' : 'Swipe up for the next chapter'}</T></Row> : (
+          <Row gap={0} style={{ flex: 1, justifyContent: 'space-around', paddingHorizontal: 14 }}>
+            <IconBtn name="heart" label={has('like') ? 'Unlike this beat' : 'Like this beat'} on={has('like') ? '#E2573C' : undefined} color={has('like') ? '#C8402C' : C.ink} onPress={() => { buzz('tap'); store().keep('like', at, here.text); }} />
+            <IconBtn name="save" label={has('quote') ? 'Remove this quote' : 'Save this beat as a quote'} on={has('quote') ? C.mustard : undefined} onPress={save} />
+            <IconBtn name="note" label="Write a note" on={has('note') ? C.amber[2] : undefined} onPress={note} />
+            <IconBtn name="share" label="Share this beat" onPress={share} />
+            <IconBtn name="more" label="More options" onPress={more} />
+          </Row>
+        )}
+      </View>
+      {(away || asleep) && !overlap && (
+        <Pressable accessibilityRole="button" onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} style={{ position: 'absolute', left: 24, right: 24, bottom: floor + 18 }}>
+          <View style={styles.away}><Icon name={away ? 'door' : 'moon'} /><T k="small" style={{ flex: 1 }}>{away ? `${store().cat.name} is at the shelter. Everything you read still counts.` : `${store().cat.name} is asleep until you choose a plan. You can keep reading.`}</T><Icon name="next" size={18} /></View>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const spanText = (beats: string[], s: Span) => beats.slice(s.b0, s.b1 + 1).map((t, i) => slice(t, i === 0 ? s.w0 : 0, s.b0 + i === s.b1 ? s.w1 : Infinity)).join(' ');
+
+function ChapterEnd({ book, text, chapter, finished }: { book: BookMeta; text: BookText; chapter: number; finished: boolean }) {
+  const c = text.chapters[chapter], next = text.chapters[chapter + 1], p = useBilli((s) => s.books[book.id]), name = useBilli((s) => s.cat.name);
+  const ms = next ? next.beats.reduce((n, b) => n + readMs(b.text), 0) : 0;
+  if (next) return (
+    <View style={{ gap: 6, paddingTop: 8 }}>
+      <T k="title">{c.title}</T>
+      <T c={W.soft}>Finished. {c.beats.length} beats.</T>
+      <View style={{ height: 18 }} />
+      <T k="small" c="#9A5B0A" style={{ fontFamily: F.bold }}>Next</T>
+      <T k="head">{next.title}</T>
+      <T c={W.soft}>{next.beats.length} beats, about {minutes(ms)}</T>
+    </View>
+  );
+  return (
+    <View style={{ gap: 8, paddingTop: 8 }}>
+      <T k="title">The end</T>
+      <T>{finished ? `You read ${book.title} together, ${p?.beats ?? 0} beats in ${minutes(p?.ms ?? 0)}.` : `You’re on the last page, but ${name} has heard only ${Math.round(((p?.beats ?? 0) / lengthOf(book)) * 100)}% of it. Go back to a part you skipped and read her half of the book to finish it.`}</T>
+      <Btn label={finished ? 'Choose another book' : 'Open the chapters'} onPress={() => (finished ? useNav.getState().go('inventory') : openSheet(<ChapterList book={book} text={text} />))} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  shelf: { position: 'absolute', left: 0, right: 0, backgroundColor: '#F6E8C6', borderTopWidth: 3, borderTopColor: '#DDBB7C' },
+  hint: { backgroundColor: C.amber[2], borderRadius: 18, paddingHorizontal: 15, paddingVertical: 7 },
+  away: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F6E8C6', borderRadius: 18, padding: 14 },
+});

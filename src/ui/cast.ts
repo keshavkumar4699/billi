@@ -1,0 +1,46 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { CARE_STAGE } from '../care/stage';
+import { Director, homeFrame } from '../cat/director';
+import type { Cast } from '../cat/player';
+import type { SetLook } from '../cat/sets';
+import { buzz } from '../services/buzz';
+import { isNight } from '../services/clock';
+import { play } from '../services/sound';
+import { skyOf, useBilli } from '../state/store';
+
+/** The cat as she is now: her age, clothes and light. */
+export function useCast(o: { night?: boolean; label?: string } = {}): Cast {
+  const id = useBilli((s) => s.cat.id), wear = useBilli((s) => s.cat.wear), stage = useBilli(CARE_STAGE), friend = useBilli((s) => s.friend);
+  const { night, label } = o;
+  return useMemo(() => ({ cat: id, stage, wear, night, label, pal: { cat: friend?.cat ?? (id === 'C4' ? 'C1' : 'C4'), stage: 2, wear: [] } }), [id, wear, stage, friend, night, label]);
+}
+
+/** The light and weather outside her window. */
+export function useLook(): SetLook {
+  const weather = useBilli((s) => skyOf(s).weather), night = isNight();
+  return useMemo(() => ({ weather, night }), [weather, night]);
+}
+
+let reduced = false;
+AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduced = v; }).catch(() => {});
+export function useStill(): boolean {
+  const chosen = useBilli((s) => s.prefs.still), [phone, setPhone] = useState(reduced);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setPhone).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { reduced = v; setPhone(v); });
+    return () => sub.remove();
+  }, []);
+  return chosen || phone;
+}
+
+/** One director for each place she can be seen, with her sounds and touches attached. */
+export function useDirector(life = true, x = 0): Director {
+  const still = useStill(), ref = useRef<Director | null>(null);
+  if (!ref.current) {
+    ref.current = new Director(homeFrame(x), life);
+    ref.current.onCue = (kind, name) => (kind === 'sound' ? play(name) : buzz(name));
+  }
+  ref.current.still = still;
+  return ref.current;
+}
