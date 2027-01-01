@@ -26,7 +26,7 @@ const NAME: Record<Spot, string> = { trail: 'Trail', words: 'Words', keepsakes: 
 
 /** A journey. The book being read is the land she walks through, and everything kept lies along the way. */
 export function Memory({ active }: { active: boolean }) {
-  const { width, height, top, bottom } = useBox(), s = useBilli(), { care, cat, reader, plan, kept, words, uploads, current } = s, cast = useCast(), still = useStill(), spot = useNav((n) => n.spot);
+  const { width, height, top, bottom, side } = useBox(), s = useBilli(), { care, cat, reader, plan, kept, words, uploads, current } = s, cast = useCast(), still = useStill(), spot = useNav((n) => n.spot);
   const book = findBook(current, uploads) ?? LIBRARY[0], land = LANDS[book.genre], night = isNight();
   const n = care.beatsToday, goal = reader.goal, home = care.place === 'home', fed = n >= goal;
   const doing = !home ? 'away' : plan.kind === 'none' ? 'sleep' : fed ? 'camp' : 'walk';
@@ -40,31 +40,31 @@ export function Memory({ active }: { active: boolean }) {
   const title = !home ? (care.place === 'gone' ? 'The trail is quiet' : 'The trail is waiting') : doing === 'sleep' ? `${cat.name} is asleep at camp` : doing === 'camp' ? `${cat.name} has made camp` : `${cat.name} is exploring`;
   const line = care.place === 'gone' ? 'Everything you found together is still here.' : !home ? `${cat.name} comes back to this spot when she’s home.` : doing === 'sleep' ? 'She sets out again when you choose a plan.' : doing === 'camp' ? `${n} beats walked today. There’s always more path.` : n ? `${goal - n} more ${goal - n === 1 ? 'beat' : 'beats'} to tonight’s camp` : `Tonight’s camp is ${goal} beats away`;
   const mine = kept.filter((k) => k.book === book.id), found = listOf([[mine.filter((k) => k.kind === 'quote').length, 'quote', 'quotes'], [mine.filter((k) => k.kind === 'note').length, 'note', 'notes'], [mine.filter((k) => k.kind === 'pin').length, 'pin', 'pins'], [mine.filter((k) => k.kind === 'like').length, 'like', 'likes'], [words.filter((w) => w.book === book.id).length, 'word', 'words']]);
-  const count: Partial<Record<Spot, number>> = { words: words.length, keepsakes: kept.length }, w = width - PAD * 2;
+  const count: Partial<Record<Spot, number>> = { words: words.length, keepsakes: kept.length }, pad = PAD + side, w = width - pad * 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: land.field }}>
       <Animated.ScrollView ref={scroll as never} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })} contentContainerStyle={{ paddingBottom: BAR + bottom + 36 }}>
         <Animated.View style={{ height: hero, transform: [{ translateY: y.interpolate({ inputRange: [-200, 0, hero], outputRange: [-100, 0, hero * 0.5] }) }] }}>
           <LandView genre={book.genre} width={width} height={hero} cat={{ id: cat.id, stage: cast.stage, wear: cat.wear }} doing={doing} active={active} still={still} night={night} />
-          <View style={{ position: 'absolute', top: top + 8, left: PAD, width: width * 0.6 }}>
+          <View style={{ position: 'absolute', top: top + 8, left: pad, width: w * 0.66 }}>
             <T k="title" c={ink}>{land.name}</T>
             <T c={ink} numberOfLines={2} style={{ fontFamily: F.semi, lineHeight: 21 }}>{book.title}</T>
           </View>
         </Animated.View>
 
         <View style={{ backgroundColor: land.field }}>
-          <View style={[styles.panel, { backgroundColor: land.panel }]}>
+          <View style={[styles.panel, { backgroundColor: land.panel, paddingHorizontal: pad }]}>
             <T k="head" center>{title}</T>
             <T center>{line}</T>
             <Way book={book} land={land} w={w} here={home ? <CatHead id={cat.id} stage={2} wear={cat.wear} size={58} bg={C.amber[2]} ring={C.white} /> : null} />
           </View>
-          {found ? <T center style={{ marginTop: 16, paddingHorizontal: PAD, fontFamily: F.semi }}>On this trail you’ve found {found}</T> : null}
+          {found ? <T center style={{ marginTop: 16, paddingHorizontal: pad, fontFamily: F.semi }}>On this trail you’ve found {found}</T> : null}
           <View onLayout={(e: LayoutChangeEvent) => setListY(hero + e.nativeEvent.layout.y)}>
-            <Side pad={PAD} style={{ marginTop: 16, marginBottom: 16 }}>{SPOTS.map((k) => <Chip key={k} label={count[k] ? `${NAME[k]} ${count[k]}` : NAME[k]} on={spot === k} onPress={() => useNav.setState({ spot: k })} />)}</Side>
+            <Side pad={pad} style={{ marginTop: 16, marginBottom: 16 }}>{SPOTS.map((k) => <Chip key={k} label={count[k] ? `${NAME[k]} ${count[k]}` : NAME[k]} on={spot === k} onPress={() => useNav.setState({ spot: k })} />)}</Side>
           </View>
-          <View style={{ paddingHorizontal: PAD, minHeight: height * 0.5 }}>
-            {spot === 'trail' ? <Trail book={book} land={land} width={w} /> : spot === 'words' ? <WordList land={land} /> : spot === 'keepsakes' ? <Keepsakes land={land} inset={PAD} width={w} active={active} /> : spot === 'atlas' ? <Atlas land={land} width={w} /> : spot === 'diary' ? <DiaryPages land={land} /> : <Past land={land} width={w} />}
+          <View style={{ paddingHorizontal: pad, minHeight: height * 0.5 }}>
+            {spot === 'trail' ? <Trail book={book} land={land} width={w} /> : spot === 'words' ? <WordList land={land} /> : spot === 'keepsakes' ? <Keepsakes land={land} inset={pad} width={w} active={active} /> : spot === 'atlas' ? <Atlas land={land} width={w} /> : spot === 'diary' ? <DiaryPages land={land} /> : <Past land={land} width={w} />}
           </View>
         </View>
       </Animated.ScrollView>
@@ -95,6 +95,6 @@ function Way({ book, land, w, here }: { book: BookMeta; land: Land; w: number; h
 }
 
 const styles = StyleSheet.create({
-  panel: { marginTop: -34, borderRadius: 30, paddingTop: 18, paddingBottom: 16, paddingHorizontal: PAD },
+  panel: { marginTop: -34, borderRadius: 30, paddingTop: 18, paddingBottom: 16 },
   end: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

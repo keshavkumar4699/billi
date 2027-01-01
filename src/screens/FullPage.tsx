@@ -14,7 +14,7 @@ import { Meaning, isName } from './ReadingSheets';
 
 /** The chapter as the author laid it out. Beats that scroll past at a reading pace still feed her. */
 export function FullPage() {
-  const { top, bottom, height } = useBox(), uploads = useBilli((s) => s.uploads), id = useBilli((s) => s.current);
+  const { top, bottom, height, side } = useBox(), uploads = useBilli((s) => s.uploads), id = useBilli((s) => s.current);
   const book = findBook(id, uploads) ?? LIBRARY[0], text = useBookText(book.id);
   const p = useBilli.getState().books[book.id], chapter = useRef(p?.chapter ?? 0).current, entry = useRef(p?.beat ?? 0).current;
   const big = useBilli((s) => s.prefs.text), goal = useBilli((s) => s.reader.goal), today = useBilli((s) => s.care.beatsToday);
@@ -56,12 +56,12 @@ export function FullPage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.white }}>
-      <Row style={{ paddingTop: top, height: top + 54, paddingLeft: 10, paddingRight: 14, backgroundColor: C.white, borderBottomWidth: 2, borderBottomColor: '#F0E6CF' }}>
+      <Row style={{ paddingTop: top, height: top + 54, paddingLeft: 10 + side, paddingRight: 14 + side, backgroundColor: C.white, borderBottomWidth: 2, borderBottomColor: '#F0E6CF' }}>
         <IconBtn name="down" label="Back to beats" onPress={() => useNav.getState().hide()} />
         <View style={{ flex: 1 }}><T k="small" numberOfLines={1} style={{ fontFamily: F.bold }}>{book.title}</T><T k="tiny" c={WORLD.reading.soft} numberOfLines={1}>{title}, {Math.min(at + 1, beats.length)} of {beats.length}</T></View>
         <Belly share={today / goal} size={46}><T k="small" style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1}>{today}</T></Belly>
       </Row>
-      <ScrollView ref={scroll} scrollEventThrottle={100} onScroll={(e) => { view.current.y = e.nativeEvent.contentOffset.y; view.current.moved = Date.now(); }} contentContainerStyle={{ padding: 26, paddingBottom: bottom + height * 0.4 }}>
+      <ScrollView ref={scroll} scrollEventThrottle={100} onScroll={(e) => { view.current.y = e.nativeEvent.contentOffset.y; view.current.moved = Date.now(); }} contentContainerStyle={{ padding: 26, paddingHorizontal: 26 + side, paddingBottom: bottom + height * 0.4 }}>
         <View><T k="title" style={{ marginBottom: 20 }}>{title}</T></View>
         {list}
         <View><T c={WORLD.reading.soft} center style={{ marginTop: 12 }}>End of this chapter</T></View>

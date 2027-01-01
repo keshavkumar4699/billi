@@ -16,8 +16,10 @@ const PACE = 76;
 const SPEED = { far: 0.22, mid: 0.5, near: 1, front: 1.35 } as const;
 
 /** One strip of scenery that slides past and starts again without a seam. */
-const Layer = memo(function Layer({ art, speed, run, scale, height, floor }: { art: Art; speed: number; run: boolean; scale: number; height: number; floor: number }) {
-  const x = useRef(new Animated.Value(0)).current, at = useRef(0), id = useId().replace(/[^a-zA-Z0-9]/g, ''), wide = TILE + STAGE_W;
+const Layer = memo(function Layer({ art: one, speed, run, scale, height, floor, view }: { art: Art; speed: number; run: boolean; scale: number; height: number; floor: number; view: number }) {
+  const x = useRef(new Animated.Value(0)).current, at = useRef(0), id = useId().replace(/[^a-zA-Z0-9]/g, ''), wide = TILE + view;
+  // One drawing reaches past a phone. A wider screen gets it again, a tile further on.
+  const art = useMemo<Art>(() => (view > 740 ? [group(one), ...Array.from({ length: Math.ceil((view - 740) / TILE) }, (_, i) => group(one, `translate(${TILE * (i + 1)} 0)`))] : one), [one, view]);
   useEffect(() => {
     if (!run) return;
     let on = true;
@@ -36,6 +38,9 @@ const Layer = memo(function Layer({ art, speed, run, scale, height, floor }: { a
   );
 });
 
+/** On a low, wide screen the camera steps back until this much of the land shows above the path. */
+const HEAD_ROOM = 205;
+
 type Props = {
   genre: Genre; width: number; height: number;
   /** How much ground shows below her feet, in points. */
@@ -48,9 +53,9 @@ type Props = {
 
 /** A land, with her somewhere along the path. */
 export function LandView({ genre, width, height, floor = 78, cat, doing, active, still, night }: Props) {
-  const land = LANDS[genre], scale = width / STAGE_W, id = useId().replace(/[^a-zA-Z0-9]/g, ''), t = useTicks(active && !still && doing !== 'away');
+  const land = LANDS[genre], scale = Math.min(width / STAGE_W, (height - floor) / HEAD_ROOM), wide = width / scale, id = useId().replace(/[^a-zA-Z0-9]/g, ''), t = useTicks(active && !still && doing !== 'away');
   const art = useMemo(() => ({ still: land.still(), far: land.far(), mid: land.mid(), near: land.near(), front: land.front() }), [land]);
-  const run = active && !still && doing === 'walk', view = `${-STAGE_W / 2} ${-(height - floor) / scale} ${STAGE_W} ${height / scale}`, z = ZOOM[cat.stage];
+  const run = active && !still && doing === 'walk', view = `${-wide / 2} ${-(height - floor) / scale} ${wide} ${height / scale}`, z = ZOOM[cat.stage];
   const look = { stage: cat.stage, wear: doing === 'walk' ? [...cat.wear, 'pack' as const] : cat.wear };
   const her: Art = doing === 'away' ? [] : doing === 'walk' ? [group(drawCat(cat.id, walking(still ? 0.25 : t), look), `translate(-34 16) scale(${z})`)]
     : [group([...camp(still ? 0 : t, cat.id), ...drawCat(cat.id, doing === 'sleep' ? { ...camping(t), eye: 0, joy: 0 } : camping(t), look)], `translate(-10 18) scale(${0.5 + z * 0.5})`)];
@@ -58,12 +63,12 @@ export function LandView({ genre, width, height, floor = 78, cat, doing, active,
   return (
     <View pointerEvents="none" style={{ width, height, overflow: 'hidden', backgroundColor: land.sky }}>
       <View style={StyleSheet.absoluteFill}><Picture art={art.still} view={view} width={width} height={height} /></View>
-      <Layer key={`${genre}f`} art={art.far} speed={SPEED.far} run={run} scale={scale} height={height} floor={floor} />
-      <Layer key={`${genre}m`} art={art.mid} speed={SPEED.mid} run={run} scale={scale} height={height} floor={floor} />
-      <Layer key={`${genre}n`} art={art.near} speed={SPEED.near} run={run} scale={scale} height={height} floor={floor} />
+      <Layer key={`${genre}f`} art={art.far} speed={SPEED.far} run={run} scale={scale} height={height} floor={floor} view={wide} />
+      <Layer key={`${genre}m`} art={art.mid} speed={SPEED.mid} run={run} scale={scale} height={height} floor={floor} view={wide} />
+      <Layer key={`${genre}n`} art={art.near} speed={SPEED.near} run={run} scale={scale} height={height} floor={floor} view={wide} />
       {dim && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#26323A', opacity: 0.36 }]} />}
       <Svg width={width} height={height} viewBox={view} style={StyleSheet.absoluteFill}><G><Paper art={her} id={id} /></G></Svg>
-      <Layer key={`${genre}x`} art={art.front} speed={SPEED.front} run={run} scale={scale} height={height} floor={floor} />
+      <Layer key={`${genre}x`} art={art.front} speed={SPEED.front} run={run} scale={scale} height={height} floor={floor} view={wide} />
     </View>
   );
 }

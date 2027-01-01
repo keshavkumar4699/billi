@@ -15,7 +15,7 @@ import type { Progress } from '../state/types';
 import { C, F, WORLD } from '../theme';
 import { useCast, useDirector, useLook } from '../ui/cast';
 import { Cover } from '../ui/Cover';
-import { useBox } from '../ui/frame';
+import { COLUMN, useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
 import { Bar, Btn, Card, Chip, Field, IconBtn, Line, Row, Section, Side, T } from '../ui/kit';
@@ -81,7 +81,7 @@ export function JobSheet() {
       <Btn kind="quiet" small label="Not this one" onPress={() => { useJob.setState({ job: null }); closeSheet(); }} />
     </View>
   );
-  const w = width - 40;
+  const w = Math.min(width, COLUMN) - 40;
   return (
     <View style={{ gap: 12 }}>
       <View style={{ borderRadius: 22, overflow: 'hidden' }}><Stage director={director} set="ROOM" look={{ weather: 'clear', night: false }} cast={cast} width={w} height={190} floor={34} zoom={1.1} clear={8} /></View>
@@ -133,7 +133,7 @@ const SORTS: [Sort, string][] = [['recent', 'Last read first'], ['title', 'By ti
 /** She stands a little to the right, so the title stays clear of her ears. */
 const ASIDE = 76;
 export function Inventory({ active }: { active: boolean }) {
-  const { width, top, bottom } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
+  const { width, top, bottom, side } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
   const books = useBilli((s) => s.books), uploads = useBilli((s) => s.uploads), current = useBilli((s) => s.current), shelves = useBilli((s) => s.shelves), owned = useBilli((s) => s.owned), wear = useBilli((s) => s.cat.wear), gifts = useBilli((s) => s.gifts);
   const plan = useBilli((s) => s.plan), name = useBilli((s) => s.cat.name), away = useBilli((s) => s.care.place !== 'home'), job = useJob((s) => s.job);
   const [find, setFind] = useState(''), [only, setOnly] = useState<string>('all'), [sort, setSort] = useState<Sort>('recent');
@@ -146,7 +146,7 @@ export function Inventory({ active }: { active: boolean }) {
       .filter((b) => (!q || `${b.title} ${b.author}`.toLowerCase().includes(q)) && (only === 'all' || (['new', 'reading', 'finished'].includes(only) ? statusOf(books[b.id]) === only : books[b.id]?.shelf === only)))
       .sort((a, b) => (sort === 'title' ? a.title.localeCompare(b.title) : sort === 'author' ? a.author.localeCompare(b.author) : (books[b.id]?.last ?? 0) - (books[a.id]?.last ?? 0)));
   }, [uploads, books, find, only, sort]);
-  const pad = 18, gap = 16, cw = Math.floor((width - pad * 2 - gap * 2 - 20) / 3), left = Math.max(0, LIMITS[plan.kind] - plan.used), rows = Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3));
+  const pad = 18 + side, gap = 16, cw = Math.floor((width - pad * 2 - gap * 2 - 20) / 3), left = Math.max(0, LIMITS[plan.kind] - plan.used), rows = Array.from({ length: Math.ceil(all.length / 3) }, (_, i) => all.slice(i * 3, i * 3 + 3));
   const strip = top + 168;
 
   return (

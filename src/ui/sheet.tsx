@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { create } from 'zustand';
 import { C } from '../theme';
-import { useBox } from './frame';
+import { COLUMN, useBox } from './frame';
 import { T } from './kit';
 
 type Sheet = { id: number; body: ReactNode; field?: string; low?: boolean };
@@ -60,7 +60,7 @@ export function ToastHost() {
 }
 const styles = StyleSheet.create({
   low: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  sheet: { width: '100%', maxWidth: COLUMN, alignSelf: 'center', borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   grip: { height: 30, alignItems: 'center', justifyContent: 'center' }, bar: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#D9CBA6' },
   toast: { position: 'absolute', alignSelf: 'center', maxWidth: '88%', backgroundColor: C.ink, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10, zIndex: 50 },
 });

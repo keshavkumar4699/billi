@@ -34,11 +34,11 @@ const Part = ({ title, note, children }: { title: string; note: string; children
 
 /** Only in test versions: weeks of care in a minute. */
 export function Tools() {
-  const s = useBilli(), { top, bottom } = useBox(), { care, cat, reader } = s, name = cat.name, [sure, setSure] = useState(false), home = care.place === 'home';
+  const s = useBilli(), { top, bottom, side } = useBox(), { care, cat, reader } = s, name = cat.name, [sure, setSure] = useState(false), home = care.place === 'home';
   const skip = (n: number) => { s.skip(n); look(); say(n === 1 ? 'The next day' : `${n} days later`); };
   return (
     <View style={{ flex: 1, backgroundColor: W.field }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: top + 58, paddingBottom: bottom + 32 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18 + side, paddingTop: top + 58, paddingBottom: bottom + 32 }}>
         <T k="title">Preview tools</T>
         <T c={W.soft}>For trying things out. They’re only in test versions, and they change your real progress here.</T>
         <Part title={'Time'} note={`Now it’s ${new Date(`${today()}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}. Skipping ahead shows what happens when nobody reads.`}><B label="1 day" onPress={() => skip(1)} /><B label="3 days" onPress={() => skip(3)} /><B label="6 days" onPress={() => skip(6)} /><B label="7 days" onPress={() => skip(7)} />{care.place === 'shelter' && !reader.child && <B label="To her last day" onPress={() => skip(RULES.shelterDaysMax)} />}</Part>

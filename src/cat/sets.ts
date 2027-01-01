@@ -11,7 +11,8 @@ export type SetLook = {
 };
 
 const box = (x0: number, y0: number, x1: number, y1: number, f: string, o?: number) => fill(`M${x0} ${-y0}L${x1} ${-y0}L${x1} ${-y1}L${x0} ${-y1}Z`, f, o);
-const FAR = 760;
+/** Far enough to reach both edges of a tablet held sideways. */
+const FAR = 2000;
 
 /** Flecks of paper on a big surface. */
 function grain(seed: number, x0: number, y0: number, x1: number, y1: number, n: number, f: string, o = 0.35): Node {
@@ -36,14 +37,27 @@ function windowArt(x: number, y: number, w: number, h: number, look: SetLook): A
   ];
 }
 
+/** What stands at the sides of her room. Only a wide screen ever shows it. */
+function corners(night: boolean): Art {
+  const spines = [C.orange, C.cream, C.slate, C.mustard, C.collar, C.leaf], r = seeded(31), books: Art = [];
+  for (let s = 0; s < 4; s++) for (let x = 368, i = s; x < 520; i++) { const w = 11 + r() * 9, h = 44 + r() * 16; if (r() > 0.16) books.push(box(x, 46 + s * 74, Math.min(x + w, 524), 46 + s * 74 + h, spines[i % 6])); x += w + 2; }
+  return [
+    box(352, 20, 540, 344, C.woodDark), box(364, 36, 528, 332, '#5E3C1C'), ...books, ...[0, 1, 2, 3].map((s) => box(360, 36 + s * 74, 532, 46 + s * 74, C.wood)), box(346, 340, 546, 352, C.wood),
+    line('M-404 -74Q-408 -150 -436 -208M-402 -74Q-398 -170 -384 -246M-400 -74Q-388 -140 -350 -190', C.leafDark, 5),
+    ...([[-446, -214, -34], [-384, -258, 6], [-340, -196, 42], [-430, -150, -58], [-368, -142, 60]] as const).map(([x, y, a]) => group([fill('M0 26C-24 6 -18 -26 0 -40C18 -26 24 6 0 26Z', C.leaf), line('M0 22L0 -28', C.leafDark, 2)], move(x, y, a))),
+    fill('M-438 -82L-366 -82L-376 -10L-428 -10Z', C.orange), box(-444, 76, -360, 90, '#DB5F14'),
+    night ? box(330, 20, 560, 356, '#2A3238', 0.34) : null, night ? box(-490, 8, -300, 320, '#66757C', 0.3) : null,
+  ];
+}
+
 function room(look: SetLook): Art {
   const wall = look.night ? '#66757C' : C.pale, floor = look.night ? '#8C7350' : '#DDBB87';
   return [
     box(-FAR, 30, FAR, 1400, wall), grain(1, -320, 40, 320, 560, 90, look.night ? '#7F8E94' : '#CFD8D9', 0.7),
     ...(look.plain ? [] : windowArt(-246, 148, 108, 150, look)),
     look.plain ? null : group([box(-30, -36, 30, 36, C.paper), box(-23, -29, 23, 29, look.night ? '#8A7350' : C.cream), dot(-4, -4, 11, C.orange), fill('M-23 29L-4 6L8 18L15 11L23 20L23 29Z', C.slate)], move(190, -286, 2)),
-    box(-FAR, 22, FAR, 34, look.night ? '#8D9A9F' : C.paper), box(-FAR, -400, FAR, 22, floor),
-    line('M-760 6L760 6M-760 44L760 44M-760 92L760 92M-120 -22L-120 6M150 6L150 44M-210 44L-210 92M40 44L40 92', look.night ? '#7D6646' : '#CFA871', 1.8),
+    box(-FAR, 22, FAR, 34, look.night ? '#8D9A9F' : C.paper), box(-FAR, -400, FAR, 22, floor), look.plain ? null : group(corners(look.night)),
+    line(`M${-FAR} 6L${FAR} 6M${-FAR} 44L${FAR} 44M${-FAR} 92L${FAR} 92M-120 -22L-120 6M150 6L150 44M-210 44L-210 92M40 44L40 92M420 -22L420 6M-470 6L-470 44M560 44L560 92`, look.night ? '#7D6646' : '#CFA871', 1.8),
     oval(14, 12, 214, 27, look.night ? '#B49A68' : C.cream), oval(14, 12, 186, 22, look.night ? '#A77723' : C.mustard), oval(14, 12, 168, 19, look.night ? '#B49A68' : C.cream),
   ];
 }
@@ -53,7 +67,7 @@ function doorway(look: SetLook): Art {
     box(-FAR, 30, FAR, 1400, look.night ? '#66757C' : C.pale), grain(2, -320, 40, 320, 560, 90, '#CFD8D9', 0.7),
     ...windowArt(-236, 150, 84, 120, look),
     box(-FAR, 22, FAR, 34, C.paper), box(-FAR, -400, FAR, 22, '#DDBB87'),
-    line('M-760 6L760 6M-760 44L760 44M-760 92L760 92M-60 -22L-60 6M150 6L150 44M-210 44L-210 92M40 44L40 92', '#CFA871', 1.8),
+    line(`M${-FAR} 6L${FAR} 6M${-FAR} 44L${FAR} 44M${-FAR} 92L${FAR} 92M-60 -22L-60 6M150 6L150 44M-210 44L-210 92M40 44L40 92`, '#CFA871', 1.8),
     box(30, 22, 154, 296, C.paper),
   ];
 }
@@ -69,8 +83,8 @@ function yard(look: SetLook): Art {
     box(-FAR, -40, FAR, 1400, sky),
     look.weather === 'summer' ? dot(-120, -400, 62, C.mustard) : null,
     look.weather === 'clear' || look.weather === 'spring' ? group([oval(-130, -420, 62, 13, C.white), oval(-96, -430, 40, 12, C.white)]) : null,
-    oval(-250, -34, 270, 74, grassDark), oval(120, -30, 320, 60, grassDark),
-    line('M-400 -66L128 -66M-400 -98L128 -98', look.weather === 'winter' ? '#E9EFF0' : C.paper, 6), line(Array.from({ length: 12 }, (_, i) => `M${-380 + i * 44} -40L${-380 + i * 44} -112`).join(''), look.weather === 'winter' ? '#E9EFF0' : C.paper, 9),
+    oval(-250, -34, 270, 74, grassDark), oval(120, -30, 320, 60, grassDark), oval(-760, -30, 340, 66, grassDark), oval(-1340, -34, 380, 78, grassDark),
+    line('M-1180 -66L128 -66M-1180 -98L128 -98', look.weather === 'winter' ? '#E9EFF0' : C.paper, 6), line(Array.from({ length: 30 }, (_, i) => `M${104 - i * 44} -40L${104 - i * 44} -112`).join(''), look.weather === 'winter' ? '#E9EFF0' : C.paper, 9),
     // The house and the lit door.
     box(150, 24, FAR, 1400, wall), box(150, 24, 160, 1400, '#DDBE86'), grain(6, 166, 60, 330, 600, 40, '#D9B97C', 0.8),
     box(184, 24, 282, 250, C.orange), box(190, 24, 276, 244, '#DB5F14'), box(206, 150, 260, 220, '#FDE0A0'), line('M233 -150L233 -220M206 -185L260 -185', '#DB5F14', 4), dot(200, -118, 4.4, C.mustard),
@@ -137,7 +151,7 @@ function flowers(seed: number, n: number, x0: number, step: number, y: number): 
 
 const shelter = (): Art => [
   box(-FAR, 30, FAR, 1400, '#C9D1D2'), grain(8, -320, 40, 320, 560, 80, '#DCE2E2', 0.9), box(-FAR, 22, FAR, 32, '#E6EAE8'), box(-FAR, -400, FAR, 22, '#B3BDBF'),
-  line('M-760 46L760 46M-760 96L760 96', '#A3AFB2', 1.8), fill('M-210 -470L-96 -470L-40 -190L-160 -190Z', '#DCE2E2'),
+  line(`M${-FAR} 46L${FAR} 46M${-FAR} 96L${FAR} 96`, '#A3AFB2', 1.8), fill('M-210 -470L-96 -470L-40 -190L-160 -190Z', '#DCE2E2'),
 ];
 
 const shelf = (look: SetLook): Art => [box(-FAR, -400, FAR, 1400, look.night ? '#54636A' : C.pale)];

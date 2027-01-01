@@ -20,7 +20,7 @@ export const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDat
 
 /** The price and the terms, in full, before anything is agreed. */
 export function Plans() {
-  const { width, top, bottom } = useBox(), director = useDirector(false), cast = useCast(), plan = useBilli((s) => s.plan), name = useBilli((s) => s.cat.name);
+  const { width, top, bottom, side } = useBox(), director = useDirector(false), cast = useCast(), plan = useBilli((s) => s.plan), name = useBilli((s) => s.cat.name);
   const [yearly, setYearly] = useState(false), [pick, setPick] = useState<'reader' | 'plus'>(plan.kind === 'plus' ? 'plus' : 'reader'), lapsed = plan.kind === 'none', p = PLANS[pick], price = yearly ? p.year : p.month, every = yearly ? 'year' : 'month';
   useEffect(() => { director.play(lapsed ? 'N10' : 'N4'); }, [lapsed, director]);
   const high = top + 220, left = Math.max(0, daysBetween(today(), plan.until));
@@ -32,7 +32,7 @@ export function Plans() {
     <View style={{ flex: 1, backgroundColor: W.chip }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 28 }}>
         <Stage director={director} set="ROOM" look={{ weather: 'clear', night: lapsed }} cast={{ ...cast, night: lapsed }} width={width} height={high} floor={40} zoom={ZOOM[cast.stage]} clear={top + 6} />
-        <View style={{ padding: 20, gap: 14 }}>
+        <View style={{ padding: 20, paddingHorizontal: 20 + side, gap: 14 }}>
           <View>
             <T k="title">{lapsed ? `${name} is asleep` : 'Choose a plan'}</T>
             <T c={W.soft}>{lapsed ? 'She isn’t hungry and nothing can happen to her. A plan wakes her up.' : plan.kind === 'trial' ? `Your trial has ${left === 0 ? 'its last day today' : left === 1 ? '1 day left' : `${left} days left`}. You aren’t charged when it ends; you choose.` : `You’re on ${PLANS[plan.kind as 'reader'].name}. It ${plan.cancelled ? 'ends' : 'renews'} on ${longDate(plan.until)}.`}</T>

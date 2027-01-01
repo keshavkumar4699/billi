@@ -22,8 +22,8 @@ const SAYS: [title: string, line: (cat: string) => string][] = [
 
 /** The icons have no names, so each one is introduced once, in its own place. */
 export function Guide() {
-  const on = useNav((s) => s.guide), tab = useNav((s) => s.tab), name = useBilli((s) => s.cat.name), { width, bottom } = useBox(), still = useStill();
-  const [step, setStep] = useState(0), at = useRef(new Animated.Value(0)).current, cell = width / TABS.length;
+  const on = useNav((s) => s.guide), tab = useNav((s) => s.tab), name = useBilli((s) => s.cat.name), { width, bottom, side } = useBox(), still = useStill();
+  const [step, setStep] = useState(0), at = useRef(new Animated.Value(0)).current, cell = (width - side * 2) / TABS.length;
   useEffect(() => { if (on) { setStep(0); useNav.setState({ tab: 0, over: null }); } }, [on]);
   useEffect(() => { if (on) { at.setValue(still ? 1 : 0); Animated.timing(at, { toValue: 1, duration: 260, delay: 160, useNativeDriver: true }).start(); } }, [on, step, still, at]);
   if (!on) return null;
@@ -33,7 +33,7 @@ export function Guide() {
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <Pressable accessible={false} onPress={next} style={StyleSheet.absoluteFill} />
-      <Animated.View style={{ position: 'absolute', left: 14, right: 14, bottom: BAR + bottom + 16, opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      <Animated.View style={{ position: 'absolute', left: 14 + side, right: 14 + side, bottom: BAR + bottom + 16, opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
         <View style={{ borderRadius: 24, backgroundColor: '#C47F0C', paddingBottom: 4 }}>
           <View style={styles.bubble}>
             <T k="head">{title}</T><T style={{ marginTop: 2 }}>{line(name)}</T>

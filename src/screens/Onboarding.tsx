@@ -35,7 +35,7 @@ const PROMISE: Record<Goal, string> = { 20: 'A short visit', 40: 'A good sit-dow
 
 /** She is thin, wet and not interested in food. Three minutes later she has a name. */
 export function Onboarding() {
-  const { width, height, top, bottom } = useBox(), director = useDirector(false), still = useStill();
+  const { width, height, top, bottom, side } = useBox(), director = useDirector(false), still = useStill();
   const [step, setStep] = useState<Step>('age'), [beats, setBeats] = useState<Beat[]>([]), [n, setN] = useState(0), [fell, setFell] = useState(false);
   const [age, setAge] = useState(''), [name, setName] = useState(''), [genre, setGenre] = useState<Genre | null>(null), [book, setBook] = useState<BookMeta>(ALICE), [own, setOwn] = useState(false), [goal, setGoal] = useState<Goal | null>(null);
   const push = useRef(false), heard = useRef<number[]>([]), since = useRef(0), veil = useRef(new Animated.Value(0)).current;
@@ -84,7 +84,7 @@ export function Onboarding() {
   // ---------------------------------------------------------------- the page under the picture
   const [pageH, setPageH] = useState(260), floor = useEased(pageH + Math.min(64, height * 0.06), still);
   const least = Math.round(height * (step === 'read' ? 0.43 : 0.31)), most = Math.round(height * (step === 'taste' ? 0.68 : 0.72));
-  const size = beats[n] ? fitSize(beats[n].text, width - 48, least - 96 - bottom, 21) : 20;
+  const size = beats[n] ? fitSize(beats[n].text, width - 48 - side * 2, least - 96 - bottom, 21) : 20;
   const say = (...lines: string[]) => lines.map((l) => <T key={l} k="read" style={{ fontSize: 19, lineHeight: 30 }}>{l}</T>);
 
   let page: ReactNode;
@@ -192,7 +192,7 @@ export function Onboarding() {
       {step === 'canal' && <Pressable accessible={false} onPress={() => go('near')} style={StyleSheet.absoluteFill} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.low} pointerEvents="box-none">
         <View style={[styles.page, { maxHeight: most }]} onLayout={(e) => setPageH(e.nativeEvent.layout.height)}>
-          <ScrollView key={step} scrollEnabled={step !== 'read'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ minHeight: least, paddingHorizontal: 24, paddingTop: 22, paddingBottom: bottom + 16, gap: 12 }}>{page}</ScrollView>
+          <ScrollView key={step} scrollEnabled={step !== 'read'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ minHeight: least, paddingHorizontal: 24 + side, paddingTop: 22, paddingBottom: bottom + 16, gap: 12 }}>{page}</ScrollView>
         </View>
       </KeyboardAvoidingView>
       <Row style={{ position: 'absolute', top: top + 4, left: 14, right: 14 }}>
@@ -230,7 +230,7 @@ function useEased(to: number, still: boolean) {
 
 /** The cover. One question, because everything after it depends on the answer. */
 function First({ age, set, go }: { age: string; set: (v: string) => void; go: () => void }) {
-  const { width, height, bottom } = useBox(), n = Number(age), ok = n >= 4 && n <= 120, r = Math.max(width, height * 0.5) * 0.62;
+  const { width, height, bottom, side } = useBox(), n = Number(age), ok = n >= 4 && n <= 120, r = Math.max(width, height * 0.5) * 0.62;
   const ring = (k: number, c: string) => <View style={{ position: 'absolute', width: r * 2 * k, height: r * 2 * k, borderRadius: r * k, backgroundColor: c }} />;
   return (
     <View style={{ flex: 1, backgroundColor: C.amber[0] }}>
@@ -239,7 +239,7 @@ function First({ age, set, go }: { age: string; set: (v: string) => void; go: ()
         <Logo width={Math.min(230, width * 0.56)} /><T k="lead" style={{ marginTop: 14, fontSize: 18 }} c="#4A3510">A cat who lives on books</T>
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.page, { paddingHorizontal: 24, paddingTop: 22, paddingBottom: bottom + 14, gap: 12 }]}>
+        <View style={[styles.page, { paddingHorizontal: 24 + side, paddingTop: 22, paddingBottom: bottom + 14, gap: 12 }]}>
           <T k="title">How old are you?</T>
           <T k="small" c={SOFT}>It decides which rules she lives by. It never leaves this phone.</T>
           <Field label="Your age" placeholder="Age" value={age} onChangeText={(v) => set(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" inputMode="numeric" returnKeyType="done" onSubmitEditing={() => ok && go()} style={{ fontFamily: F.bold, fontSize: 24 }} />

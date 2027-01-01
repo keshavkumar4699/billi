@@ -11,7 +11,7 @@ const ICONS: [IconName, string][] = [['book', 'Reading'], ['basket', 'Inventory'
 
 /** Five places side by side. Slide left or right, or tap an icon. */
 export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNode)[]; alerts: boolean[] }) {
-  const { width, height, bottom } = useBox(), tab = useNav((s) => s.tab), over = useNav((s) => !!s.over), covered = useNav((s) => !!s.over || s.moment || s.guide);
+  const { width, height, bottom, side } = useBox(), tab = useNav((s) => s.tab), over = useNav((s) => !!s.over), covered = useNav((s) => !!s.over || s.moment || s.guide);
   const x = useRef(new Animated.Value(-tab * width)).current, size = useRef(width), host = useRef<ComponentRef<typeof View>>(null);
   const [ready, setReady] = useState(1);
   size.current = width;
@@ -63,7 +63,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     [...el.children[0].children].forEach((page, i) => { (page as HTMLElement).inert = i !== tab; });
   }, [tab, covered]);
 
-  const step = width / TABS.length, mark = 46;
+  const step = (width - side * 2) / TABS.length, mark = 46;
   return (
     <View ref={host} style={[{ width, height, overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', overflow: 'clip' } as object)]} {...pan.panHandlers} aria-hidden={covered}>
       <Animated.View style={{ flexDirection: 'row', width: width * TABS.length, height, transform: [{ translateX: x }] }}>
@@ -73,8 +73,8 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
           </View>
         ))}
       </Animated.View>
-      <View style={[styles.bar, { height: BAR + bottom, paddingBottom: bottom }]} accessibilityRole="tablist" pointerEvents="box-none">
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (step - mark) / 2, top: (BAR - mark) / 2, width: mark, height: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }}>
+      <View style={[styles.bar, { height: BAR + bottom, paddingBottom: bottom, paddingHorizontal: side }]} accessibilityRole="tablist" pointerEvents="box-none">
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: side + (step - mark) / 2, top: (BAR - mark) / 2, width: mark, height: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }}>
           <View style={[styles.glow, { backgroundColor: C.amber[2] }]}><View style={[styles.glow, { margin: 4, backgroundColor: C.amber[1] }]} /></View>
         </Animated.View>
         {ICONS.map(([icon, name], i) => (

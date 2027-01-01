@@ -77,7 +77,7 @@ export function CatTab({ active }: { active: boolean }) {
 }
 
 function AtHome({ active }: { active: boolean }) {
-  const { width, height, bottom, top } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
+  const { width, height, bottom, top, side } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
   const s = useBilli(), { care, cat, reader, owned } = s, name = cat.name, sky = skyOf(s), status = statusOf(s), hearts = heartsOf(s);
   const base = baseScene(s, look.night), ask = useRef<[SceneId, number] | null>(null);
   const stageH = Math.round(height * 0.47) + top * 0.4;
@@ -113,11 +113,11 @@ function AtHome({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 30 }}>
         <View>
-          <Stage director={director} set="ROOM" look={look} cast={cast} width={width} height={stageH} floor={70} zoom={ZOOM[cast.stage] * 0.98} active={active} follow />
+          <Stage director={director} set="ROOM" look={look} cast={cast} width={width} height={stageH} floor={70} zoom={ZOOM[cast.stage] * 0.98} clear={top + 6} active={active} follow />
           <Pressable accessibilityRole="button" accessibilityLabel={`Pet ${name}`} style={{ position: 'absolute', left: width * 0.2, right: width * 0.2, bottom: 40, height: stageH * 0.6 }} delayLongPress={380}
             onPress={() => { buzz('tap'); play(inside ? 'meow' : 'chirp'); if (canPlay) show('X3', 2.4); }} onLongPress={() => { play('purr'); buzz('purr'); }} />
         </View>
-        <View style={[styles.panel, { paddingHorizontal: 18 }]}>
+        <View style={[styles.panel, { paddingHorizontal: 18 + side }]}>
           <Row style={{ alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
               <T k="title" numberOfLines={1}>{name}</T>
@@ -145,7 +145,7 @@ function AtHome({ active }: { active: boolean }) {
 
         </View>
 
-        <View style={{ paddingHorizontal: 18 }}>
+        <View style={{ paddingHorizontal: 18 + side }}>
           <Growing stage={cast.stage} ms={care.totalMs} />
           <Character />
           <Sitter />
@@ -249,7 +249,7 @@ function HeartSheet() {
 
 const NEXT = RULES.growthMs;
 function Growing({ stage, ms }: { stage: number; ms: number }) {
-  const { width } = useBox(), id = useBilli((s) => s.cat.id), name = useBilli((s) => s.cat.name), w = width - 36 - 32, h = 116;
+  const { width, side } = useBox(), id = useBilli((s) => s.cat.id), name = useBilli((s) => s.cat.name), w = width - side * 2 - 36 - 32, h = 116;
   const art = useMemo<Art>(() => [0, 1, 2].map((i) => { const a = drawCat(id, { ...HOME, turn: 0, eye: i === stage ? 1 : 0, joy: 1 }, { stage: i }); return group(i > stage ? silhouette(a, '#EADFC4') : a, `translate(${i * 250 - 250} 0)`, { o: i < stage ? 0.3 : 1 }); }), [id, stage]);
   const share = stage === 0 ? (ms / NEXT[0]) * 0.5 : stage === 1 ? 0.5 + ((ms - NEXT[0]) / (NEXT[1] - NEXT[0])) * 0.5 : 1;
   return (
@@ -342,15 +342,15 @@ function Met() {
 
 /** Her place is kept. The room has to miss her for us. */
 function Away({ active }: { active: boolean }) {
-  const { width, height, top, bottom } = useBox(), cast = useCast(), director = useDirector(false), s = useBilli(), { care, reader, cat } = s, days = shelterDays(care, care.day), gone = care.place === 'gone';
+  const { width, height, top, bottom, side } = useBox(), cast = useCast(), director = useDirector(false), s = useBilli(), { care, reader, cat } = s, days = shelterDays(care, care.day), gone = care.place === 'gone';
   useEffect(() => { director.setBase(gone ? null : 'S4'); }, [director, gone]);
   const stageH = Math.round(height * 0.54), left = Math.max(0, RULES.childGoalDays - care.childGoalDays), look = useLook();
   const room = useMemo<Art>(() => [...setArt('ROOM', look).back, drawProp('cushion', { ...PROP, x: 14, s: 1.4, v: 0 }, { t: 0, cat: cat.id })], [look, cat.id]);
-  const unit = 560 / width;
+  const unit = Math.max(560 / width, 290 / (stageH - 70)), wide = width * unit;
   return (
     <View style={{ flex: 1, backgroundColor: gone ? W.field : '#B3BDBF' }}>
-      {gone ? <View pointerEvents="none"><Picture art={room} view={`-280 ${-(stageH - 70) * unit} 560 ${stageH * unit}`} width={width} height={stageH} /></View> : <Stage director={director} set="SHELTER" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={stageH} floor={90} active={active} follow />}
-      <ScrollView style={[styles.panel, { flex: 1, backgroundColor: gone ? W.field : '#B3BDBF' }]} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: BAR + bottom + 20, gap: 14 }} showsVerticalScrollIndicator={false}>
+      {gone ? <View pointerEvents="none"><Picture art={room} view={`${-wide / 2} ${-(stageH - 70) * unit} ${wide} ${stageH * unit}`} width={width} height={stageH} /></View> : <Stage director={director} set="SHELTER" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={stageH} floor={90} clear={top + 6} active={active} follow />}
+      <ScrollView style={[styles.panel, { flex: 1, backgroundColor: gone ? W.field : '#B3BDBF' }]} contentContainerStyle={{ paddingHorizontal: 18 + side, paddingBottom: BAR + bottom + 20, gap: 14 }} showsVerticalScrollIndicator={false}>
         <T k="title">{gone ? 'It’s quiet here' : `${cat.name} is at the shelter`}</T>
         {gone ? <T>{cat.name}’s page is in Memory, with everything you read together. When you’re ready, five cats in the Shop would like to hear a story.</T>
           : reader.child ? <T>She’s safe, warm and fed. Fill her belly on {left} more {left === 1 ? 'day' : 'days'} and she comes home.</T>

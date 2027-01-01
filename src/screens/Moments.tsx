@@ -129,7 +129,7 @@ const close = (then?: () => void) => { useBilli.getState().moved(); then?.(); };
 function Shown({ m, more }: { m: Moment; more: boolean }) {
   // Read once: her page stays as it was, even while buttons change things underneath.
   const [page] = useState(() => pageOf(m, useBilli.getState(), more));
-  const { width, height, top, bottom } = useBox(), cast = useCast({ night: page.look?.night, label: page.label, gift: page.gift }), director = useDirector(false), still = useStill();
+  const { width, height, top, bottom, side } = useBox(), cast = useCast({ night: page.look?.night, label: page.label, gift: page.gift }), director = useDirector(false), still = useStill();
   const words = useRef(new Animated.Value(still ? 1 : 0)).current, art = useRef<Svg>(null), name = useBilli((s) => s.cat.name);
   const scene = SCENES[page.scene], field = page.field ?? WORLD.cat.field, ink = page.ink ?? C.ink, high = Math.round(height * (page.read ? 0.52 : 0.58));
   useEffect(() => {
@@ -139,9 +139,9 @@ function Shown({ m, more }: { m: Moment; more: boolean }) {
   const zoom = page.scene === 'S8' ? 0.92 : page.scene === 'E5' ? ZOOM[cast.stage] * 0.94 : ZOOM[cast.stage];
   return (
     <View style={{ flex: 1, backgroundColor: field }}>
-      <Stage director={director} set={scene.set} look={{ weather: 'clear', night: false, ...page.look }} cast={cast} width={width} height={high} floor={page.scene === 'S4' ? 96 : 74} zoom={zoom} />
+      <Stage director={director} set={scene.set} look={{ weather: 'clear', night: false, ...page.look }} cast={cast} width={width} height={high} floor={page.scene === 'S4' ? 96 : 74} zoom={zoom} clear={top + 6} />
       <View style={[styles.panel, { backgroundColor: field }]}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: bottom + 18 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24 + side, paddingBottom: bottom + 18 }}>
           <Animated.View style={{ gap: 10, flexGrow: 1, opacity: words, transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
             {page.read && <T k="small" c="#7A5A2C">Something came back to her</T>}
             <T k="title" c={ink}>{page.title}</T>
@@ -162,7 +162,7 @@ function Shown({ m, more }: { m: Moment; more: boolean }) {
 
 /** A small card over the header. It waits eight seconds, then she keeps the news in her own tab. */
 function Offer({ m, gone }: { m: Moment; gone: () => void }) {
-  const { top } = useBox(), s = useBilli.getState(), y = useRef(new Animated.Value(0)).current, name = s.cat.name, out = useRef(gone);
+  const { top, side } = useBox(), s = useBilli.getState(), y = useRef(new Animated.Value(0)).current, name = s.cat.name, out = useRef(gone);
   out.current = gone;
   useEffect(() => {
     play('note');
@@ -172,7 +172,7 @@ function Offer({ m, gone }: { m: Moment; gone: () => void }) {
   }, [y]);
   const line = m.kind === 'streak' ? `${name} brought you something` : m.kind === 'badge' ? `${m.days} days in a row` : m.kind === 'grew' ? `${name} looks bigger today` : m.kind === 'memory' ? `${name} remembered something` : m.kind === 'healed' ? `${name} is well again` : m.kind === 'home' ? `${name} is home` : `${name} has something to show you`;
   return (
-    <Animated.View style={[styles.offer, { top: top + 2, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-70, 0] }) }] }]}>
+    <Animated.View style={[styles.offer, { left: 12 + side, right: 12 + side, top: top + 2, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-70, 0] }) }] }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${line}. Open it.`} onPress={() => { buzz('tap'); closeSheet(); useNav.setState({ moment: true }); }}>
         {({ pressed }) => (
           <View style={{ borderRadius: 20, backgroundColor: '#E3B95F', paddingBottom: pressed ? 0 : 3, marginTop: pressed ? 3 : 0 }}>
@@ -189,6 +189,6 @@ function Offer({ m, gone }: { m: Moment; gone: () => void }) {
 
 const styles = StyleSheet.create({
   panel: { flex: 1, marginTop: -28, paddingTop: 20, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
-  offer: { position: 'absolute', left: 12, right: 12, zIndex: 20 },
+  offer: { position: 'absolute', zIndex: 20 },
   card: { minHeight: 54, borderRadius: 20, backgroundColor: C.amber[2], paddingHorizontal: 14, paddingVertical: 7 },
 });

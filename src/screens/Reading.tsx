@@ -60,7 +60,7 @@ const order = (a: [number, number], b: [number, number]): Span => (a[0] < b[0] |
 const inSpan = (s: Span, b: number, w: number) => (b > s.b0 || (b === s.b0 && w >= s.w0)) && (b < s.b1 || (b === s.b1 && w <= s.w1));
 
 function Reader({ book, text, active, director, cast }: { book: BookMeta; text: BookText; active: boolean; director: ReturnType<typeof useDirector>; cast: ReturnType<typeof useCast> }) {
-  const { width, height, top, bottom } = useBox(), still = useStill();
+  const { width, height, top, bottom, side } = useBox(), still = useStill();
   const p = useBilli((s) => s.books[book.id]), goal = useBilli((s) => s.reader.goal), today = useBilli((s) => s.care.beatsToday), big = useBilli((s) => s.prefs.text), asleep = useBilli((s) => s.plan.kind === 'none');
   const away = useBilli((s) => s.care.place !== 'home'), seen = useBilli((s) => s.seen), kept = useBilli((s) => s.kept);
   const covered = useOver((s) => !!s.sheet), live = active && !covered;
@@ -73,8 +73,8 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   const key = `${chapter}/${beat}`, host = useRef<ComponentRef<typeof View>>(null);
 
   // ------------------------------------------------ the page
-  const floor = BAR + bottom + SHELF, headTop = top + HEAD, tall = [104, 138, 166][cast.stage] * (width / 390);
-  const room = height - headTop - floor, textW = width - 48, lead = beat === 0 && !ended;
+  const floor = BAR + bottom + SHELF, headTop = top + HEAD, near = Math.min(width, height * 0.62), tall = [104, 138, 166][cast.stage] * (near / 390);
+  const room = height - headTop - floor, textW = width - 48 - side * 2, lead = beat === 0 && !ended;
   // A slightly smaller size is worth it when it leaves room for her.
   const want = TEXT_SIZE[big], used = 30 + (lead ? 52 : 0), snug = here ? fitSize(here.text, textW, room - used - tall - 10, want) : 22;
   const size = here ? (snug >= want * 0.84 ? snug : fitSize(here.text, textW, room - used, want)) : 22;
@@ -217,7 +217,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
       <Pressable style={StyleSheet.absoluteFill} onLongPress={more} delayLongPress={430} accessible={false} />
 
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: floor - 2, opacity: away ? 0 : overlap ? 0.2 : 1 }}>
-        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage]} active={active} />
+        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage] * (near / width)} active={active} />
       </View>
       {!away && !overlap && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: floor, height: catH }}
@@ -225,7 +225,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
       )}
 
       {/* ---------------------------------------------- the words */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, right: 24, top: headTop + 18, height: room - 18, overflow: 'visible' }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 24 + side, right: 24 + side, top: headTop + 18, height: room - 18, overflow: 'visible' }}>
         {leaving && leaving.key !== key && (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
         )}
@@ -250,7 +250,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
 
       {/* ---------------------------------------------- above and below */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop, paddingTop: top, backgroundColor: W.field }}>
-        <Row style={{ flex: 1, paddingLeft: 24, paddingRight: 14 }}>
+        <Row style={{ flex: 1, paddingLeft: 24 + side, paddingRight: 14 + side }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />)} style={{ flex: 1 }}>
             <T k="small" numberOfLines={1} style={{ fontFamily: F.bold }}>{book.title}</T>
             <T k="tiny" c={W.soft} numberOfLines={1}>{ended ? `${title}, finished` : `${title}, ${beat + 1} of ${beats.length}`}</T>
@@ -264,13 +264,13 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
 
       <View style={[styles.shelf, { bottom: BAR + bottom, height: SHELF }]}>
         {mark ? (
-          <Row gap={6} style={{ flex: 1, paddingHorizontal: 12 }}>
+          <Row gap={6} style={{ flex: 1, paddingHorizontal: 12 + side }}>
             <IconBtn name="close" label="Stop highlighting" onPress={() => setMark(null)} />
             <T k="small" style={{ flex: 1 }} numberOfLines={2}>Tap the last word, or swipe up to carry on</T>
             <IconBtn name="note" label="Write a note" onPress={note} /><Btn small label="Save" onPress={save} />
           </Row>
         ) : ended ? <Row style={{ flex: 1, justifyContent: 'center' }}><T k="small" c={W.soft}>{last ? 'You can always walk back through it' : 'Swipe up for the next chapter'}</T></Row> : (
-          <Row gap={0} style={{ flex: 1, justifyContent: 'space-around', paddingHorizontal: 14 }}>
+          <Row gap={0} style={{ flex: 1, justifyContent: 'space-around', paddingHorizontal: 14 + side }}>
             <IconBtn name="heart" label={has('like') ? 'Unlike this beat' : 'Like this beat'} on={has('like') ? '#E2573C' : undefined} color={has('like') ? '#C8402C' : C.ink} onPress={() => { buzz('tap'); store().keep('like', at, here.text); }} />
             <IconBtn name="save" label={has('quote') ? 'Remove this quote' : 'Save this beat as a quote'} on={has('quote') ? C.mustard : undefined} onPress={save} />
             <IconBtn name="note" label="Write a note" on={has('note') ? C.amber[2] : undefined} onPress={note} />
@@ -280,7 +280,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
         )}
       </View>
       {(away || asleep) && !overlap && (
-        <Pressable accessibilityRole="button" onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} style={{ position: 'absolute', left: 24, right: 24, bottom: floor + 18 }}>
+        <Pressable accessibilityRole="button" onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} style={{ position: 'absolute', left: 24 + side, right: 24 + side, bottom: floor + 18 }}>
           <View style={styles.away}><Icon name={away ? 'door' : 'moon'} /><T k="small" style={{ flex: 1 }}>{away ? `${store().cat.name} is at the shelter. Everything you read still counts.` : `${store().cat.name} is asleep until you choose a plan. You can keep reading.`}</T><Icon name="next" size={18} /></View>
         </Pressable>
       )}

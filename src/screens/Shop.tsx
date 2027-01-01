@@ -30,10 +30,10 @@ const WHY: Partial<Record<Owned, string>> = { raincoat: 'For rainy days', scarf:
 export const money = (n: number) => `$${n.toFixed(2)}`;
 
 export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
-  const { width, top, bottom } = useBox(), cast = useCast(), director = useDirector(false);
+  const { width, top, bottom, side } = useBox(), cast = useCast(), director = useDirector(false);
   const s = useBilli(), { care, owned, plan, reader } = s, name = s.cat.name, home = care.place === 'home';
   useEffect(() => { if (home) director.play('T2'); }, [home, director]);
-  const high = top + 236, half = (width - 36 - 12) / 2;
+  const high = top + 236, half = (width - side * 2 - 36 - 12) / 2;
   const take = (i: Owned) => { s.take(i); buzz('tap'); play('cloth'); say(`${plain(ITEM_NAME[i])} is hers now`); };
   const shelter = care.place === 'shelter' ? <ShelterCard /> : null;
   return (
@@ -43,7 +43,7 @@ export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
           <Stage director={director} set="SHOP" look={{ weather: 'clear', night: false }} cast={home ? cast : { ...cast }} width={width} height={high} floor={30} zoom={1.05} clear={top + 6} active={home} />
           {!home && <View style={[StyleSheet.absoluteFill, { backgroundColor: W.field }]}><Row style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-end' }} gap={0}>{(['hat', 'ball', 'parasol'] as Owned[]).map((i) => <ItemPic key={i} item={i} size={92} />)}</Row><View style={styles.counter} /></View>}
         </View>
-        <View style={{ paddingHorizontal: 18, paddingTop: 16 }}>
+        <View style={{ paddingHorizontal: 18 + side, paddingTop: 16 }}>
           <T k="title">The Shop</T>
           <T c={W.soft}>Everything {home ? `for ${name}` : 'on the shelf'} is free. {home ? 'She' : 'A cat'} only needs you to read.</T>
           {to === 'shelter' && shelter}{care.place === 'gone' && <Gone />}
@@ -116,18 +116,18 @@ function Gone() {
 const FIVE = CAT_IDS.filter((c) => c !== 'C2');
 /** Five cats on one plank, each breathing at their own pace. */
 function Shelf({ can }: { can: boolean }) {
-  const { width } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : FIVE), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), t = useTicks(true);
-  const unit = 560 / width, step = 106, h = 196;
+  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : FIVE), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), t = useTicks(true);
+  const unit = Math.max(560 / width, 1.2), wide = width * unit, step = 106, h = 196;
   return (
     <View>
       <View>
-        <Svg width={width} height={h} viewBox={`-280 ${-(h - 10) * unit} 560 ${h * unit}`}>
+        <Svg width={width} height={h} viewBox={`${-wide / 2} ${-(h - 10) * unit} ${wide} ${h * unit}`}>
           {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * step} 0) scale(0.92)`}><Paper id={`s${c}`} art={drawCat(c, idle({ ...HOME, turn: c === pick ? 0 : (2 - i) * 0.16, ...(c === pick ? { eye: 1.15, earL: -3, earR: -3 } : {}) }, t, 1, i * 3), { stage: 2 })} /></G>)}
         </Svg>
         <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
       </View>
       <View style={[styles.counter, { height: 18 }]} />
-      <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 4 }}>
+      <View style={{ paddingHorizontal: 18 + side, paddingTop: 14, gap: 4 }}>
         <T k="head">{catLabel(pick)}</T><T>{CATS[pick].temper}</T>
         {can && <Btn label={`Adopt, ${NEW_CAT}`} onPress={() => openSheet(<Adopt id={pick} />)} style={{ marginTop: 10 }} />}
       </View>

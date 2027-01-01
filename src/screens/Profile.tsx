@@ -27,7 +27,7 @@ const W = WORLD.profile, PAD = 18, SOFT = '#6B655A';
 const SIZES = ['Small', 'Medium', 'Large', 'Very large'];
 
 export function Profile({ active }: { active: boolean }) {
-  const { width, top, bottom } = useBox(), s = useBilli(), { reader, prefs, plan, log, care, cat } = s, look = useLook(), cast = useCast(), director = useDirector(true, 70), w = width - PAD * 2, strip = top + 176;
+  const { width, top, bottom, side } = useBox(), s = useBilli(), { reader, prefs, plan, log, care, cat } = s, look = useLook(), cast = useCast(), director = useDirector(true, 70), pad = PAD + side, w = width - pad * 2, strip = top + 176;
   const here = care.place === 'home' && plan.kind !== 'none', days = Object.values(log), beats = days.reduce((n, d) => n + d.beats, 0), ms = days.reduce((n, d) => n + d.ms, 0);
   useEffect(() => { if (active && here) director.play('T4'); }, [active, here, director]);
 
@@ -44,11 +44,11 @@ export function Profile({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 28 }}>
         {here ? <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={strip} floor={34} clear={top + 4} active={active} /> : <View style={{ height: strip, backgroundColor: C.pale }} />}
-        <T k="title" c={look.night && here ? C.white : C.ink} style={{ position: 'absolute', top: top + 8, left: PAD }}>Profile</T>
+        <T k="title" c={look.night && here ? C.white : C.ink} style={{ position: 'absolute', top: top + 8, left: pad }}>Profile</T>
 
         <NameTag active={active} width={width} />
 
-        <View style={{ paddingHorizontal: PAD }}>
+        <View style={{ paddingHorizontal: pad }}>
           <Row gap={0} style={{ marginTop: 14, marginBottom: 4, alignItems: 'flex-start' }}>
             {[[beats.toLocaleString(), beats === 1 ? 'beat read' : 'beats read'], [minutes(ms).replace('under a minute', '0 min'), 'with a book'], [String(care.streak), care.streak === 1 ? 'day in a row' : 'days in a row']].map(([n, l]) => <View key={l} style={{ flex: 1, alignItems: 'center' }}><T k="head">{n}</T><T k="small" c={W.soft}>{l}</T></View>)}
           </Row>
