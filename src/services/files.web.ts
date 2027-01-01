@@ -1,4 +1,5 @@
 import type { DocumentPickerAsset } from 'expo-document-picker';
+import type { Sent } from './files';
 
 /** In a browser, uploaded books live in IndexedDB. If that is blocked, they last for this visit. */
 const spare = new Map<string, string>();
@@ -24,7 +25,7 @@ export async function removeText(id: string) { spare.delete(id); try { await run
 export async function readPicked(a: DocumentPickerAsset): Promise<Uint8Array> { return new Uint8Array(a.file ? await a.file.arrayBuffer() : await (await fetch(a.uri)).arrayBuffer()); }
 
 /** A page inside another page may not save files, so there the words are shown instead. */
-export async function sendFile(name: string, text: string, mimeType: string): Promise<'sent' | 'shown' | 'failed'> {
+export async function sendFile(name: string, text: string, mimeType: string): Promise<Sent> {
   if (window.self !== window.top) return 'shown';
   try {
     const url = URL.createObjectURL(new Blob([text], { type: mimeType })), a = document.createElement('a');
@@ -34,7 +35,7 @@ export async function sendFile(name: string, text: string, mimeType: string): Pr
   } catch { return 'failed'; }
 }
 
-export async function sendPicture(name: string, png: string): Promise<'sent' | 'shown' | 'failed'> {
+export async function sendPicture(name: string, png: string): Promise<Sent> {
   if (window.self !== window.top) return 'shown';
   try {
     const blob = new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }), file = new File([blob], name, { type: 'image/png' });

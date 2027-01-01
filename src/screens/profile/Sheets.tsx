@@ -106,6 +106,7 @@ export function AboutAI() {
 async function give(name: string, text: string, type: string, done: string) {
   const r = await sendFile(name, text, type);
   if (r === 'sent') say(done);
+  else if (r === 'offered') say('It’s saved if you picked a place for it');
   else if (r === 'shown') void shareText(text);
   else say('That didn’t work. Nothing was changed.');
 }
@@ -139,7 +140,7 @@ export function DeleteSheet() {
   return (
     <View style={{ gap: 12 }}>
       <T k="head">Delete everything?</T>
-      <T>{name}, your books, notes, words, streak and badges are removed from this phone. There is no copy anywhere else, so this can’t be undone.</T>
+      <T>{name}, your books, notes, words, streak and badges are removed from this phone. Only a backup can bring them back.</T>
       <T k="small" c={SOFT}>A paid plan is separate. Cancel it in your phone’s store settings.</T>
       <Btn kind="dark" label="Delete everything" onPress={go} /><Btn kind="plain" label={`Keep ${name}`} onPress={closeSheet} />
     </View>

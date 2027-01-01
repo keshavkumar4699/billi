@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import app from '../../app.json';
 import { LIBRARY } from '../books/library';
 import { RULES, addDays } from '../care/engine';
 import { MEMORIES } from '../care/lore';
@@ -157,5 +158,6 @@ describe('saved lives', () => {
     await putBack(b!);
     expect(s()).toMatchObject({ step: 'home', care: before, cat: { name: 'Miso' } }); expect(s().kept[0].note).toBe('y'); expect(held.texts.get('u-1')).toBe('{"book":1}');
   });
+  it('stays out of Android’s cloud backup, as the app promises', () => { expect(app.expo.android.allowBackup).toBe(false); });
   it('refuses a file that is something else', () => { for (const t of ['', 'hello', '[]', '{}', 'null', '{"billi":1}', '{"billi":1,"state":{"step":"home","cat":{"id":"C9"},"care":{"day":"2026-05-04"}}}']) expect(readBackup(t)).toBeNull(); });
 });

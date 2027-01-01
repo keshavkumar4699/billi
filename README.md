@@ -81,3 +81,4 @@ The [launch checklist](docs/BRANDING.md#launch-checklist) has the rest.
 
 - **Don't run `npm audit fix --force`.** It would swap Expo and the drawing library for very old versions and break the app. The seven notices it lists are in build tools, and that code isn't in the app.
 - **Everything stays on the phone.** Notes, quotes, the diary and the cat are saved there only. Profile has a backup file to save and restore.
+- **Android's own cloud backup is off on purpose.** The app tells readers that their age never leaves the phone, and `allowBackup: false` in `app.json` keeps that true. On iPhones the same data stays out of iCloud by itself. Only the text of added books goes into the phone's own backup there.

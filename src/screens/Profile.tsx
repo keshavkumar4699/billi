@@ -107,7 +107,7 @@ export function Profile({ active }: { active: boolean }) {
           <Section title="Your data" />
           <Card edge={W.edge} pad={0}>
             <View style={styles.in}>
-              <Line icon="save" title="Save a backup" note="One file with her, your books and your notes" onPress={() => void saveBackup()} />
+              <Line icon="save" title="Save a backup" note="One file with her, your books and notes. Take it to a new phone." onPress={() => void saveBackup()} />
               <Line icon="up" title="Bring a backup back" onPress={() => void bringBack()} />
               <Line icon="note" title="Export notes and words" note="Plain text, sorted by book" onPress={() => void exportNotes()} />
               <Line icon="trash" title="Delete everything" last onPress={() => forParent(() => openSheet(<DeleteSheet />))} />

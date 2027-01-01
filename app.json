@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "app.billi.reader",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#F0A61C",
         "foregroundImage": "./assets/android-icon-foreground.png",
