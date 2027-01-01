@@ -41,8 +41,25 @@ describe('reading a file', () => {
   it('finds chapters in plain text and joins broken lines', () => {
     const b = readBook(strToU8(`CHAPTER I\n\nThe Door\n\nIt was a bright cold day in April, and the clocks were\nbeing wound. Nobody spoke, because it was a well-\nknown rule.\n\nCHAPTER II\n\n${para}`), 'my_story.txt');
     expect(b.title).toBe('my story');
-    expect(b.chapters).toHaveLength(2);
-    expect(b.chapters[0].paragraphs[1]).toContain('well-known rule');
+    expect(b.chapters.map((c) => c.title)).toEqual(['CHAPTER I: The Door', 'CHAPTER II']);
+    expect(b.chapters[0].paragraphs).toHaveLength(1);
+    expect(b.chapters[0].paragraphs[0]).toContain('well-known rule');
+  });
+  it('takes the title and the author from the first lines of a text', () => {
+    const lamp = { title: 'The Lamp on Gull Street', author: 'A. Tester' };
+    for (const top of ['The Lamp on Gull Street\nby A. Tester\n\nChapter One', 'The Lamp on Gull Street\n\nBy A. Tester\n\nChapter One', 'The Lamp on Gull Street\n\nby\n\nA. Tester\n\nChapter One']) {
+      const b = readBook(strToU8(`${top}\n\n${para}\n\nChapter Two\n\n${para}`), 'lamp.txt');
+      expect(b).toMatchObject(lamp);
+      expect(b.chapters.map((c) => [c.title, c.paragraphs])).toEqual([['Chapter One', [para]], ['Chapter Two', [para]]]);
+    }
+    expect(readBook(strToU8(`The Lamp on Gull Street\n\nChapter One\n\n${para}`), 'lamp.txt').title).toBe('The Lamp on Gull Street');
+    expect(readBook(strToU8(`# The Lamp on Gull Street\n\n*by A. Tester*\n\n## One\n\n${para}\n\n## Two\n\n${para}`), 'lamp.md')).toMatchObject({ ...lamp, chapters: [{ title: 'One' }, { title: 'Two' }] });
+  });
+  it('leaves a story that starts straight away as it is', () => {
+    const b = readBook(strToU8(`${para}\n\nShe stood by the window.\n\n${para}`), 'plain.txt');
+    expect(b.chapters[0].paragraphs).toEqual([para, 'She stood by the window.', para]);
+    const c = readBook(strToU8(`The rain had stopped\nby the time they came.\n\n${para}`), 'rain.txt');
+    expect(c.chapters[0].paragraphs.join(' ')).toContain('by the time they came');
   });
   it('keeps the lines of a poem', () => {
     const b = readBook(strToU8('# Two songs\n\nPiping down the valleys wild,\nPiping songs of pleasant glee,\n\nOn a cloud I saw a child,\nAnd he laughing said to me:'), 'songs.md');

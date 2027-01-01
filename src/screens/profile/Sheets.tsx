@@ -125,8 +125,8 @@ export async function bringBack() {
   } catch { say('That file couldn’t be opened'); }
 }
 function Replace({ name, onPress }: { name: string; onPress: () => void }) {
-  const now = useBilli((s) => s.cat.name);
-  return <View style={{ gap: 12 }}><T k="head">Bring {name} back?</T><T>This replaces everything in the app now, including {now === name ? 'her latest days' : now}. Save a backup first if you want to keep it.</T><Btn label={`Bring ${name} back`} onPress={onPress} /><Btn kind="plain" label="Keep things as they are" onPress={closeSheet} /></View>;
+  const now = useBilli((s) => s.cat.name), isNew = useBilli((s) => s.step === 'new');
+  return <View style={{ gap: 12 }}><T k="head">Bring {name} back?</T><T>{isNew ? 'She comes back with your books, your notes and everything you kept.' : `This replaces everything in the app now, including ${now === name ? 'her latest days' : now}. Save a backup first if you want to keep it.`}</T><Btn label={`Bring ${name} back`} onPress={onPress} /><Btn kind="plain" label={isNew ? 'Not now' : 'Keep things as they are'} onPress={closeSheet} /></View>;
 }
 export function DeleteSheet() {
   const name = useBilli((s) => s.cat.name);

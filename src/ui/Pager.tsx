@@ -11,7 +11,7 @@ const ICONS: [IconName, string][] = [['book', 'Reading'], ['basket', 'Inventory'
 
 /** Five places side by side. Slide left or right, or tap an icon. */
 export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNode)[]; alerts: boolean[] }) {
-  const { width, height, bottom } = useBox(), tab = useNav((s) => s.tab), over = useNav((s) => !!s.over);
+  const { width, height, bottom } = useBox(), tab = useNav((s) => s.tab), over = useNav((s) => !!s.over), covered = useNav((s) => !!s.over || s.moment || s.guide);
   const x = useRef(new Animated.Value(-tab * width)).current, size = useRef(width), host = useRef<ComponentRef<typeof View>>(null);
   const [ready, setReady] = useState(1);
   size.current = width;
@@ -50,13 +50,22 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     if (Platform.OS !== 'web') return;
     const el = host.current as unknown as HTMLElement;
     const stop = (e: Event) => { if (touch.moved) { e.stopPropagation(); e.preventDefault(); touch.moved = false; } };
-    el.addEventListener('click', stop, true);
-    return () => el.removeEventListener('click', stop, true);
+    // Focus can push a row sideways, even one that isn't meant to scroll.
+    const straight = () => { if (el.scrollLeft) el.scrollLeft = 0; };
+    el.addEventListener('click', stop, true); el.addEventListener('scroll', straight);
+    return () => { el.removeEventListener('click', stop, true); el.removeEventListener('scroll', straight); };
   }, []);
+  // Keys must not reach the pages beside this one, or any page under an open screen.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = host.current as unknown as HTMLElement;
+    el.inert = covered;
+    [...el.children[0].children].forEach((page, i) => { (page as HTMLElement).inert = i !== tab; });
+  }, [tab, covered]);
 
   const step = width / TABS.length, mark = 46;
   return (
-    <View ref={host} style={[{ width, height, overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y' } as object)]} {...pan.panHandlers} aria-hidden={over}>
+    <View ref={host} style={[{ width, height, overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', overflow: 'clip' } as object)]} {...pan.panHandlers} aria-hidden={covered}>
       <Animated.View style={{ flexDirection: 'row', width: width * TABS.length, height, transform: [{ translateX: x }] }}>
         {pages.map((page, i) => (
           <View key={TABS[i]} style={{ width, height, overflow: 'hidden' }} aria-hidden={i !== tab} importantForAccessibility={i === tab ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={i !== tab}>

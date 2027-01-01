@@ -20,7 +20,7 @@ import { quoteText, shareText } from '../ui/share';
 import { openSheet, say, useOver } from '../ui/sheet';
 import { Stage } from '../ui/Stage';
 import { Words, slice, useHold, wordsOf } from '../ui/Words';
-import { ChapterList, Meaning, MoreOptions, NoteSheet, TodaySheet } from './ReadingSheets';
+import { ChapterList, Meaning, isName, MoreOptions, NoteSheet, TodaySheet } from './ReadingSheets';
 
 const MOOD: Record<Mood, SceneId> = { calm: 'M1', curious: 'M2', happy: 'M3', sad: 'M4', tense: 'M5', scared: 'M6', inspired: 'M7', sleepy: 'M8' };
 const OPENING: Record<Genre, SceneId> = { mystery: 'G1', poetry: 'G2', science: 'G3', horror: 'G4', humour: 'G5', romance: 'G8', adventure: 'G9', fantasy: 'G10', history: 'G11', motivation: 'G12' };
@@ -199,8 +199,8 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     if (mark) { setMark({ ...order(mark.a, [beat, w]), a: mark.a }); return; }
     if (!/[\p{L}]/u.test(raw)) return;
     store().seen_('word');
-    openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat }} />);
-  }, [mark, beat, book.id, chapter, store]);
+    openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat }} name={isName(beats[beat].text, w)} />);
+  }, [mark, beat, beats, book.id, chapter, store]);
   const onHold = useCallback((w: number | null) => {
     if (w === null) { more(); return; }
     buzz('tap'); store().seen_('hold');

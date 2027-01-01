@@ -115,6 +115,30 @@ function readDocx(files: Record<string, Uint8Array>): RawBook {
 }
 
 const HEADING = /^(chapter|part|book|canto|act|scene|letter|stave|volume|section|prologue|epilogue|introduction|preface|foreword|afterword|अध्याय|भाग)(\s+[\divxlc]+|\s+(the\s+)?\w+)?\b[.:—–-]?.{0,60}$/i;
+/** Marks for headings: one for the book's own, one for a chapter's. */
+const TOP = '\u0002', SUB = '\u0001';
+const rowsOf = (b: string) => b.split('\n').map((l) => l.trim()).filter(Boolean);
+const isHeading = (flat: string) => flat.length < 80 && HEADING.test(flat) && !/[,;]$/.test(flat) && !/[a-z]\.$/.test(flat.slice(12));
+/** A name has no full stop after it, and its longer words start with a capital letter. */
+const looksNamed = (l: string) => l.length < 70 && !/[.,;:!?…—”"’']$/.test(l) && l.split(/\s+/).every((w) => w.length < 4 || !/^\p{Ll}/u.test(w));
+
+/** Many texts open with their title and "by" somebody. Those lines aren't the story. */
+function frontOf(blocks: string[]): { title: string; author: string; used: number } | null {
+  const rows: { text: string; block: number }[] = [];
+  for (let i = 0; i < Math.min(4, blocks.length) && rows.length < 7; i++) {
+    const r = rowsOf(blocks[i]);
+    if (isHeading(r.join(' ')) || blocks[i][0] === SUB || r.some((l) => l.length > 90)) break;
+    rows.push(...r.map((text) => ({ text: text.replace(TOP, ''), block: i })));
+  }
+  const by = rows.findIndex((r, i) => i > 0 && /^(written\s+)?by\b/i.test(r.text));
+  if (by > 0 && by < 4) {
+    const same = rows[by].text.replace(/^(written\s+)?by\b[\s:]*/i, ''), who = same || rows[by + 1]?.text;
+    if (who && /^[\p{Lu}\p{Lo}]/u.test(who) && looksNamed(who.replace(/\.$/, ''))) return { title: rows.slice(0, by).map((r) => r.text).join(' '), author: who, used: rows[same ? by : by + 1].block + 1 };
+  }
+  const next = blocks[1] ?? '', one = rows.filter((r) => r.block === 0);
+  if (one.length === 1 && looksNamed(one[0].text) && (next[0] === SUB || isHeading(rowsOf(next).join(' ')))) return { title: one[0].text, author: '', used: 1 };
+  return null;
+}
 
 export function readPlain(raw: string, markdown = false): RawBook {
   let text = raw.replace(/\r\n?/g, '\n');
@@ -123,20 +147,29 @@ export function readPlain(raw: string, markdown = false): RawBook {
   const head = text.slice(0, Math.max(0, from)), field = (k: string) => (head.match(new RegExp(`^${k}: (.+)$`, 'm'))?.[1] ?? '').trim();
   const meta = { title: field('Title'), author: field('Author') };
   if (from >= 0) text = text.slice(text.indexOf('\n', from), to > from ? to : undefined);
-  if (markdown) text = text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/```[\s\S]*?```/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^> ?/gm, '').replace(/^#{1,3} +(.+?) *#*$/gm, '\n\n\u0001$1\n\n').replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, '$1$2');
+  if (markdown) text = text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/```[\s\S]*?```/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^> ?/gm, '').replace(/^(#{1,3}) +(.+?) *#*$/gm, (_, n: string, t: string) => `\n\n${n.length === 1 ? TOP : SUB}${t}\n\n`).replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, '$1$2');
 
   const blank = (text.match(/\n[ \t]*\n/g) ?? []).length, lines = text.split('\n').filter((l) => l.trim()).length;
   // With no empty lines at all, each line is a paragraph of its own.
-  const blocks = (blank < lines * 0.04 && lines > 8 ? text.split('\n') : text.split(/\n[ \t]*\n+/)).map((b) => b.replace(/^\n+|\s+$/g, '')).filter((b) => b.trim());
+  let blocks = (blank < lines * 0.04 && lines > 8 ? text.split('\n') : text.split(/\n[ \t]*\n+/)).map((b) => b.replace(/^\n+|\s+$/g, '')).filter((b) => b.trim());
+  const tops = blocks.filter((b) => b[0] === TOP);
+  if (tops.length === 1 && blocks[0] === tops[0]) meta.title ||= tops[0].slice(1);
+  if (!(tops.length === 1 && blocks[0] === tops[0] && !blocks.some((b) => b[0] === SUB))) {
+    const front = frontOf(blocks);
+    if (front) { meta.title ||= front.title; meta.author ||= front.author; blocks = blocks.slice(front.used); }
+  }
   const chapters: RawChapter[] = [{ title: '', paragraphs: [] }];
+  let named = false;
   for (const b of blocks) {
-    const flat = b.trim().replace(/\s*\n\s*/g, ' ');
-    if (b[0] === '\u0001' || (flat.length < 80 && HEADING.test(flat) && !/[,;]$/.test(flat) && !/[a-z]\.$/.test(flat.slice(12)))) {
-      const t = flat.replace('\u0001', ''), last = chapters[chapters.length - 1];
+    const flat = b.trim().replace(/\s*\n\s*/g, ' '), last = chapters[chapters.length - 1];
+    if (b[0] === SUB || b[0] === TOP || isHeading(flat)) {
+      const t = flat.replace(SUB, '').replace(TOP, '');
       if (last.paragraphs.length) chapters.push({ title: t, paragraphs: [] }); else last.title = last.title ? `${last.title}: ${t}` : t;
-    } else {
+      named = true;
+    } else if (named && !last.paragraphs.length && !b.includes('\n') && !last.title.includes(':') && looksNamed(flat)) last.title = `${last.title.replace(/[.\s]+$/, '')}: ${flat}`;
+    else {
       const rows = b.split('\n').map((l) => l.trim());
-      chapters[chapters.length - 1].paragraphs.push(rows.length > 1 && rows.every((l) => l.length < 56) ? rows.join('\n') : rows.reduce((a, l) => (/\w-$/.test(a) ? a + l : `${a} ${l}`)));
+      last.paragraphs.push(rows.length > 1 && rows.every((l) => l.length < 56) ? rows.join('\n') : rows.reduce((a, l) => (/\w-$/.test(a) ? a + l : `${a} ${l}`)));
     }
   }
   return { ...meta, chapters: chapters.filter((c) => c.paragraphs.length) };
@@ -165,7 +198,7 @@ export function readBook(bytes: Uint8Array, file: string): RawBook {
     let files: Record<string, Uint8Array>;
     try { files = unzipSync(bytes, { filter: (f) => /\.(x?html?|xml|opf|ncx)$/i.test(f.name) && f.originalSize < 30_000_000 }); } catch { throw new BookError('broken'); }
     if (files['word/document.xml']) book = readDocx(files); else if (files['META-INF/container.xml']) book = readEpub(files); else throw new BookError('format');
-  } else if (/^x?html?$/.test(ext)) { const t = decode(bytes); book = { title: inner(t, 'title'), author: '', chapters: readHtml(t) }; }
+  } else if (/^x?html?$/.test(ext)) { const t = decode(bytes); book = { title: inner(t, 'title'), author: attr(t.match(/<meta\b[^>]*name\s*=\s*["']?author\b[^>]*>/i)?.[0] ?? '', 'content'), chapters: readHtml(t) }; }
   else if (/^(txt|text|md|markdown)$/.test(ext) || !ext) book = readPlain(decode(bytes), /^(md|markdown)$/.test(ext));
   else throw new BookError('format');
 

@@ -11,21 +11,25 @@ import { C, F, WORLD } from '../theme';
 import { Icon } from '../ui/icons';
 import { Bar, Belly, Btn, Field, Line, Row, T } from '../ui/kit';
 import { closeSheet, openSheet, say } from '../ui/sheet';
+import { wordsOf } from '../ui/Words';
 
 const soft = WORLD.reading.soft;
 type At = { book: string; chapter: number; beat: number };
 const bare = (w: string) => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
 
+/** A capital letter in the middle of a sentence belongs to a name. */
+export const isName = (text: string, w: number) => { const all = wordsOf(text); return w > 0 && /^[^\p{L}]*\p{Lu}\p{Ll}/u.test(all[w] ?? '') && !/[.!?:;][”’")]*$|^[“‘"(]/.test(all[w - 1]) && !/^[“‘"(]/.test(all[w]); };
+
 /** What a word means. Words that have a meaning are kept for her notebook. */
-export function Meaning({ raw, at }: { raw: string; at: At }) {
+export function Meaning({ raw, at, name: isOne }: { raw: string; at: At; name?: boolean }) {
   const [got, setGot] = useState<Entry | null | undefined>();
-  const word = got?.word ?? bare(raw), kept = useBilli((s) => s.words.some((w) => w.word === word)), name = useBilli((s) => s.cat.name);
+  const word = got ? (isOne ? got.word[0].toUpperCase() + got.word.slice(1) : got.word) : bare(raw), kept = useBilli((s) => s.words.some((w) => w.word === word)), name = useBilli((s) => s.cat.name);
   useEffect(() => {
     let on = true;
     lookUp(raw).then((m) => {
       if (!on) return;
       setGot(m);
-      if (m) useBilli.getState().learn({ word: m.word, meaning: m.senses[0].text, ...at });
+      if (m) useBilli.getState().learn({ word: isOne ? m.word[0].toUpperCase() + m.word.slice(1) : m.word, meaning: m.senses[0].text, ...at });
     }, () => on && setGot(null));
     return () => { on = false; };
   }, [raw]);
@@ -42,7 +46,7 @@ export function Meaning({ raw, at }: { raw: string; at: At }) {
         <Row style={{ marginTop: 4, backgroundColor: '#F6E8C6', borderRadius: 16, paddingLeft: 14, paddingRight: 6, minHeight: 50 }}>
           <Icon name={kept ? 'check' : 'words'} size={20} />
           <T k="small" style={{ flex: 1 }}>{kept ? `${name} keeps this word in Memory` : 'Not kept'}</T>
-          <Btn small kind="quiet" label={kept ? 'Remove' : 'Keep it'} onPress={() => (kept ? useBilli.getState().forget(got.word) : useBilli.getState().learn({ word: got.word, meaning: got.senses[0].text, ...at }))} />
+          <Btn small kind="quiet" label={kept ? 'Remove' : 'Keep it'} onPress={() => (kept ? useBilli.getState().forget(word) : useBilli.getState().learn({ word, meaning: got.senses[0].text, ...at }))} />
         </Row>
       )}
     </View>

@@ -22,9 +22,11 @@ export function Frame({ children, beside }: { children: ReactNode; beside?: Reac
     </View>
   );
 }
+/** In a browser a hidden edge can still be scrolled by focus. A clipped one can't. */
+const cut = (Platform.OS === 'web' ? 'clip' : 'hidden') as 'hidden';
 const styles = StyleSheet.create({
-  room: { flex: 1, backgroundColor: C.paper, overflow: 'hidden' },
+  room: { flex: 1, backgroundColor: C.paper, overflow: cut },
   wide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, backgroundColor: '#E9D3A4' },
-  fill: { flex: 1, overflow: 'hidden' },
-  phone: { borderRadius: 38, overflow: 'hidden', borderWidth: 7, borderColor: C.ink, boxSizing: 'content-box' },
+  fill: { flex: 1, overflow: cut },
+  phone: { borderRadius: 38, overflow: cut, borderWidth: 7, borderColor: C.ink, boxSizing: 'content-box' },
 });

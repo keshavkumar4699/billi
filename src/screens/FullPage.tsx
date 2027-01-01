@@ -10,7 +10,7 @@ import { Belly, IconBtn, Row, T } from '../ui/kit';
 import { openSheet } from '../ui/sheet';
 import { Words } from '../ui/Words';
 import { TEXT_SIZE, useBookText } from './Reading';
-import { Meaning } from './ReadingSheets';
+import { Meaning, isName } from './ReadingSheets';
 
 /** The chapter as the author laid it out. Beats that scroll past at a reading pace still feed her. */
 export function FullPage() {
@@ -50,7 +50,7 @@ export function FullPage() {
       ends.current[i] = y + h;
       if (i === Math.min(entry, beats.length - 1) && !view.current.ready) { view.current.ready = true; if (entry > 0) setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, y - 60), animated: false }), 30); }
     }} style={{ marginBottom: size * 0.72, paddingLeft: b.quote ? 14 : 0, borderLeftWidth: b.quote ? 3 : 0, borderLeftColor: C.amber[1] }}>
-      <Words text={b.text} size={size} leading={1.58} onWord={(_, raw) => { if (/[\p{L}]/u.test(raw)) openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat: i }} />); }} />
+      <Words text={b.text} size={size} leading={1.58} onWord={(w, raw) => { if (/[\p{L}]/u.test(raw)) openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat: i }} name={isName(b.text, w)} />); }} />
     </View>
   )), [beats, size]);
 
