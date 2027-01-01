@@ -22,3 +22,26 @@ export async function loadText(id: string): Promise<string> {
 }
 export async function removeText(id: string) { spare.delete(id); try { await run('readwrite', (s) => s.delete(id)); } catch { /* nothing to remove */ } }
 export async function readPicked(a: DocumentPickerAsset): Promise<Uint8Array> { return new Uint8Array(a.file ? await a.file.arrayBuffer() : await (await fetch(a.uri)).arrayBuffer()); }
+
+/** A page inside another page may not save files, so there the words are shown instead. */
+export async function sendFile(name: string, text: string, mimeType: string): Promise<'sent' | 'shown' | 'failed'> {
+  if (window.self !== window.top) return 'shown';
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: mimeType })), a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return 'sent';
+  } catch { return 'failed'; }
+}
+
+export async function sendPicture(name: string, png: string): Promise<'sent' | 'shown' | 'failed'> {
+  if (window.self !== window.top) return 'shown';
+  try {
+    const blob = new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' }), file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return 'sent'; }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return 'sent';
+  } catch (e) { return (e as Error).name === 'AbortError' ? 'sent' : 'shown'; }
+}

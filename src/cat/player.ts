@@ -1,6 +1,8 @@
 import { C } from '../theme.ts';
 import type { CatId } from './cats.ts';
 import { dot, fill, group, line, move, oval, seeded, silhouette, type Art } from './draw.ts';
+import type { GiftId } from '../care/lore.ts';
+import { GIFT_ART } from './items.ts';
 import { HOME, blend, type Pose } from './pose.ts';
 import { PROP, drawProp, type PropState } from './props.ts';
 import { drawCat, faceAt, standingHeight, type Item, type Look } from './puppet.ts';
@@ -111,6 +113,8 @@ export type Cast = {
   night?: boolean; weather?: Weather;
   /** Printed on the badge. */
   label?: string;
+  /** What she brings home when the streak grows. Left out, it is a leaf. */
+  gift?: GiftId;
 };
 
 const HEAD: Item[] = ['hat', 'bobble', 'shades'];
@@ -139,7 +143,8 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art
     const p = raw.h ? { ...raw, x: raw.x + face[0] * raw.h, y: raw.y + face[1] * raw.h } : { ...raw };
     // A kitten hides behind a smaller book.
     if (name === 'upright') p.s *= 0.28 + 0.72 * (tall / 229);
-    const art = name === 'door' ? group(door(p.v)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast), undefined, { o: p.o }) : drawProp(name, p, at);
+    const art = name === 'door' ? group(door(p.v)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast), undefined, { o: p.o })
+      : name === 'leaf' && scene === 'D3' && cast.gift && cast.gift !== 'leaf' ? group(GIFT_ART[cast.gift], move(p.x, -p.y - 14 * p.s, 0, p.s * 0.46), { o: p.o }) : drawProp(name, p, at);
     (p.z > 1 ? top : p.z < 0 || name === 'door' || name === 'shades' ? back : front).push(art);
   }
   const pal = f.pal && cast.pal ? drawCat(cast.pal.cat, f.pal, { ...cast.pal, night: cast.night }) : [];

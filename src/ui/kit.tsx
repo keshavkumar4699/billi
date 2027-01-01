@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { touch } from '../state/nav';
 import { C, F } from '../theme';
@@ -102,7 +102,7 @@ export function Field(p: TextInputProps & { label: string }) {
   const [on, setOn] = useState(false);
   return (
     <TextInput accessibilityLabel={p.label} placeholderTextColor="#8D867A" maxFontSizeMultiplier={1.3} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
-      style={[styles.field, { borderColor: on ? C.mustard : '#DCCDAA' }, p.style]} />
+      style={[styles.field, { borderColor: on ? C.mustard : '#DCCDAA' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), p.style]} />
   );
 }
 

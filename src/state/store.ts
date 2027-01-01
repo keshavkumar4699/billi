@@ -27,6 +27,25 @@ export const SLOT: Record<Item, 'head' | 'eyes' | 'neck' | 'body' | 'back'> = {
 export const LIMITS: Record<Plan['kind'], number> = { trial: 1, reader: 4, plus: 12, none: 0 };
 const CHILD_AGE = 14;
 
+/**
+ * Fits saved data to today's shape. Anything missing or of the wrong kind
+ * falls back to a fresh start, so an old or damaged save can't break the app.
+ */
+export function fit(saved: unknown): Data {
+  const base = fresh() as unknown as Record<string, unknown>, from = (saved && typeof saved === 'object' ? saved : {}) as Record<string, unknown>;
+  const kind = (v: unknown) => (Array.isArray(v) ? 'list' : v === null ? 'null' : typeof v);
+  const whole = (v: unknown): v is Record<string, unknown> => kind(v) === 'object';
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(base)) {
+    const was = from[k];
+    if (v === null) out[k] = was === undefined ? null : was;
+    else if (kind(was) !== kind(v)) out[k] = v;
+    else if (whole(v) && whole(was)) out[k] = { ...v, ...Object.fromEntries(Object.entries(was).filter(([i, x]) => !(i in v) || v[i] === null || x === null || kind(x) === kind(v[i]))) };
+    else out[k] = was;
+  }
+  return out as unknown as Data;
+}
+
 const fresh = (): Data => {
   const day = today();
   return {
@@ -77,6 +96,8 @@ type Actions = {
   sitter: (on: boolean) => void;
   indoors: () => void;
   skip: (days: number) => void;
+  /** Puts a saved life back. */
+  restore: (d: Data) => void;
   reset: () => void;
 };
 export type Billi = Data & Actions;
@@ -281,10 +302,12 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
   indoors: () => set((s) => ({ care: { ...s.care, indoors: true } })),
 
   skip: (days) => { const n = get().skipped + days; setSkipped(n); set({ skipped: n }); get().wake(); },
+  restore: (d) => { setSkipped(d.skipped); set(d); get().wake(); },
   reset: () => { setSkipped(0); set({ ...fresh() }); },
 }), {
   name: 'billi', version: 1, storage: createJSONStorage(() => storage),
   partialize: (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== 'function')) as unknown as Billi,
+  merge: (saved, now_) => ({ ...now_, ...(saved ? fit(saved) : {}) }),
   onRehydrateStorage: () => (s) => { if (s) setSkipped(s.skipped); },
 }));
 

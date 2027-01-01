@@ -1,5 +1,6 @@
 import type { DocumentPickerAsset } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
 /** Uploaded books live in files on the phone, outside the app's settings. */
 const folder = () => { const d = new Directory(Paths.document, 'books'); if (!d.exists) d.create({ intermediates: true }); return d; };
@@ -9,3 +10,26 @@ export async function saveText(id: string, text: string) { const f = at(id); if 
 export async function loadText(id: string): Promise<string> { return at(id).text(); }
 export async function removeText(id: string) { const f = at(id); if (f.exists) f.delete(); }
 export async function readPicked(a: DocumentPickerAsset): Promise<Uint8Array> { return new File(a.uri).bytes(); }
+
+/** Hands a file to the phone's share sheet, to keep in Files, mail or a drive. */
+export async function sendFile(name: string, text: string, mimeType: string): Promise<'sent' | 'shown' | 'failed'> {
+  try {
+    const f = new File(Paths.cache, name);
+    if (f.exists) f.delete();
+    f.create(); f.write(text);
+    if (!(await Sharing.isAvailableAsync())) return 'failed';
+    await Sharing.shareAsync(f.uri, { mimeType, dialogTitle: name });
+    return 'sent';
+  } catch { return 'failed'; }
+}
+
+export async function sendPicture(name: string, png: string): Promise<'sent' | 'shown' | 'failed'> {
+  try {
+    const f = new File(Paths.cache, name);
+    if (f.exists) f.delete();
+    f.create(); f.write(png, { encoding: 'base64' });
+    if (!(await Sharing.isAvailableAsync())) return 'failed';
+    await Sharing.shareAsync(f.uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: name });
+    return 'sent';
+  } catch { return 'failed'; }
+}
