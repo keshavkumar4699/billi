@@ -5,7 +5,7 @@ let ids = 0;
 export function toSvg(art: Art): string {
   return art.map((n) => {
     if (!n) return '';
-    const o = n.k !== 'g' && n.o !== undefined ? ` opacity="${n.o}"` : '';
+    const o = n.k !== 'g' && n.k !== 't' && n.o !== undefined ? ` opacity="${n.o}"` : '';
     switch (n.k) {
       case 'p':
         return `<path d="${n.d}" fill="${n.f ?? 'none'}"${n.s ? ` stroke="${n.s}" stroke-width="${n.w}" stroke-linecap="${n.cap ?? 'round'}" stroke-linejoin="round"` : ''}${n.dash ? ` stroke-dasharray="${n.dash}"` : ''}${n.off ? ` stroke-dashoffset="${n.off}"` : ''}${o}/>`;

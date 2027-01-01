@@ -4,7 +4,7 @@ import {
   dot, fill, flatten, group, heartPath, line, move, oval, poly, seeded, spline, straight, toD, zigzag,
   type Art, type Curve, type Pt,
 } from './draw.ts';
-import type { Pose } from './pose.ts';
+import { HOME, type Pose } from './pose.ts';
 
 export type Item = 'scarf' | 'ribbon' | 'hat' | 'bobble' | 'raincoat' | 'jumper' | 'shades' | 'pack';
 export type Look = {
@@ -450,6 +450,12 @@ export function faceAt(id: CatId, p: Pose, stage: number): Pt {
   const x = (t.neck[0] + p.hx * reach + Math.sin(a) * up) * p.s * p.flip, y = (t.neck[1] + p.hy * reach - Math.cos(a) * up) * p.s;
   const r = (p.rot * Math.PI) / 180;
   return [p.x + x * Math.cos(r) - y * Math.sin(r), p.y - (x * Math.sin(r) + y * Math.cos(r))];
+}
+
+/** Her head as bare shapes, for marks printed in one colour. The eyes are the middle and size of each ring. */
+export function headShapes(id: CatId): { head: string; ears: [outer: string, inner: string][]; eyes: [x: number, y: number, r: number][] } {
+  const cat = CATS[id], x = 0.48 * cat.hw, y = -0.57 * cat.hh;
+  return { head: headPath(cat.hw, cat.hh, 0), ears: ears(cat, HOME).map((e) => [e.outer[0], e.inner[0]]), eyes: [[-x, y + 1.2, 9.3], [x, y - 1, 9.3]] };
 }
 
 /** Her height in this pose, floor to ear tips, before scaling. Useful for framing. */

@@ -1,25 +1,62 @@
 {
   "expo": {
-    "name": "billi-tmp",
-    "slug": "billi-tmp",
+    "name": "billi",
+    "slug": "billi",
+    "description": "A quiet place to read, with a cat who eats, sleeps and grows on the pages you finish.",
     "version": "1.0.0",
+    "scheme": "billi",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#FDFBEF",
+    "platforms": ["ios", "android", "web"],
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "app.billi.reader",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false }
     },
     "android": {
+      "package": "app.billi.reader",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F0A61C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "bundler": "metro",
+      "output": "single",
+      "lang": "en",
+      "favicon": "./assets/favicon.png",
+      "themeColor": "#F0A61C",
+      "backgroundColor": "#FDFBEF"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-sharing",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#FDFBEF" }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#F0A61C", "enableRemoteNotifications": false }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "With your OK, it rains on your cat when it rains on you. billi only needs to know roughly where you are, and never keeps it.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
+          "isIosReducedAccuracyByDefault": true
+        }
+      ]
+    ]
   }
 }
