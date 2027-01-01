@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { daysBetween } from '../care/engine';
 import { PLANS, SIMULATED, buy, restore } from '../services/billing';
 import { today } from '../services/clock';
+import { PRIVACY, TERMS, visit } from '../services/links';
 import { useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import { C, F, WORLD } from '../theme';
@@ -52,6 +53,7 @@ export function Plans() {
           <Btn label={`${plan.kind === pick && plan.yearly === yearly ? 'Keep' : 'Choose'} ${p.name}, ${price} a ${every}`} onPress={() => forParent(() => void choose(), 'Choosing a plan costs money.')} />
           <T k="small" c={W.soft}>It renews every {every} at {price} until you cancel, which you can do at any time in your phone’s store settings. If you stop, {name} sleeps: no hunger, no fees and no loss.</T>
           {SIMULATED && <View style={{ backgroundColor: C.amber[2], borderRadius: 14, padding: 12 }}><T k="small" style={{ fontFamily: F.semi }}>This is a test version. Nothing is charged.</T></View>}
+          {(TERMS || PRIVACY) !== '' && <Row gap={0} style={{ justifyContent: 'center' }}>{TERMS !== '' && <Btn kind="quiet" small label="Terms of use" onPress={() => forParent(() => visit(TERMS))} />}{PRIVACY !== '' && <Btn kind="quiet" small label="Privacy policy" onPress={() => forParent(() => visit(PRIVACY))} />}</Row>}
           <Btn kind="quiet" small label="Restore purchases" onPress={async () => say((await restore()) === 'restored' ? 'Your plan is back' : 'There was nothing to restore')} />
         </View>
       </ScrollView>

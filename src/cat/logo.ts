@@ -22,3 +22,10 @@ export function logoArt({ ink = C.ink, eyes = true, glow = [C.amber[1], C.amber[
   ], flip ? `translate(${x + 284} 0) scale(-1 1)` : `translate(${x} 0)`);
   return [group([fill(B, ink), i(AT.i), l(AT.l, false), l(AT.l2, true), i(AT.i2)], 'translate(0 840) scale(1 -1)')];
 }
+
+/** The same mark for printing in one colour: what is solid, and what is cut out of it. White keeps, black cuts. */
+export function logoShapes(): { solid: Art; holes: Art } {
+  const put = (c: Art, flipAt?: number, x = 0) => group(c, flipAt === undefined ? `translate(${x} 0)` : `translate(${flipAt + 284} 0) scale(-1 1)`), up = (c: Art): Art => [group(c, 'translate(0 840) scale(1 -1)')];
+  const i = [fill(I, '#fff'), dot(141, 634, 92, '#fff')], l = [fill(L, '#fff')], cut: Art = [fill(EAR, '#000'), { k: 'c', x: 152, y: 446, r: 34, s: '#000', w: 16 }];
+  return { solid: up([fill(B, '#fff'), put(i, undefined, AT.i), put(l, undefined, AT.l), put(l, AT.l2), put(i, undefined, AT.i2)]), holes: up([put(cut, undefined, AT.l), put(cut, AT.l2)]) };
+}

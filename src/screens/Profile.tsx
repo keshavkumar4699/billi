@@ -6,6 +6,7 @@ import { RULES } from '../care/engine';
 import { REGIONS } from '../care/sky';
 import { PLANS, SIMULATED, restore } from '../services/billing';
 import { buzz } from '../services/buzz';
+import { PRIVACY, TERMS, visit } from '../services/links';
 import { askToNotify, planAhead } from '../services/notify';
 import { play } from '../services/sound';
 import { useBilli } from '../state/store';
@@ -117,6 +118,8 @@ export function Profile({ active }: { active: boolean }) {
           <Card edge={W.edge} pad={0}>
             <View style={styles.in}>
               <Line icon="help" title="Help" onPress={() => openSheet(<Help />)} />
+              {PRIVACY !== '' && <Line icon="lock" title="Privacy policy" onPress={() => forParent(() => visit(PRIVACY))} />}
+              {TERMS !== '' && <Line icon="note" title="Terms of use" onPress={() => forParent(() => visit(TERMS))} />}
               <Line icon="words" title="How billi uses AI" last={!SIMULATED} onPress={() => openSheet(<AboutAI />)} />
               {SIMULATED && <Line icon="skip" title="Preview tools" note="Skip days, change the weather, see every moment" last onPress={() => useNav.getState().show({ id: 'tools' })} />}
             </View>
