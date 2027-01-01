@@ -10,7 +10,7 @@ export type Reader = {
   /** The hour they usually read. */
   hour: number;
   quiet: { from: number; to: number };
-  plan: { kind: 'trial' | 'reader' | 'plus' | 'none'; until: string };
+  plan: { kind: 'trial' | 'reader' | 'plus' | 'none'; until: string; cancelled?: boolean };
 };
 
 const inQuiet = (h: number, q: Reader['quiet']) => (q.from === q.to ? false : q.from < q.to ? h >= q.from && h < q.to : h >= q.from || h < q.to);
@@ -34,7 +34,7 @@ export function planNotices(r: Reader, now: Date): Notice[] {
   const hungryDay = (n: number) => addDays(today, n - care.missed - 1 + (safeToday ? 1 : 0) + sitter);
   const planEnds = paused ? today : r.plan.until;
   /** A lapsed plan pauses her, so nothing bad is announced after it. */
-  const counts = (day: string) => !paused && (r.plan.kind !== 'trial' || day <= planEnds);
+  const counts = (day: string) => !paused && ((r.plan.kind !== 'trial' && !r.plan.cancelled) || day <= planEnds);
 
   if (care.place === 'home') {
     const first = hungryDay(Math.max(1, care.missed + 1));
@@ -52,7 +52,7 @@ export function planNotices(r: Reader, now: Date): Notice[] {
   }
 
   if (r.plan.kind === 'trial') add('trialEnds', r.plan.until, morning, 5, `Your trial ends today. ${cat} will sleep until you choose a plan. Nothing bad happens to her.`);
-  if (r.plan.kind === 'reader' || r.plan.kind === 'plus') add('renews', addDays(r.plan.until, -3), morning, 5, 'Your plan renews in 3 days.');
+  if (r.plan.kind === 'reader' || r.plan.kind === 'plus') add('renews', addDays(r.plan.until, -3), morning, 5, r.plan.cancelled ? `Your plan ends in 3 days. ${cat} will sleep until you choose one again.` : 'Your plan renews in 3 days.');
 
   // One a day, and the most important one wins. The loss warning is always sent.
   const best = new Map<string, Notice>();

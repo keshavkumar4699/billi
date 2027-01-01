@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { awake, planNotices } from '../care/notices';
 import { usualHour, useBilli } from '../state/store';
+import { now } from './clock';
 
 const CHANNEL = 'care';
 Notifications.setNotificationHandler({
@@ -23,9 +24,11 @@ export async function planAhead() {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (s.step !== 'home' || !s.prefs.push) return;
-    const list = planNotices({ cat: s.cat.name, child: s.reader.child, goal: s.reader.goal, care: s.care, hour: usualHour(s), quiet: s.prefs.quiet, plan: s.plan }, new Date());
+    // Days skipped with the preview tools are only in the app. The phone keeps real time.
+    const ahead = now() - Date.now();
+    const list = planNotices({ cat: s.cat.name, child: s.reader.child, goal: s.reader.goal, care: s.care, hour: usualHour(s), quiet: s.prefs.quiet, plan: s.plan }, new Date(now()));
     for (const n of list.slice(0, 40)) {
-      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { body: n.body, title: s.cat.name }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: CHANNEL } });
+      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { body: n.body, title: s.cat.name }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(+n.at - ahead), channelId: CHANNEL } });
     }
   } catch { /* the phone refused; nothing else depends on it */ }
 }

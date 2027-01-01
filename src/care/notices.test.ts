@@ -38,6 +38,11 @@ describe('notifications', () => {
   it('announces nothing bad once the plan has lapsed', () => {
     expect(keys(reader({ missed: 3 }, { plan: { kind: 'none', until: '2027-01-01' } }))).toEqual([]);
   });
+  it('says a cancelled plan ends, not that it renews, and nothing bad after that', () => {
+    const list = planNotices(reader({ beatsToday: 20 }, { plan: { kind: 'plus', until: '2027-01-15', cancelled: true } }), noon);
+    expect(list.map((n) => n.key)).toEqual(['waiting', 'renews']);
+    expect(list[1].body).toMatch(/ends in 3 days/);
+  });
   it('lets the sitter days run out before hunger counts', () => {
     const on = reader({ beatsToday: 20, sitter: { on: true, days: 2, extra: 0 } });
     expect(keys(on)).toContain('weak 1/18');
