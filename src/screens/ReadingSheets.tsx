@@ -124,7 +124,7 @@ export function TodaySheet() {
       </Row>
       <View style={{ backgroundColor: C.white, borderRadius: 18, padding: 16, gap: 10 }}>
         <Row><Icon name="spark" size={20} /><T style={{ flex: 1 }}>{streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row with a full belly` : 'A full belly today starts a streak'}</T></Row>
-        {missed > 0 && place === 'home' && <Row><Icon name="heart" size={20} /><T style={{ flex: 1 }}>The whole {goal} beats clears {missed === 1 ? 'her missed day' : `all ${missed} missed days`}</T></Row>}
+        {missed > 0 && place === 'home' && <Row><Icon name="heart" size={20} /><T style={{ flex: 1 }}>The whole {goal} beats clears {missed === 1 ? 'her missed day' : missed === 2 ? 'both missed days' : `all ${missed} missed days`}</T></Row>}
         {n > goal && <View style={{ gap: 6 }}><Row><Icon name="friends" size={20} /><T style={{ flex: 1 }}>{RULES.sitterBeats - s.care.sitter.extra} beats to the next sitter day</T></Row><Bar share={s.care.sitter.extra / RULES.sitterBeats} /></View>}
       </View>
       <Btn kind="plain" label="Change my daily goal" onPress={() => { closeSheet(); useNav.getState().go('profile'); }} />

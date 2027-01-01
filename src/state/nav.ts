@@ -4,15 +4,18 @@ export const TABS = ['reading', 'inventory', 'cat', 'memory', 'profile'] as cons
 export type Tab = (typeof TABS)[number];
 /** Full pages that open over the tabs. */
 export type Over = { id: 'shop'; to?: 'shelter' | 'adopt' } | { id: 'full' } | { id: 'plans' } | { id: 'tools' };
+/** The parts of Memory. Other screens can open one of them directly. */
+export const SPOTS = ['trail', 'words', 'keepsakes', 'atlas', 'diary', 'past'] as const;
+export type Spot = (typeof SPOTS)[number];
 type Nav = {
-  tab: number; over: Over | null;
+  tab: number; over: Over | null; spot: Spot;
   /** True while the first-time guide is pointing at the tabs. */
   guide: boolean;
-  go: (t: Tab) => void; show: (o: Over) => void; hide: () => void;
+  go: (t: Tab, spot?: Spot) => void; show: (o: Over) => void; hide: () => void;
 };
 export const useNav = create<Nav>()((set) => ({
-  tab: 0, over: null, guide: false,
-  go: (t) => set({ tab: TABS.indexOf(t), over: null }),
+  tab: 0, over: null, guide: false, spot: 'trail',
+  go: (t, spot) => set((s) => ({ tab: TABS.indexOf(t), over: null, spot: spot ?? s.spot })),
   show: (over) => set({ over }),
   hide: () => set({ over: null }),
 }));

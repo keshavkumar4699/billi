@@ -23,6 +23,8 @@ export type PlayOptions = {
   /** What follows. */
   next?: SceneId;
   onEnd?: () => void;
+  /** The reader asked for it, so it doesn't wait behind a greeting. */
+  asked?: boolean;
 };
 type Playing = PlayOptions & { id: SceneId; start: number; from: Frame; blend: number; cued: number; ended: boolean };
 
@@ -64,7 +66,7 @@ export class Director {
       return true;
     }
     const p = this.playing;
-    if (p && !p.ended && p.id !== this.base) {
+    if (p && !p.ended && p.id !== this.base && !o.asked) {
       const busy = rankOf(p.id);
       if (busy > rank || (busy === rank && rank === 4)) {
         // App events wait their turn; moods that arrive late are simply missed.

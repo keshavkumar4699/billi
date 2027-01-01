@@ -151,7 +151,7 @@ export function Inventory({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BAR + bottom + 28 }}>
         <View style={{ height: strip }}>
-          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={look} cast={cast} width={width} height={strip} floor={44} active={active} />}
+          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={strip} floor={44} active={active} />}
           <Row style={{ position: 'absolute', top: top + 4, left: pad, right: pad }}>
             <T k="title" style={{ flex: 1 }} c={look.night ? C.white : C.ink}>Inventory</T>
             <Btn icon="shop" label="Shop" onPress={() => useNav.getState().show({ id: 'shop' })} small />

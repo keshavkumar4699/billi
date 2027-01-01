@@ -786,6 +786,35 @@ const table = {
     [2.3, { w: 1, glow: 0.5 }],
     [2.8, { t3: 104 }],
   ], { then: 'loop', sound: [[0, 'purr']], buzz: [[0.3, 'purr']] }],
+  /* ------------------------------------------------ 12. play, from the Cat tab */
+  X1: ['ROOM', 5.2, [
+    [0, { x: 74, turn: -0.5, ...wide, ...up, py: 1 }, { ball: { x: -34, s: 1.5 } }],
+    [0.7, { ...coil, flip: 1, x: 74, ...keen, ...TAIL.ess }],
+    [1.15, { ...walk, flip: -1, x: 8, y: 34, rot: -8, step: 1, ...wide, ...TAIL.stiff }, { ball: { x: -96, y: 26, r: -190 } }],
+    [1.6, { ...lie, flip: 1, x: -24, y: 0, rot: 0, hy: -8, ...glad, ...TAIL.hook }, { ball: { x: -176, y: 0, r: -420 } }],
+    [2.5, { ...walk, flip: -1, x: -96, step: -0.8, ...keen, ...TAIL.flag }, { ball: { x: -196, r: -470 } }],
+    [3.2, { ...lie, flip: 1, x: -84, hy: -4, ...glad }, { ball: { x: -164, r: -400 } }],
+    [4.1, { ...onBack, flip: 1, x: -70, step: 0.3, ...glad }, { ball: { x: -104, y: 92, r: -240 } }],
+    [4.8, { step: -0.2 }, { ball: { x: -112, y: 78, r: -200 } }],
+  ], { sound: [[1.1, 'rustle'], [1.6, 'chirp'], [4, 'trill']], buzz: [[1.6, 'tap']] }],
+  X2: ['ROOM', 5, [
+    [0, { x: 70, turn: -0.6, ...keen, ...up, py: 0.8 }, { mouse: { x: -92 } }],
+    [0.6, { ...coil, flip: 1, x: 74, ...keen, ...TAIL.ess }],
+    [1, { ...coil, flip: 1, x: 78, h: 0.78, ...TAIL.hook }],
+    [1.35, { ...lie, flip: 1, x: -12, hy: -12, ...wide, ...TAIL.stiff }, { mouse: { x: -176, v: 1 } }],
+    [2, { ...sit, flip: 1, x: -44, turn: -0.9, tilt: -9, ...rest, ...TAIL.rest }, { mouse: { x: -176, v: 0 } }],
+    [2.7, { paw: 1, pawX: -96, pawY: -12, turn: -0.7, py: 1 }, { mouse: { x: -160 } }],
+    [3.1, { paw: 1, pawX: -84, pawY: -10 }, { mouse: { x: -122 } }],
+    [3.8, { ...lie, flip: 1, x: -22, paw: 0, tilt: 0, ...glad, ...TAIL.flag }, { mouse: { x: -112 } }],
+  ], { sound: [[1.3, 'chirp'], [2.7, 'cloth']], buzz: [[1.35, 'tap']] }],
+  X3: ['ROOM', 4.4, [
+    [0, { x: 60, turn: -0.4, ...soft }, { cushion: { x: 0, v: 0.4, s: 1.35 } }],
+    [0.9, { ...sit, x: 0, y: 12, turn: 0, h: 0.94, hy: 5, ...soft }, { cushion: { v: 1 } }],
+    [1.7, { eye: 1, mouth: 1, nod: -7, ...out }],
+    [2.3, { ...loaf, y: 12, mouth: 0, nod: 0, eye: 0.35, ...level }],
+    [3.3, { ...curl, y: 10, ...shut, joy: 1 }],
+    [4.1, { h: 1.02 }],
+  ], { then: 'hold', sound: [[2.4, 'purr']], buzz: [[3.3, 'purr']] }],
 } satisfies Record<string, [SetId, number, Row[], Options?]>;
 
 export type SceneId = keyof typeof table;

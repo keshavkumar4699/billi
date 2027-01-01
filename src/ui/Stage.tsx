@@ -49,10 +49,10 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   const frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
-  const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night]);
+  const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night, look.plain]);
   const { art, top } = compose(frame, cast, t, director.scene ?? undefined);
   const cam = camera(frame.cam);
-  const wetWindow = place === 'ROOM' && look.weather === 'rain' && !look.night;
+  const wetWindow = place === 'ROOM' && look.weather === 'rain' && !look.night && !look.plain;
   // A change of place is a short fade, not a jump.
   const cut = useRef({ place, at: -9 });
   if (cut.current.place !== place) cut.current = { place, at: t };

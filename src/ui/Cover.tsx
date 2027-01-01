@@ -18,14 +18,15 @@ export const Cover = memo(function Cover({ book, width, style }: { book: BookMet
     const at = -60 - (hash(book.id) % 900);
     return [group(land.still(), 'translate(0 60)'), group(land.far(), `translate(${at} 0)`), group(land.mid(), `translate(${at} 0)`), group(land.near(), `translate(${at} 0)`)];
   }, [book.id, land]);
-  const size = Math.max(9, width * (short(book.title).length > 26 ? 0.108 : short(book.title).length > 14 ? 0.128 : 0.15));
+  // On a thumbnail the words would be dust. The title is always written beside it.
+  const tiny = width < 64, size = Math.max(9, width * (short(book.title).length > 26 ? 0.108 : short(book.title).length > 14 ? 0.128 : 0.15));
   return (
     <View style={[{ width, height, borderRadius: Math.max(5, width * 0.055), backgroundColor: land.sky, overflow: 'hidden' }, style]} accessible accessibilityLabel={`${book.title}, by ${book.author || 'an unknown author'}`}>
       <View style={StyleSheet.absoluteFill}><Picture art={art} view="-170 -392 340 496" width={width} height={height} /></View>
-      <View style={{ paddingHorizontal: width * 0.1, paddingLeft: width * 0.13, paddingTop: width * 0.09 }}>
+      {!tiny && <View style={{ paddingHorizontal: width * 0.1, paddingLeft: width * 0.13, paddingTop: width * 0.09 }}>
         <T style={{ fontFamily: F.bold, fontSize: size, lineHeight: size * 1.14 }} c={ink} numberOfLines={4} maxFontSizeMultiplier={1}>{short(book.title)}</T>
-      </View>
-      {book.author ? (
+      </View>}
+      {book.author && !tiny ? (
         <View style={{ position: 'absolute', left: width * 0.13, right: width * 0.07, bottom: width * 0.06 }}>
           <T style={{ fontFamily: F.semi, fontSize: Math.max(7.5, width * 0.078), lineHeight: Math.max(10, width * 0.1) }} c={C.ink} numberOfLines={1} maxFontSizeMultiplier={1}>{book.author}</T>
         </View>

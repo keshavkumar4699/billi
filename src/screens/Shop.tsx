@@ -56,7 +56,7 @@ export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
                 <Card key={i} edge={W.edge} pad={12} style={{ width: half }}>
                   <View style={{ alignItems: 'center' }}><ItemPic item={i} size={96} /></View>
                   <T k="lead" numberOfLines={1}>{plain(ITEM_NAME[i])}</T><T k="small" c={W.soft} numberOfLines={1}>{WHY[i]}</T>
-                  {has ? <Row gap={6} style={{ height: 45, marginTop: 8, justifyContent: 'center' }}><Icon name="check" size={18} width={2.6} /><T k="small" style={{ fontFamily: F.bold }}>Hers</T></Row> : <Btn small label="Take it" onPress={() => take(i)} style={{ marginTop: 8 }} />}
+                  {has ? <Row gap={6} style={{ height: 45, marginTop: 8, justifyContent: 'center' }}><Icon name="check" size={18} width={2.6} /><T k="small" style={{ fontFamily: F.bold }}>Hers</T></Row> : <Btn small kind="soft" label="Take it" onPress={() => take(i)} style={{ marginTop: 8 }} />}
                 </Card>
               );
             })}

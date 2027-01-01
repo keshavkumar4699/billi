@@ -379,7 +379,7 @@ export function headWear(items: Item[], hw: number, hh: number, tilt: number): A
     out.push(group([
       fill(`M${-0.52 * hw} 0C${-0.5 * hw} ${-0.52 * hh} ${0.5 * hw} ${-0.52 * hh} ${0.52 * hw} 0Z`, C.mustard),
       fill(`M${-0.53 * hw} ${-3.5}L${0.53 * hw} ${-3.5}L${0.53 * hw} 1L${-0.53 * hw} 1Z`, C.orange),
-      oval(0, 1.5, 0.84 * hw, 3.6, '#D98F0E'),
+      oval(0, 1.5, 1.04 * hw, 4.4, '#D98F0E'),
     ], move(0, -0.98 * hh, -3 - tilt * 0.3)));
   }
   if (items.includes('bobble')) {
@@ -402,13 +402,14 @@ export function headWear(items: Item[], hw: number, hh: number, tilt: number): A
 /** Orange wool disappears on the orange cat, so she gets slate blue. */
 export const woolFor = (id: CatId) => (id === 'C4' ? { wool: C.slate, dark: '#465056' } : { wool: C.orange, dark: '#E25F12' });
 
-export function neckWear(items: Item[], n: number, lag: number, id: CatId = 'C2'): Art {
+/** `room` is how far the scarf can hang before it meets the floor. */
+export function neckWear(items: Item[], n: number, lag: number, id: CatId = 'C2', room = 99): Art {
   const out: Art = [];
   const { wool, dark } = woolFor(id);
   const w = Math.max(15, n + 2.5);
   if (items.includes('scarf')) {
     out.push(
-      group([fill('M-6 0L7 0L9 34L-4 36Z', dark), line('M-4 29L9 27M-4.2 24L8.6 22', C.cream, 2), line('M-3 36l0 4M1 36l0 4M5 35l0 4', dark, 2)], move(w * 0.5, 7, -8 - lag)),
+      group([fill('M-6 0L7 0L9 34L-4 36Z', dark), line('M-4 29L9 27M-4.2 24L8.6 22', C.cream, 2), line('M-3 36l0 4M1 36l0 4M5 35l0 4', dark, 2)], move(w * 0.5, 7, -8 - lag, 1, Math.max(0.3, Math.min(1, (room - 6) / 41)))),
       fill(`M${-w} 1Q0 8 ${w} 0Q${w + 3} 8 ${w} 14Q0 21 ${-w} 15Q${-w - 3} 8 ${-w} 1Z`, wool),
       line(`M${-w + 2} 8Q0 15 ${w - 2} 7`, dark, 2.2),
     );
@@ -601,7 +602,7 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     ...rings,
     ...(inFront ? tail : []),
     ...collar,
-    group(neckWear(wear, t.n, p.tag * 0.5 + p.lean * 0.6, id), neckAt),
+    group(neckWear(wear, t.n, p.tag * 0.5 + p.lean * 0.6, id, -hy), neckAt),
     ...(p.body === 'back' || p.pawY < hy ? [...arm, ...head] : [...head, ...arm]),
   ];
   if (p.paw > 0.03 && p.pawY < hy) all = [...all, ...arm];

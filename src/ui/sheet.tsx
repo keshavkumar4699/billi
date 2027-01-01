@@ -5,12 +5,12 @@ import { C } from '../theme';
 import { useBox } from './frame';
 import { T } from './kit';
 
-type Sheet = { id: number; body: ReactNode; field?: string };
+type Sheet = { id: number; body: ReactNode; field?: string; low?: boolean };
 type Toast = { id: number; text: string };
 export const useOver = create<{ sheet: Sheet | null; toast: Toast | null }>(() => ({ sheet: null, toast: null }));
 let count = 0;
-/** One paper sheet at a time, from the bottom. */
-export const openSheet = (body: ReactNode, field?: string) => useOver.setState({ sheet: { id: ++count, body, field } });
+/** One paper sheet at a time, from the bottom. A low one stays under the cat and doesn't dim her. */
+export const openSheet = (body: ReactNode, field?: string, low?: boolean) => useOver.setState({ sheet: { id: ++count, body, field, low } });
 export const closeSheet = () => useOver.setState({ sheet: null });
 export const say = (text: string) => useOver.setState({ toast: { id: ++count, text } });
 
@@ -29,11 +29,11 @@ export function SheetHost() {
   if (!held) return null;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#1F1D17', opacity: y.interpolate({ inputRange: [0, 1], outputRange: [0.42, 0] }) }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSheet} style={{ flex: 1 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSheet} style={StyleSheet.absoluteFill} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#1F1D17', opacity: y.interpolate({ inputRange: [0, 1], outputRange: [held.low ? 0 : 0.42, 0] }) }]}>
       </Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.low} pointerEvents="box-none">
-        <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height * 0.86, backgroundColor: held.field ?? C.paper, transform: [{ translateY: Animated.add(y.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.9] }), drag) }] }]}>
+        <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height * (held.low ? 0.54 : 0.86), backgroundColor: held.field ?? C.paper, transform: [{ translateY: Animated.add(y.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.9] }), drag) }] }]}>
           <View {...pan.panHandlers} style={styles.grip}><View style={styles.bar} /></View>
           <ScrollView key={held.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 18 }}>{held.body}</ScrollView>
         </Animated.View>

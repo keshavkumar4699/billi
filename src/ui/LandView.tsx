@@ -1,0 +1,76 @@
+import { memo, useEffect, useId, useMemo, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import Svg, { G } from 'react-native-svg';
+import type { Genre } from '../books/types';
+import { ZOOM } from '../care/stage';
+import type { CatId } from '../cat/cats';
+import { group, type Art } from '../cat/draw';
+import { LANDS, TILE } from '../cat/lands';
+import { drawCat, type Item } from '../cat/puppet';
+import { camp, camping, walking } from '../cat/walk';
+import { Paper } from './Paper';
+import { Picture, STAGE_W, useTicks } from './Stage';
+
+/** How far the path moves under her in a second, in drawing units. It matches her stride. */
+const PACE = 76;
+const SPEED = { far: 0.22, mid: 0.5, near: 1, front: 1.35 } as const;
+
+/** One strip of scenery that slides past and starts again without a seam. */
+const Layer = memo(function Layer({ art, speed, run, scale, height, floor }: { art: Art; speed: number; run: boolean; scale: number; height: number; floor: number }) {
+  const x = useRef(new Animated.Value(0)).current, at = useRef(0), id = useId().replace(/[^a-zA-Z0-9]/g, ''), wide = TILE + STAGE_W;
+  useEffect(() => {
+    if (!run) return;
+    let on = true;
+    const full = (TILE / (PACE * speed)) * 1000;
+    const go = (from: number) => {
+      x.setValue(from);
+      Animated.timing(x, { toValue: 1, duration: (1 - from) * full, easing: Easing.linear, useNativeDriver: true, isInteraction: false }).start(({ finished }) => { if (finished && on) go(0); });
+    };
+    go(at.current);
+    return () => { on = false; x.stopAnimation((v) => { at.current = v >= 1 ? 0 : v; }); };
+  }, [run, speed, x]);
+  return (
+    <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: wide * scale, height, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, -TILE * scale] }) }] }}>
+      <Svg width={wide * scale} height={height} viewBox={`0 ${-(height - floor) / scale} ${wide} ${height / scale}`}><Paper art={art} id={id} /></Svg>
+    </Animated.View>
+  );
+});
+
+type Props = {
+  genre: Genre; width: number; height: number;
+  /** How much ground shows below her feet, in points. */
+  floor?: number;
+  cat: { id: CatId; stage: number; wear: Item[] };
+  /** What she is doing. Nobody is there while she is at the shelter. */
+  doing: 'walk' | 'camp' | 'sleep' | 'away';
+  active: boolean; still: boolean; night: boolean;
+};
+
+/** A land, with her somewhere along the path. */
+export function LandView({ genre, width, height, floor = 78, cat, doing, active, still, night }: Props) {
+  const land = LANDS[genre], scale = width / STAGE_W, id = useId().replace(/[^a-zA-Z0-9]/g, ''), t = useTicks(active && !still && doing !== 'away');
+  const art = useMemo(() => ({ still: land.still(), far: land.far(), mid: land.mid(), near: land.near(), front: land.front() }), [land]);
+  const run = active && !still && doing === 'walk', view = `${-STAGE_W / 2} ${-(height - floor) / scale} ${STAGE_W} ${height / scale}`, z = ZOOM[cat.stage];
+  const look = { stage: cat.stage, wear: doing === 'walk' ? [...cat.wear, 'pack' as const] : cat.wear };
+  const her: Art = doing === 'away' ? [] : doing === 'walk' ? [group(drawCat(cat.id, walking(still ? 0.25 : t), look), `translate(-34 16) scale(${z})`)]
+    : [group([...camp(still ? 0 : t, cat.id), ...drawCat(cat.id, doing === 'sleep' ? { ...camping(t), eye: 0, joy: 0 } : camping(t), look)], `translate(-10 18) scale(${0.5 + z * 0.5})`)];
+  const dim = night && !land.dark;
+  return (
+    <View pointerEvents="none" style={{ width, height, overflow: 'hidden', backgroundColor: land.sky }}>
+      <View style={StyleSheet.absoluteFill}><Picture art={art.still} view={view} width={width} height={height} /></View>
+      <Layer key={`${genre}f`} art={art.far} speed={SPEED.far} run={run} scale={scale} height={height} floor={floor} />
+      <Layer key={`${genre}m`} art={art.mid} speed={SPEED.mid} run={run} scale={scale} height={height} floor={floor} />
+      <Layer key={`${genre}n`} art={art.near} speed={SPEED.near} run={run} scale={scale} height={height} floor={floor} />
+      {dim && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#26323A', opacity: 0.36 }]} />}
+      <Svg width={width} height={height} viewBox={view} style={StyleSheet.absoluteFill}><G><Paper art={her} id={id} /></G></Svg>
+      <Layer key={`${genre}x`} art={art.front} speed={SPEED.front} run={run} scale={scale} height={height} floor={floor} />
+    </View>
+  );
+}
+
+/** A small view of a land, for postcards and the atlas. */
+export const Postcard = memo(function Postcard({ genre, width, height, from = 0, faded }: { genre: Genre; width: number; height: number; from?: number; faded?: boolean }) {
+  const land = LANDS[genre], unit = 470 / width;
+  const art = useMemo(() => [group(land.still(), 'translate(235 40)'), ...[land.far(), land.mid(), land.near()].map((a) => group(a, `translate(${-from} 0)`))], [land, from]);
+  return <View pointerEvents="none" style={{ width, height, backgroundColor: land.sky, overflow: 'hidden', opacity: faded ? 0.3 : 1 }}><Picture art={art} view={`0 ${-(height * unit) + 46} 470 ${height * unit}`} width={width} height={height} /></View>;
+});

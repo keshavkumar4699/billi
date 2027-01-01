@@ -4,7 +4,11 @@ import type { SetId } from './scenes.ts';
 
 export type Weather = 'clear' | 'rain' | 'summer' | 'winter' | 'spring';
 /** What the static scenery depends on. Everything that moves is a prop. */
-export type SetLook = { weather: Weather; night: boolean };
+export type SetLook = {
+  weather: Weather; night: boolean;
+  /** Leaves the window and the picture out, where a page title goes. */
+  plain?: boolean;
+};
 
 const box = (x0: number, y0: number, x1: number, y1: number, f: string, o?: number) => fill(`M${x0} ${-y0}L${x1} ${-y0}L${x1} ${-y1}L${x0} ${-y1}Z`, f, o);
 const FAR = 760;
@@ -36,8 +40,8 @@ function room(look: SetLook): Art {
   const wall = look.night ? '#66757C' : C.pale, floor = look.night ? '#8C7350' : '#DDBB87';
   return [
     box(-FAR, 30, FAR, 1400, wall), grain(1, -320, 40, 320, 560, 90, look.night ? '#7F8E94' : '#CFD8D9', 0.7),
-    ...windowArt(-246, 148, 108, 150, look),
-    group([box(-30, -36, 30, 36, C.paper), box(-23, -29, 23, 29, look.night ? '#8A7350' : C.cream), dot(-4, -4, 11, C.orange), fill('M-23 29L-4 6L8 18L15 11L23 20L23 29Z', C.slate)], move(190, -286, 2)),
+    ...(look.plain ? [] : windowArt(-246, 148, 108, 150, look)),
+    look.plain ? null : group([box(-30, -36, 30, 36, C.paper), box(-23, -29, 23, 29, look.night ? '#8A7350' : C.cream), dot(-4, -4, 11, C.orange), fill('M-23 29L-4 6L8 18L15 11L23 20L23 29Z', C.slate)], move(190, -286, 2)),
     box(-FAR, 22, FAR, 34, look.night ? '#8D9A9F' : C.paper), box(-FAR, -400, FAR, 22, floor),
     line('M-760 6L760 6M-760 44L760 44M-760 92L760 92M-120 -22L-120 6M150 6L150 44M-210 44L-210 92M40 44L40 92', look.night ? '#7D6646' : '#CFA871', 1.8),
     oval(14, 12, 214, 27, look.night ? '#B49A68' : C.cream), oval(14, 12, 186, 22, look.night ? '#A77723' : C.mustard), oval(14, 12, 168, 19, look.night ? '#B49A68' : C.cream),

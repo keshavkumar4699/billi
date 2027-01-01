@@ -17,9 +17,9 @@ export function T({ k = 'body', c = C.ink, center, style, ...p }: TextProps & { 
   return <Text maxFontSizeMultiplier={1.35} {...p} style={[KIND[k], { color: c }, center && { textAlign: 'center' }, style]} />;
 }
 
-type BtnKind = 'main' | 'plain' | 'dark' | 'quiet';
+type BtnKind = 'main' | 'soft' | 'plain' | 'dark' | 'quiet';
 const FACE: Record<BtnKind, [face: string, edge: string, text: string]> = {
-  main: [C.mustard, '#C47F0C', C.ink], plain: [C.white, '#DCCDAA', C.ink], dark: [C.slate, '#3F474C', C.white], quiet: ['transparent', 'transparent', C.ink],
+  main: [C.mustard, '#C47F0C', C.ink], soft: [C.amber[2], '#E3B95F', C.ink], plain: [C.white, '#DCCDAA', C.ink], dark: [C.slate, '#3F474C', C.white], quiet: ['transparent', 'transparent', C.ink],
 };
 /** A slab of paper with a visible edge. It goes down when pressed. */
 export function Btn({ label, onPress, kind = 'main', icon, small, disabled, style, color, hint }: {

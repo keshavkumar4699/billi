@@ -58,7 +58,8 @@ describe('who wins', () => {
 
 describe('the 89 scenes', () => {
   it('are all there, in order and within their length', () => {
-    expect(SCENE_IDS).toHaveLength(89);
+    // X scenes are extra: her toys.
+    expect(SCENE_IDS.filter((id) => id[0] !== 'X')).toHaveLength(89);
     for (const id of SCENE_IDS) {
       const s = SCENES[id];
       s.keys.forEach((k, i) => i && expect(k.t, id).toBeGreaterThan(s.keys[i - 1].t));
