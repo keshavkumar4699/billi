@@ -1,0 +1,227 @@
+/**
+ * The rules that keep her alive, from "Cat care" in the product spec.
+ * Everything here is pure: state in, state and events out.
+ */
+
+export const RULES = {
+  /** Beats in a day that keep her safe. */
+  safeBeats: 5,
+  goals: [20, 40, 80] as const,
+  weakFrom: 4,
+  askOn: 6,
+  shelterOn: 7,
+  /** Adults only: after this many shelter days she is gone. */
+  shelterDaysMax: 30,
+  /** Child mode: days of met goals that bring her home, with no fee. */
+  childGoalDays: 3,
+  shyDays: 3,
+  sitterBeats: 180,
+  sitterMax: 5,
+  sitterStarter: 2,
+  trialDays: 3,
+  badges: [7, 30, 100, 200, 365] as const,
+  /** Reading time that makes her a young cat, then a grown one. */
+  growthMs: [60 * 60_000, 5 * 60 * 60_000] as const,
+};
+
+export type Goal = (typeof RULES.goals)[number];
+export type Stage = 0 | 1 | 2;
+
+export type Care = {
+  /** The local day the counters belong to, as YYYY-MM-DD. */
+  day: string;
+  beatsToday: number;
+  missed: number;
+  streak: number;
+  bestStreak: number;
+  place: 'home' | 'shelter' | 'gone';
+  shelterSince: string | null;
+  childGoalDays: number;
+  shyUntil: string | null;
+  sick: boolean;
+  /** Missed days that came from rain. Reading her well takes them back. */
+  rainDebt: number;
+  /** Brought in from today's weather by the reader. */
+  indoors: boolean;
+  sitter: { on: boolean; days: number; extra: number };
+  totalBeats: number;
+  totalMs: number;
+};
+
+export type Context = {
+  goal: Goal;
+  child: boolean;
+  /** The plan has lapsed: no hunger, no fees, no loss. */
+  paused: boolean;
+  raining: boolean;
+  coat: boolean;
+};
+
+export type CareEvent =
+  | 'safe' | 'half' | 'goal' | 'healed' | 'sitterBanked' | 'grew'
+  | 'missed' | 'sitterUsed' | 'sick' | 'streakBroken' | 'shelter' | 'cameHome' | 'gone';
+
+export type Step = { care: Care; events: CareEvent[] };
+
+const DAY = 86_400_000;
+const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (day: string, n: number) => new Date(at(day) + n * DAY).toISOString().slice(0, 10);
+export const daysBetween = (from: string, to: string) => Math.round((at(to) - at(from)) / DAY);
+
+export function newCare(day: string): Care {
+  return {
+    day, beatsToday: 0, missed: 0, streak: 0, bestStreak: 0,
+    place: 'home', shelterSince: null, childGoalDays: 0, shyUntil: null,
+    sick: false, rainDebt: 0, indoors: false,
+    sitter: { on: false, days: RULES.sitterStarter, extra: 0 },
+    totalBeats: 0, totalMs: 0,
+  };
+}
+
+export const stageOf = (totalMs: number): Stage =>
+  totalMs >= RULES.growthMs[1] ? 2 : totalMs >= RULES.growthMs[0] ? 1 : 0;
+
+export const goalShare = (c: Care, goal: Goal) => Math.min(1, c.beatsToday / goal);
+
+export type Condition = 'thriving' | 'hungry' | 'weak';
+export const condition = (c: Care): Condition =>
+  c.missed >= RULES.weakFrom ? 'weak' : c.missed > 0 && c.beatsToday < RULES.safeBeats ? 'hungry' : 'thriving';
+
+/** One beat that stayed on screen long enough to be read. */
+export function readBeat(before: Care, ctx: Context, ms: number): Step {
+  const events: CareEvent[] = [];
+  const c: Care = {
+    ...before,
+    sitter: { ...before.sitter },
+    beatsToday: before.beatsToday + 1,
+    totalBeats: before.totalBeats + 1,
+    totalMs: before.totalMs + ms,
+  };
+  if (stageOf(c.totalMs) > stageOf(before.totalMs)) events.push('grew');
+
+  if (c.beatsToday === RULES.safeBeats) {
+    events.push('safe');
+    if (c.sick) {
+      c.sick = false;
+      c.missed = Math.max(0, c.missed - c.rainDebt);
+      c.rainDebt = 0;
+      events.push('healed');
+    }
+  }
+  if (c.beatsToday === ctx.goal / 2) events.push('half');
+  if (c.beatsToday === ctx.goal) {
+    events.push('goal');
+    c.streak += 1;
+    c.bestStreak = Math.max(c.bestStreak, c.streak);
+    if (c.place === 'home') {
+      c.missed = 0;
+      c.rainDebt = 0;
+    } else if (c.place === 'shelter' && ctx.child) {
+      c.childGoalDays += 1;
+      if (c.childGoalDays >= RULES.childGoalDays) {
+        Object.assign(c, home(c, c.day));
+        events.push('cameHome');
+      }
+    }
+  }
+  if (c.beatsToday > ctx.goal) {
+    c.sitter.extra += 1;
+    if (c.sitter.extra >= RULES.sitterBeats) {
+      c.sitter.extra = 0;
+      if (c.sitter.days < RULES.sitterMax) {
+        c.sitter.days += 1;
+        events.push('sitterBanked');
+      }
+    }
+  }
+  return { care: c, events };
+}
+
+/** Closes every day between the last visit and today. */
+export function advance(before: Care, today: string, ctx: Context): Step {
+  const gap = daysBetween(before.day, today);
+  // A clock set backwards never takes anything away from her.
+  if (gap <= 0) return { care: before, events: [] };
+
+  const events: CareEvent[] = [];
+  const c: Care = { ...before, sitter: { ...before.sitter } };
+  for (let i = 0; i < gap; i++) {
+    const nextDay = addDays(c.day, 1);
+    if (c.beatsToday < ctx.goal) {
+      if (c.streak > 0) events.push('streakBroken');
+      c.streak = 0;
+    }
+    if (ctx.paused) {
+      if (c.shelterSince) c.shelterSince = addDays(c.shelterSince, 1);
+    } else if (c.place === 'home') {
+      // Only the first day's weather is known. She comes in by herself after that.
+      closeHomeDay(c, ctx, i === 0 && ctx.raining && !ctx.coat && !c.indoors, events);
+      if (c.missed >= RULES.shelterOn) {
+        Object.assign(c, sendToShelter(c, nextDay));
+        events.push('shelter');
+      }
+    } else if (c.place === 'shelter' && !ctx.child && daysBetween(c.shelterSince!, nextDay) >= RULES.shelterDaysMax) {
+      c.place = 'gone';
+      events.push('gone');
+    }
+    c.day = nextDay;
+    c.beatsToday = 0;
+    c.indoors = false;
+  }
+  return { care: c, events };
+}
+
+function closeHomeDay(c: Care, _ctx: Context, leftInRain: boolean, events: CareEvent[]) {
+  if (c.beatsToday >= RULES.safeBeats) return;
+  if (c.sitter.on && c.sitter.days > 0) {
+    c.sitter.days -= 1;
+    if (c.sitter.days === 0) c.sitter.on = false;
+    events.push('sitterUsed');
+    return;
+  }
+  c.missed += 1;
+  events.push('missed');
+  if (leftInRain) {
+    c.missed += 1;
+    c.rainDebt += 1;
+    c.sick = true;
+    events.push('sick');
+  }
+}
+
+export function sendToShelter(c: Care, day: string): Care {
+  return { ...c, place: 'shelter', missed: RULES.shelterOn, shelterSince: day, childGoalDays: 0, sick: false, rainDebt: 0 };
+}
+
+function home(c: Care, day: string): Partial<Care> {
+  return { ...c, place: 'home', missed: 0, shelterSince: null, childGoalDays: 0, shyUntil: addDays(day, RULES.shyDays) };
+}
+
+export const bringHome = (c: Care, day: string): Care => ({ ...c, ...home(c, day) });
+
+/** The day she arrives counts as the first day. */
+export const shelterDays = (c: Care, today: string) =>
+  c.place === 'shelter' && c.shelterSince ? Math.max(1, daysBetween(c.shelterSince, today) + 1) : 0;
+
+/** 20 cents a day, fitted to Apple's price steps: $0.29 for one day, $5.99 at most. */
+export const shelterFee = (days: number) =>
+  days <= 1 ? 0.29 : Math.min(5.99, Math.round(days * 20 - 1) / 100);
+
+export const isShy = (c: Care, today: string) => !!c.shyUntil && today < c.shyUntil;
+
+/** Small hearts in the Cat tab. Nothing here can be bought or spent. */
+export function happiness(c: Care, goal: Goal, o: { dressed: boolean; toy: boolean; spring: boolean; raining: boolean }): number {
+  if (c.place !== 'home') return 0;
+  const read = c.beatsToday >= RULES.safeBeats;
+  let n = 1;
+  if (read) n += o.raining ? 2 : 1;
+  if (goalShare(c, goal) >= 1) n += 1;
+  if (o.dressed) n += 1;
+  if (o.toy) n += 1;
+  if (o.spring) n += 1;
+  if (c.missed > 0 && !read) n -= 1;
+  if (c.sick) n -= 1;
+  return Math.max(0, Math.min(5, n));
+}

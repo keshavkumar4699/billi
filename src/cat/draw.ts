@@ -1,0 +1,85 @@
+/**
+ * Drawings are plain data. The app turns them into react-native-svg elements
+ * (see Paper.tsx) and scripts turn the same data into PNG files, so the icon,
+ * the notification picture and the cat on screen are one cat.
+ */
+export type Node =
+  | { k: 'p'; d: string; f?: string; s?: string; w?: number; o?: number; cap?: 'round' | 'butt'; dash?: string; off?: number }
+  | { k: 'c'; x: number; y: number; r: number; f?: string; s?: string; w?: number; o?: number }
+  | { k: 'e'; x: number; y: number; rx: number; ry: number; f?: string; o?: number }
+  | { k: 'g'; t?: string; o?: number; clip?: string; c: Art };
+export type Art = (Node | null | false | undefined)[];
+
+export type Pt = [number, number];
+export type Curve = { m: Pt; c: [Pt, Pt, Pt][] };
+
+const n = (v: number) => Math.round(v * 100) / 100;
+const xy = (p: Pt) => `${n(p[0])} ${n(p[1])}`;
+
+export const fill = (d: string, f: string, o?: number): Node => ({ k: 'p', d, f, o });
+export const line = (d: string, s: string, w: number, more: Partial<Extract<Node, { k: 'p' }>> = {}): Node =>
+  ({ k: 'p', d, s, w, cap: 'round', ...more });
+export const dot = (x: number, y: number, r: number, f: string, o?: number): Node => ({ k: 'c', x: n(x), y: n(y), r: n(r), f, o });
+export const oval = (x: number, y: number, rx: number, ry: number, f: string, o?: number): Node => ({ k: 'e', x: n(x), y: n(y), rx: n(rx), ry: n(ry), f, o });
+export const group = (c: Art, t?: string, more: { o?: number; clip?: string } = {}): Node => ({ k: 'g', t, c, ...more });
+export const move = (x: number, y: number, rot = 0, sx = 1, sy = sx) =>
+  `translate(${n(x)} ${n(y)})${rot ? ` rotate(${n(rot)})` : ''}${sx !== 1 || sy !== 1 ? ` scale(${n(sx)} ${n(sy)})` : ''}`;
+
+export const poly = (pts: Pt[], close = true) => `M${pts.map(xy).join('L')}${close ? 'Z' : ''}`;
+export const toD = (c: Curve) => `M${xy(c.m)}${c.c.map(([a, b, e]) => `C${xy(a)} ${xy(b)} ${xy(e)}`).join('')}Z`;
+
+/** A straight edge inside a curve. */
+export const straight = (from: Pt, to: Pt): [Pt, Pt, Pt] => [from, to, to];
+
+export function flatten(c: Curve, steps = 9): Pt[] {
+  const out: Pt[] = [c.m];
+  let p = c.m;
+  for (const [a, b, e] of c.c) {
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      out.push([0, 1].map((k) => u * u * u * p[k] + 3 * u * u * t * a[k] + 3 * u * t * t * b[k] + t * t * t * e[k]) as Pt);
+    }
+    p = e;
+  }
+  return out;
+}
+
+/** Swaps a smooth paper edge for a torn, zigzag one. The floor edge stays flat. */
+export function zigzag(c: Curve, size: number): string {
+  const pts = flatten(c, 7);
+  return poly(pts.map((p, i) => {
+    if (p[1] > -2) return p;
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    const k = i % 2 ? size : -size * 0.35;
+    return [p[0] + (dy / len) * k, p[1] - (dx / len) * k];
+  }));
+}
+
+/** A smooth line through points, for tails. */
+export function spline(pts: Pt[]): string {
+  let d = `M${xy(pts[0])}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], e = pts[Math.min(pts.length - 1, i + 2)];
+    d += `C${xy([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6])} ${xy([c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6])} ${xy(c)}`;
+  }
+  return d;
+}
+
+export const heartPath = (s: number) =>
+  `M0 ${n(s * 0.95)}C${n(-s * 1.5)} ${n(-s * 0.1)} ${n(-s * 0.9)} ${n(-s * 1.1)} 0 ${n(-s * 0.35)}C${n(s * 0.9)} ${n(-s * 1.1)} ${n(s * 1.5)} ${n(-s * 0.1)} 0 ${n(s * 0.95)}Z`;
+export const starPath = (r: number, pinch = 0.24) => {
+  const k = r * pinch;
+  return `M0 ${n(-r)}Q${n(k * 0.5)} ${n(-k * 0.5)} ${n(r)} 0Q${n(k * 0.5)} ${n(k * 0.5)} 0 ${n(r)}Q${n(-k * 0.5)} ${n(k * 0.5)} ${n(-r)} 0Q${n(-k * 0.5)} ${n(-k * 0.5)} 0 ${n(-r)}Z`;
+};
+
+/** A repeatable random number, so paper grain and idle life never flicker. */
+export function seeded(seed: number) {
+  let s = (seed * 2654435761) >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

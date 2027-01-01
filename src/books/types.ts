@@ -1,0 +1,34 @@
+export const MOODS = ['calm', 'curious', 'happy', 'sad', 'tense', 'scared', 'inspired', 'sleepy'] as const;
+export type Mood = (typeof MOODS)[number];
+
+export const GENRES = [
+  'mystery', 'poetry', 'science', 'horror', 'humour',
+  'romance', 'adventure', 'fantasy', 'history', 'motivation',
+] as const;
+export type Genre = (typeof GENRES)[number];
+
+export type Beat = {
+  /** The author's words, never rewritten. */
+  text: string;
+  mood: Mood;
+  /** True when the beat is a quotation kept whole. */
+  quote?: boolean;
+};
+
+export type Chapter = { title: string; beats: Beat[] };
+
+export type BookText = { chapters: Chapter[] };
+
+export type BookMeta = {
+  id: string;
+  title: string;
+  author: string;
+  genre: Genre;
+  /** Beats in each chapter, so progress can be shown without loading the text. */
+  chapterSizes: number[];
+  source: 'library' | 'upload';
+  note?: string;
+};
+
+/** Raw text before it becomes beats: one string per paragraph. */
+export type RawChapter = { title: string; paragraphs: string[]; verse?: boolean };
