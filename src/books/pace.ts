@@ -20,10 +20,37 @@ export function peakOf(c: Chapter): number {
   return best > 7 ? at : -1;
 }
 
+/** How wide Literata's letters are, in hundredths of the type size. */
+const LETTERS: Record<number, string> = {
+  24: "'", 31: 'j', 33: '!(),.:;[]i‘’ïî·°', 34: 'l', 35: '-', 39: '"f', 40: 't', 41: '1I', 43: '/', 45: '*s', 47: '_r', 49: 'z', 51: '257c–ç', 52: '9e“”éèêë', 54: '36?aàâä',
+  55: '48£', 56: '$Jg', 57: 'xy', 58: '+0<=>', 59: 'ovöô', 60: 'PSq', 61: 'Fbdk', 62: 'p§', 63: 'uüûù', 64: 'EL', 66: 'BZhnñ', 67: '#', 70: 'C', 71: 'XY', 72: 'R', 73: 'A', 74: 'TV', 75: 'GK',
+  76: 'DOQ', 80: 'æ', 81: '&U', 83: 'N', 84: 'H', 85: '%@', 86: 'w', 88: '…', 91: 'œ', 97: 'm', 100: 'M—', 109: 'W',
+};
+const WIDTH = new Map(Object.entries(LETTERS).flatMap(([w, set]) => [...set].map((c) => [c, Number(w)] as const))), SPACE = 20;
+/** Marks that sit on another letter take no room. Chinese and Japanese letters are square. */
+const widthOf = (c: string) => WIDTH.get(c) ?? (/\p{M}/u.test(c) ? 0 : c >= '\u2E80' ? 100 : 62);
+const span = (s: string) => { let n = 0; for (const c of s) n += widthOf(c); return n; };
+
+/** How many lines the words take at each size, broken where a screen breaks them: at spaces, and after dashes. */
+export function rowCounter(text: string, width: number): (size: number) => number {
+  const lines = text.split('\n').map((l) => l.trim().split(/\s+/).flatMap((w) => (w.match(/[^—-]+[—-]*|[—-]+/g) ?? []).map((p, i) => [span(p), i ? 0 : SPACE] as const)));
+  return (size) => {
+    const room = (width / size) * 100;
+    return lines.reduce((rows, parts) => {
+      let x = 0, n = 1;
+      for (const [w, gap] of parts) {
+        if (x > 0 && x + gap + w > room) { n++; x = w; } else x += (x > 0 ? gap : 0) + w;
+        if (x > room) { n += Math.ceil(x / room) - 1; x %= room; }
+      }
+      return rows + n;
+    }, 0);
+  };
+}
+
 /** The largest type that fits the space, never larger than the reader asked for. */
 export function fitSize(text: string, width: number, height: number, wanted: number, leading = 1.5): number {
-  const lines = text.split('\n'), rows = (s: number) => lines.reduce((n, l) => n + Math.max(1, Math.ceil((l.length * s * 0.495) / width)), 0);
+  const rows = rowCounter(text, width);
   let s = wanted;
-  while (s > 15 && rows(s) * s * leading > height) s -= 0.5;
+  while (s > 15 && rows(s) * Math.round(s * leading) > height) s -= 0.5;
   return s;
 }

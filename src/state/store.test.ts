@@ -40,6 +40,19 @@ describe('starting', () => {
   });
 });
 
+describe('her first day home', () => {
+  it('is spent inside, so the first rain can’t make her ill', () => {
+    begin(); s().set({ force: 'rain' });
+    expect(s().care.indoors).toBe(true);
+    vi.setSystemTime(new Date(2026, 4, 5, 9, 0)); s().wake();
+    expect(s().care).toMatchObject({ sick: false, missed: 1, indoors: false });
+  });
+  it('is the same for a cat from the shelter and for someone new', () => {
+    begin(); s().sendAway(); s().payShelter(); expect(s().care).toMatchObject({ place: 'home', indoors: true });
+    s().adopt('C4', 'Anar'); expect(s().care.indoors).toBe(true);
+  });
+});
+
 describe('a day of reading', () => {
   beforeEach(() => { begin(); s().subscribe_('reader', false); });
   it('counts a beat once a day, and again tomorrow', () => {
@@ -96,7 +109,7 @@ describe('days without reading', () => {
     s().subscribe_('plus', false); expect(read(5)).toContain('safe');
   });
   it('makes up for a cold with five beats', () => {
-    begin(); s().subscribe_('reader', false); s().set({ force: 'rain' });
+    begin(); s().subscribe_('reader', false); read(5); s().skip(1); s().set({ force: 'rain' });
     s().skip(1); expect(s().care).toMatchObject({ sick: true, missed: 2 });
     quiet(); expect(read(5)).toContain('healed'); expect(s().care).toMatchObject({ sick: false, missed: 1 }); expect(kinds()).toEqual(['healed']);
   });

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, AppState, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, AppState, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LIBRARY, bookText, findBook } from '../books/library';
 import { fitSize, minutes, needMs, peakOf, readMs } from '../books/pace';
 import type { BookMeta, BookText, Genre, Mood } from '../books/types';
 import type { CareEvent } from '../care/engine';
-import { ZOOM } from '../care/stage';
+import { TALL, ZOOM } from '../care/stage';
 import type { SceneId } from '../cat/scenes';
 import { buzz } from '../services/buzz';
 import { lengthOf, useBilli } from '../state/store';
@@ -19,7 +19,7 @@ import { BAR, BarStrip } from '../ui/Pager';
 import { quoteText, shareText } from '../ui/share';
 import { openSheet, say, useOver } from '../ui/sheet';
 import { Stage } from '../ui/Stage';
-import { Words, slice, useHold, wordsOf } from '../ui/Words';
+import { WORDS_GROW, Words, slice, useHold, wordsOf } from '../ui/Words';
 import { ChapterList, Meaning, isName, MoreOptions, NoteSheet, TodaySheet } from './ReadingSheets';
 
 const MOOD: Record<Mood, SceneId> = { calm: 'M1', curious: 'M2', happy: 'M3', sad: 'M4', tense: 'M5', scared: 'M6', inspired: 'M7', sleepy: 'M8' };
@@ -73,12 +73,19 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   const key = `${chapter}/${beat}`, host = useRef<ComponentRef<typeof View>>(null);
 
   // ------------------------------------------------ the page
-  const floor = BAR + bottom + SHELF, headTop = top + HEAD, near = Math.min(width, height * 0.62), tall = [104, 138, 166][cast.stage] * (near / 390);
+  const floor = BAR + bottom + SHELF, headTop = top + HEAD, near = Math.min(width, height * 0.62), tall = TALL[cast.stage] * (near / 390);
   const room = height - headTop - floor, textW = width - 48 - side * 2, lead = beat === 0 && !ended;
   // A slightly smaller size is worth it when it leaves room for her.
-  const want = TEXT_SIZE[big], used = 30 + (lead ? 52 : 0), snug = here ? fitSize(here.text, textW, room - used - tall - 10, want) : 22;
-  const size = here ? (snug >= want * 0.84 ? snug : fitSize(here.text, textW, room - used, want)) : 22;
+  const grown = Math.min(WORDS_GROW, useWindowDimensions().fontScale), want = TEXT_SIZE[big] * grown, used = 30 + (lead ? 52 : 0), snug = here ? fitSize(here.text, textW, room - used - tall - 10, want) : 22;
+  const guess = here ? (snug >= want * 0.84 ? snug : fitSize(here.text, textW, room - used, want)) : 22;
+  // Other alphabets can take more room than the guess. What was really drawn has the last word, so no line is ever cut off.
+  const spot = `${book.id}/${chapter}/${beat}/${want}/${width}/${height}`, [tight, setTight] = useState({ spot: '', by: 0 });
+  const real = Math.max(12, guess - (tight.spot === spot ? tight.by : 0)), size = real / grown;
   const [textH, setTextH] = useState(0), overlap = textH + 26 > room - tall - 6;
+  const drawn = (h: number) => {
+    setTextH(h);
+    if (here && h > room - 22 && real > 12) setTight({ spot, by: guess - real + Math.max(0.5, real - real * Math.sqrt((room - 22) / h)) });
+  };
 
   // ------------------------------------------------ turning
   const y = useRef(new Animated.Value(0)).current, fade = useRef(new Animated.Value(1)).current, outY = useRef(new Animated.Value(0)).current, outFade = useRef(new Animated.Value(0)).current;
@@ -209,8 +216,9 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   useHold(host, onHold);
 
   // ------------------------------------------------ hints, one at a time
-  const hint = mark || ended ? null : !seen.includes('swipe') ? 'Swipe up to read on' : beat >= 2 && !seen.includes('word') ? 'Tap a word to see what it means' : beat >= 5 && seen.includes('word') && !seen.includes('hold') ? 'Hold a word to highlight it' : null;
-  const catH = tall + 26, hintY = height - floor - tall - 44;
+  const catH = tall + 26, hintY = height - floor - tall - 44, roomy = headTop + 26 + textH <= hintY;
+  // The first hint can't wait. The others hold on for a beat short enough to leave her face clear.
+  const hint = mark || ended ? null : !seen.includes('swipe') ? 'Swipe up to read on' : !roomy ? null : beat >= 2 && !seen.includes('word') ? 'Tap a word to see what it means' : beat >= 5 && seen.includes('word') && !seen.includes('hold') ? 'Hold a word to highlight it' : null;
 
   return (
     <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
@@ -230,7 +238,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
         )}
         <Animated.View
-          pointerEvents="box-none" style={{ opacity: fade, transform: [{ translateY: y }] }} onLayout={(e) => setTextH(e.nativeEvent.layout.height)}
+          pointerEvents="box-none" style={{ opacity: fade, transform: [{ translateY: y }] }} onLayout={(e) => drawn(e.nativeEvent.layout.height)}
           accessibilityActions={[{ name: 'increment', label: 'Next beat' }, { name: 'decrement', label: 'Previous beat' }]} onAccessibilityAction={(e) => turn(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
         >
           {here ? (

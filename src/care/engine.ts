@@ -41,7 +41,7 @@ export type Care = {
   sick: boolean;
   /** Missed days that came from rain. Reading her well takes them back. */
   rainDebt: number;
-  /** Brought in from today's weather by the reader. */
+  /** Brought in from today's weather by the reader, or only just home. */
   indoors: boolean;
   sitter: { on: boolean; days: number; extra: number };
   totalBeats: number;
@@ -196,7 +196,7 @@ export function sendToShelter(c: Care, day: string): Care {
 }
 
 function home(c: Care, day: string): Partial<Care> {
-  return { ...c, place: 'home', missed: 0, shelterSince: null, childGoalDays: 0, shyUntil: addDays(day, RULES.shyDays) };
+  return { ...c, place: 'home', missed: 0, shelterSince: null, childGoalDays: 0, indoors: true, shyUntil: addDays(day, RULES.shyDays) };
 }
 
 export const bringHome = (c: Care, day: string): Care => ({ ...c, ...home(c, day) });

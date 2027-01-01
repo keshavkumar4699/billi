@@ -3,6 +3,9 @@ import { Platform, Text, type StyleProp, type TextStyle, type View } from 'react
 import { touch } from '../state/nav';
 import { C, F } from '../theme';
 
+/** How far a reader's larger system text may stretch a page. */
+export const WORDS_GROW = 1.15;
+
 /** Words and the dashes stuck to them, with the spaces between kept apart. */
 const PIECES = /[^\s—]+—?|—|\s+/g;
 export const wordsOf = (text: string): string[] => (text.match(PIECES) ?? []).filter((p) => !/^\s/.test(p));
@@ -27,7 +30,7 @@ export const Words = memo(function Words({ text, size, leading = 1.5, style, mar
   let n = -1;
   return (
     <Text
-      onLongPress={Platform.OS === 'web' ? undefined : onBlank} suppressHighlighting maxFontSizeMultiplier={1.15}
+      onLongPress={Platform.OS === 'web' ? undefined : onBlank} suppressHighlighting maxFontSizeMultiplier={WORDS_GROW}
       {...(Platform.OS === 'web' ? { dataSet: { words: '1' } } : {})}
       style={[{ fontFamily: F.read, fontSize: size, lineHeight: Math.round(size * leading), color: C.ink }, Platform.OS === 'web' && ({ userSelect: 'none', WebkitTouchCallout: 'none' } as object), style]}
     >

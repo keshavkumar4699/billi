@@ -43,17 +43,17 @@ export const heartsOf = (s: Data) => { const { weather } = skyOf(s); return happ
 
 /** What she is doing when nobody asks anything of her. */
 function baseScene(s: Data, night: boolean): SceneId | null {
-  const { care, cat, reader, plan } = s, state = condition(care), { weather } = skyOf(s);
+  const { care, cat, reader, plan } = s, state = condition(care), { weather } = skyOf(s), out = !night && !care.indoors;
   if (care.place !== 'home') return 'S4';
   if (plan.kind === 'none') return 'N10';
   if (care.sick) return 'W10';
   if (state === 'weak') return 'S3';
-  if (!night && weather === 'rain' && !care.indoors) return cat.wear.includes('raincoat') ? 'W4' : 'W5';
+  if (out && weather === 'rain') return cat.wear.includes('raincoat') ? 'W4' : 'W5';
   if (state === 'hungry') return 'S2';
   if (care.sitter.on && care.beatsToday < RULES.safeBeats) return 'S7';
-  if (!night && weather === 'summer') return cat.shade === care.day ? 'W13' : 'W6';
-  if (!night && weather === 'winter') return WARM.some((w) => cat.wear.includes(w)) ? 'W9' : 'W8';
-  if (!night && weather === 'spring') return 'W12';
+  if (out && weather === 'summer') return cat.shade === care.day ? 'W13' : 'W6';
+  if (out && weather === 'winter') return WARM.some((w) => cat.wear.includes(w)) ? 'W9' : 'W8';
+  if (out && weather === 'spring') return 'W12';
   return goalShare(care, reader.goal) >= 1 ? 'S1' : null;
 }
 

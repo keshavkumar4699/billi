@@ -137,6 +137,8 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
       ...base, step: 'home', current: book,
       reader: { ...base.reader, age, child: age <= CHILD_AGE, goal, genre },
       cat: { ...base.cat, name: cat, met: day },
+      // She spends her first day inside, whatever the weather.
+      care: { ...base.care, indoors: true },
       prefs: { ...base.prefs, weather: base.prefs.weather === 'live' && age <= CHILD_AGE ? 'seasons' : base.prefs.weather },
     };
     return { ...next, diary: write(next, day, 'met') };
@@ -295,7 +297,7 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
   sendAway: () => set((s) => ({ care: sendToShelter(s.care, today()), diary: write(s, today(), 'shelter'), moments: [...s.moments, { kind: 'shelter' }] })),
   adopt: (cat, name) => set((s) => {
     const day = today();
-    const next: Data = { ...s, cat: { id: cat, name, wear: [], met: day, taste: {}, shade: '' }, care: newCare(day), friend: null };
+    const next: Data = { ...s, cat: { id: cat, name, wear: [], met: day, taste: {}, shade: '' }, care: { ...newCare(day), indoors: true }, friend: null };
     return { ...next, diary: write(next, day, 'met'), moments: [...s.moments, { kind: 'adopted' }] };
   }),
   sitter: (on) => set((s) => ({ care: { ...s.care, sitter: { ...s.care.sitter, on: on && s.care.sitter.days > 0 } } })),
