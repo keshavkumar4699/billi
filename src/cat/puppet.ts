@@ -6,7 +6,7 @@ import {
 } from './draw.ts';
 import type { Pose } from './pose.ts';
 
-export type Item = 'scarf' | 'ribbon' | 'hat' | 'bobble' | 'raincoat' | 'jumper' | 'shades';
+export type Item = 'scarf' | 'ribbon' | 'hat' | 'bobble' | 'raincoat' | 'jumper' | 'shades' | 'pack';
 export type Look = {
   /** 0 kitten, 1 young, 2 grown. Fractions are used while she grows. */
   stage: number;
@@ -370,7 +370,7 @@ function headMarks(cat: CatSpec): Art {
 /* ----------------------------------------------------------------- clothes */
 
 export const WEAR_COLOR: Record<Item, string> = {
-  scarf: C.orange, ribbon: '#C8402C', hat: C.mustard, bobble: C.slate, raincoat: C.mustard, jumper: '#E8641C', shades: '#171612',
+  scarf: C.orange, ribbon: '#C8402C', hat: C.mustard, bobble: C.slate, raincoat: C.mustard, jumper: '#E8641C', shades: '#171612', pack: C.mustard,
 };
 
 export function headWear(items: Item[], hw: number, hh: number, tilt: number): Art {
@@ -453,6 +453,16 @@ export function faceAt(id: CatId, p: Pose, stage: number): Pt {
 
 /** Her height in this pose, floor to ear tips, before scaling. Useful for framing. */
 export const standingHeight = (id: CatId, stage: number) => CATS[id].h * at(BODY_H, stage) + CATS[id].hh * 1.5;
+
+/** What she carries on the road: a cloth pack, a rolled blanket and a book. */
+export function pack(id: CatId): Art {
+  const plain = id === 'C1' || id === 'C4', cloth = plain ? C.slate : C.mustard, dark = plain ? '#465056' : '#D08A10';
+  return [
+    group([fill('M-7 0L-7 -26L10 -28L10 0Z', '#7C9A5E'), fill('M7 -1L7 -26.4L10 -26.8L10 -1Z', C.paper), line('M-3 -20L3 -20.6', C.cream, 2)], 'translate(-13 -14) rotate(-14)'),
+    fill('M-25 3C-31 -14 -25 -27 -8 -28C12 -30 26 -22 25 -8C25 0 20 4 16 4L-20 5C-23 5 -24 4 -25 3Z', cloth), fill('M-24 -12C-10 -5 12 -5 25 -11C24 -24 10 -29 -8 -28C-18 -27 -23 -21 -24 -12Z', dark), line('M-3 -12L-3 -5M5 -12L5 -5', C.cream, 2.6),
+    fill('M-22 -27Q-27 -35 -20 -40L16 -42Q24 -37 20 -29Z', C.cream), line('M-13 -40L-15 -28M10 -42L10 -29', C.orange, 2.8), oval(18, -35.5, 4.4, 6.6, '#E8C98E'),
+  ];
+}
 
 /** Draws her with the floor at y = 0 and her base centred on x = 0. */
 export function drawCat(id: CatId, p: Pose, look: Look): Art {
@@ -577,10 +587,14 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     return [fill(d, '#F6DDA9'), group([line(`M${x0} -7L${x1} -7M${x0} -13L${x1} -13`, C.mustard, 2.6), line(grain(9, 70, 100, 40), '#B98A3C', 0.9, { o: 0.3 })], undefined, { clip: d })];
   })() : [];
 
+  const carried: Art = wear.includes('pack') && p.body === 'walk'
+    ? [line(`M${4 * k} ${-52 * k * p.h}Q${13 * k} ${-36 * k} ${3 * k} ${-19 * k}`, id === 'C1' || id === 'C4' ? '#465056' : '#D08A10', 4 * k), group(pack(id), move(-13 * k, (-51 - Math.abs(p.step) * 1.5) * k * p.h, -4 + p.step * 2.5, k * 0.94))] : [];
+
   let all: Art = [
     ...halo, edge,
     ...(inFront ? [] : tail),
     ...t.back, ...bodyArt, ...t.front, ...coatArt,
+    ...carried,
     ...blanket,
     ...rings,
     ...(inFront ? tail : []),

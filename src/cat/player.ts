@@ -127,7 +127,9 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art
   if (scene === 'W3') wear = wear.filter((i) => !HEAD.includes(i));
   if (scene === 'W1' && (f.props.scarf?.o ?? 0) > 0.05) wear = wear.filter((i) => HEAD.includes(i));
   const look: Look = { stage: cast.stage, wear, night: cast.night };
-  let cat = drawCat(cast.cat, f.cat, look);
+  // A kitten climbs on something to see over the counter.
+  const pose = scene === 'T2' ? { ...f.cat, y: f.cat.y + (229 - tall) * 0.92 } : f.cat;
+  let cat = drawCat(cast.cat, pose, look);
   const shade = f.props.shadowCat;
   if (shade && shade.v > 0.5) cat = silhouette(cat, '#2A2824');
   const back: Art = [], front: Art = [], top: Art = [];
