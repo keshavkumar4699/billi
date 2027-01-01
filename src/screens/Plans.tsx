@@ -31,7 +31,7 @@ export function Plans() {
   return (
     <View style={{ flex: 1, backgroundColor: W.chip }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 28 }}>
-        <Stage director={director} set="ROOM" look={{ weather: 'clear', night: lapsed }} cast={{ ...cast, night: lapsed }} width={width} height={high} floor={40} zoom={ZOOM[cast.stage]} />
+        <Stage director={director} set="ROOM" look={{ weather: 'clear', night: lapsed }} cast={{ ...cast, night: lapsed }} width={width} height={high} floor={40} zoom={ZOOM[cast.stage]} clear={top + 6} />
         <View style={{ padding: 20, gap: 14 }}>
           <View>
             <T k="title">{lapsed ? `${name} is asleep` : 'Choose a plan'}</T>
@@ -41,7 +41,7 @@ export function Plans() {
           {(['reader', 'plus'] as const).map((k) => {
             const q = PLANS[k], on = pick === k;
             return (
-              <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${q.name}, ${yearly ? q.year : q.month} a ${every}`} onPress={() => setPick(k)}>
+              <Pressable key={k} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${q.name}, ${yearly ? q.year : q.month} a ${every}`} onPress={() => setPick(k)}>
                 <View style={{ borderRadius: 20, backgroundColor: C.white, borderWidth: 3, borderColor: on ? C.mustard : '#C9D1D2', padding: 16, gap: 8 }}>
                   <Row><T k="head" style={{ flex: 1 }}>{q.name}</T><T k="lead">{yearly ? q.year : q.month}<T k="small" c={W.soft}> a {every}</T></T></Row>
                   {[`${q.digital[yearly ? 1 : 0]} books of your own each ${every}`, 'The whole shared shelf', `${name} awake, with every feature`].map((l) => <Row key={l} gap={8}><Icon name="check" size={18} width={2.6} color="#9A5B0A" /><T k="small" style={{ flex: 1 }}>{l}</T></Row>)}

@@ -83,7 +83,7 @@ export function MoreOptions({ book, text, chapter, beat }: { book: BookMeta; tex
         <Row gap={12}><Icon name="text" size={22} color={C.slate} /><T k="lead" style={{ fontSize: 16.5 }}>Text size</T></Row>
         <Row gap={8}>
           {SIZES.map((name, i) => (
-            <Pressable key={name} accessibilityRole="radio" accessibilityLabel={`${name} text`} accessibilityState={{ checked: big === i }} onPress={() => useBilli.getState().prefs_({ text: i })} style={{ flex: 1, height: 56, borderRadius: 16, backgroundColor: big === i ? C.amber[1] : C.white, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable key={name} accessibilityRole="radio" accessibilityLabel={`${name} text`} aria-checked={big === i} onPress={() => useBilli.getState().prefs_({ text: i })} style={{ flex: 1, height: 56, borderRadius: 16, backgroundColor: big === i ? C.amber[1] : C.white, alignItems: 'center', justifyContent: 'center' }}>
               <T style={{ fontFamily: F.read, fontSize: 15 + i * 5, lineHeight: 24 + i * 5 }} maxFontSizeMultiplier={1}>Aa</T>
             </Pressable>
           ))}

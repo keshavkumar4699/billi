@@ -84,7 +84,7 @@ export function JobSheet() {
   const w = width - 40;
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ borderRadius: 22, overflow: 'hidden' }}><Stage director={director} set="ROOM" look={{ weather: 'clear', night: false }} cast={cast} width={w} height={190} floor={34} zoom={1.1} /></View>
+      <View style={{ borderRadius: 22, overflow: 'hidden' }}><Stage director={director} set="ROOM" look={{ weather: 'clear', night: false }} cast={cast} width={w} height={190} floor={34} zoom={1.1} clear={8} /></View>
       <T k="head">{job.state === 'working' ? 'Getting your book ready' : job.state === 'ready' ? `${job.title} is ready` : 'This one didn’t work'}</T>
       {job.state === 'working' && <><Bar share={job.total ? job.done / job.total : 0.04} /><T c={W.soft}>{job.total ? `Chapter ${Math.min(job.total, job.done + 1)} of ${job.total}. You can close this and carry on reading.` : 'Opening the file'}</T></>}
       {job.why && <T>{job.why}</T>}
@@ -153,7 +153,7 @@ export function Inventory({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BAR + bottom + 28 }}>
         <View style={{ height: strip }}>
-          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width + ASIDE} height={strip} floor={44} zoom={width / (width + ASIDE)} active={active} />}
+          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width + ASIDE} height={strip} floor={44} zoom={width / (width + ASIDE)} clear={top + 6} active={active} />}
           <Row style={{ position: 'absolute', top: top + 4, left: pad, right: pad }}>
             <T k="title" style={{ flex: 1 }} c={look.night ? C.white : C.ink}>Inventory</T>
             <Btn icon="shop" label="Shop" onPress={() => useNav.getState().show({ id: 'shop' })} small />
@@ -212,7 +212,7 @@ export function Inventory({ active }: { active: boolean }) {
             {owned.map((i) => {
               const can = i in SLOT, on = can && wear.includes(i as Item), w = (width - pad * 2 - 30) / 4;
               return (
-                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${plain(ITEM_NAME[i])}${on ? ', wearing' : ''}`} style={{ width: w }}
+                <Pressable key={i} accessibilityRole="button" aria-selected={on} accessibilityLabel={`${plain(ITEM_NAME[i])}${on ? ', wearing' : ''}`} style={{ width: w }}
                   onPress={() => { if (can) { useBilli.getState().wear(i as Item); say(on ? `Took off ${ITEM_NAME[i].replace(/^an? /, 'the ')}` : `${name} is wearing ${ITEM_NAME[i]}`); } else { useNav.getState().go('cat'); } }}>
                   <View style={{ height: w, borderRadius: 18, backgroundColor: on ? C.amber[2] : '#FBE7C0', borderWidth: on ? 3 : 0, borderColor: C.orange, alignItems: 'center', justifyContent: 'center' }}><ItemPic item={i} size={w * 0.8} /></View>
                   <T k="tiny" center style={{ marginTop: 4 }} numberOfLines={1}>{plain(ITEM_NAME[i])}</T>

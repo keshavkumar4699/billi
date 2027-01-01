@@ -124,7 +124,7 @@ export function Onboarding() {
               <Side pad={0} gap={12} style={{ marginHorizontal: -24 }}>
                 <View style={{ width: 12 }} />
                 {[book, ...LIBRARY.filter((b) => b !== book)].map((b) => (
-                  <Pressable key={b.id} accessibilityRole="radio" accessibilityState={{ checked: b === book }} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); buzz('tap'); }} style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={84} /></Pressable>
+                  <Pressable key={b.id} accessibilityRole="radio" aria-checked={b === book} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); buzz('tap'); }} style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={84} /></Pressable>
                 ))}
                 <View style={{ width: 12 }} />
               </Side>
@@ -140,7 +140,7 @@ export function Onboarding() {
       <T k="title">How much will you read each day?</T>
       <T>{RULES.safeBeats} beats a day keep {she} well. Your goal fills her belly.</T>
       {RULES.goals.map((g) => (
-        <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: goal === g }} accessibilityLabel={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} onPress={() => { const first = goal === null; setGoal(g); buzz('tap'); if (first) show('O10'); }}>
+        <Pressable key={g} accessibilityRole="radio" aria-checked={goal === g} accessibilityLabel={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} onPress={() => { const first = goal === null; setGoal(g); buzz('tap'); if (first) show('O10'); }}>
           <Row style={[styles.goal, goal === g && { borderColor: C.mustard, backgroundColor: C.amber[2] }]}><View style={{ flex: 1 }}><T k="lead">{PROMISE[g]}</T><T k="small" c={goal === g ? '#6A4A12' : SOFT}>About {minutes(g * AVERAGE_BEAT_MS)}</T></View><T k="head">{g} beats</T></Row>
         </Pressable>
       ))}

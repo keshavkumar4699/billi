@@ -159,7 +159,7 @@ function AtHome({ active }: { active: boolean }) {
 
 function Tile({ label, on, off, onPress, children }: { label: string; on?: boolean; off?: boolean; onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on, disabled: !!off }} disabled={off} onPress={onPress} style={({ pressed }) => ({ width: 79, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={!!on} aria-disabled={!!off} disabled={off} onPress={onPress} style={({ pressed }) => ({ width: 79, opacity: off ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       <View style={[styles.tile, on && { backgroundColor: C.amber[2], borderColor: C.orange }]}>{children}</View>
       <T k="tiny" center numberOfLines={1} style={{ marginTop: 5 }}>{label}</T>
     </Pressable>

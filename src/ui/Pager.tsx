@@ -78,7 +78,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
           <View style={[styles.glow, { backgroundColor: C.amber[2] }]}><View style={[styles.glow, { margin: 4, backgroundColor: C.amber[1] }]} /></View>
         </Animated.View>
         {ICONS.map(([icon, name], i) => (
-          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: i === tab }} onPress={() => { if (i !== tab) buzz('tap'); useNav.setState({ tab: i }); }} style={styles.tab}>
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} aria-selected={i === tab} onPress={() => { if (i !== tab) buzz('tap'); useNav.setState({ tab: i }); }} style={styles.tab}>
             <Icon name={icon} size={27} width={i === tab ? 2.3 : 2} color={C.ink} />
             {alerts[i] && i !== tab && <View style={styles.dot} />}
           </Pressable>

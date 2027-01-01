@@ -43,7 +43,7 @@ export function Profile({ active }: { active: boolean }) {
   return (
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 28 }}>
-        {here ? <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={strip} floor={34} zoom={cast.stage === 2 ? 0.87 : 1} active={active} /> : <View style={{ height: strip, backgroundColor: C.pale }} />}
+        {here ? <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={strip} floor={34} clear={top + 4} active={active} /> : <View style={{ height: strip, backgroundColor: C.pale }} />}
         <T k="title" c={look.night && here ? C.white : C.ink} style={{ position: 'absolute', top: top + 8, left: PAD }}>Profile</T>
 
         <NameTag active={active} width={width} />
@@ -130,7 +130,7 @@ export function Profile({ active }: { active: boolean }) {
 }
 
 function Choice({ on, label, onPress, children }: { on: boolean; label: string; onPress: () => void; children: ReactNode }) {
-  return <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} style={[styles.choice, on && { backgroundColor: C.amber[2], borderColor: C.mustard }]}>{children}</Pressable>;
+  return <Pressable accessibilityRole="radio" accessibilityLabel={label} aria-checked={on} onPress={onPress} style={[styles.choice, on && { backgroundColor: C.amber[2], borderColor: C.mustard }]}>{children}</Pressable>;
 }
 
 /** The reader wears the same tag as the cat. */

@@ -40,7 +40,7 @@ export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
         <View style={{ height: high }}>
-          <Stage director={director} set="SHOP" look={{ weather: 'clear', night: false }} cast={home ? cast : { ...cast }} width={width} height={high} floor={30} active={home} zoom={1.05} />
+          <Stage director={director} set="SHOP" look={{ weather: 'clear', night: false }} cast={home ? cast : { ...cast }} width={width} height={high} floor={30} zoom={1.05} clear={top + 6} active={home} />
           {!home && <View style={[StyleSheet.absoluteFill, { backgroundColor: W.field }]}><Row style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-end' }} gap={0}>{(['hat', 'ball', 'parasol'] as Owned[]).map((i) => <ItemPic key={i} item={i} size={92} />)}</Row><View style={styles.counter} /></View>}
         </View>
         <View style={{ paddingHorizontal: 18, paddingTop: 16 }}>
@@ -124,7 +124,7 @@ function Shelf({ can }: { can: boolean }) {
         <Svg width={width} height={h} viewBox={`-280 ${-(h - 10) * unit} 560 ${h * unit}`}>
           {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * step} 0) scale(0.92)`}><Paper id={`s${c}`} art={drawCat(c, idle({ ...HOME, turn: c === pick ? 0 : (2 - i) * 0.16, ...(c === pick ? { eye: 1.15, earL: -3, earR: -3 } : {}) }, t, 1, i * 3), { stage: 2 })} /></G>)}
         </Svg>
-        <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: c === pick }} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
+        <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
       </View>
       <View style={[styles.counter, { height: 18 }]} />
       <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 4 }}>

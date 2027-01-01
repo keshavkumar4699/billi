@@ -28,7 +28,7 @@ export function Week({ width }: { width: number }) {
           {days.map((d, i) => {
             const n = of(d), h = n ? Math.max(4, (n / top) * HIGH) : 0;
             return (
-              <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: i === pick }} accessibilityLabel={`${nameOf(d, now)}: ${said(log[d])}${n >= goal ? ', goal met' : ''}`} onPress={() => setPick(i)} style={{ width: col, height: HIGH + 30, alignItems: 'center' }}>
+              <Pressable key={d} accessibilityRole="button" aria-selected={i === pick} accessibilityLabel={`${nameOf(d, now)}: ${said(log[d])}${n >= goal ? ', goal met' : ''}`} onPress={() => setPick(i)} style={{ width: col, height: HIGH + 30, alignItems: 'center' }}>
                 <View style={[styles.col, i === pick && { backgroundColor: '#F8EED4' }]} />
                 <View style={{ height: HIGH, justifyContent: 'flex-end' }}>{h > 0 && <View style={{ width: 16, height: h, backgroundColor: BAR, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />}</View>
                 <T k="tiny" c={i === pick ? C.ink : SOFT} style={{ marginTop: 8, fontFamily: i === pick ? F.bold : F.ui }} maxFontSizeMultiplier={1.1}>{noon(d).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2)}</T>

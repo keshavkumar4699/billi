@@ -27,7 +27,7 @@ export function Btn({ label, onPress, kind = 'main', icon, small, disabled, styl
 }) {
   const [face, edge, ink] = FACE[kind], lift = kind === 'quiet' ? 0 : small ? 3 : 4, text = color ?? ink;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={[{ opacity: disabled ? 0.45 : 1 }, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} aria-disabled={!!disabled} disabled={disabled} onPress={onPress} style={[{ opacity: disabled ? 0.45 : 1 }, style]}>
       {({ pressed }) => (
         <View style={{ borderRadius: small ? 15 : 18, backgroundColor: edge, paddingBottom: pressed ? 0 : lift, marginTop: pressed ? lift : 0 }}>
           <View style={[styles.btn, { backgroundColor: pressed && kind === 'quiet' ? 'rgba(31,29,23,0.07)' : face, minHeight: small ? 42 : 52, borderRadius: small ? 15 : 18, paddingHorizontal: small ? 15 : 20 }]}>
@@ -42,7 +42,7 @@ export function Btn({ label, onPress, kind = 'main', icon, small, disabled, styl
 
 export function IconBtn({ name, label, onPress, on, color = C.ink, size = 24, bg, style, disabled }: { name: IconName; label: string; onPress: () => void; on?: string; color?: string; size?: number; bg?: string; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on, disabled: !!disabled }} onPress={onPress} disabled={disabled} hitSlop={4}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={!!on} aria-disabled={!!disabled} onPress={onPress} disabled={disabled} hitSlop={4}
       style={({ pressed }) => [styles.icon, bg ? { backgroundColor: bg } : null, { opacity: disabled ? 0.35 : 1, transform: [{ scale: pressed ? 0.88 : 1 }] }, style]}>
       <Icon name={name} size={size} color={color} full={on} />
     </Pressable>
@@ -69,7 +69,7 @@ export function Side({ children, gap = 8, pad = 18, style }: { children: ReactNo
 
 export function Chip({ label, on, onPress, icon, bg = C.white, onBg = C.ink }: { label: string; on?: boolean; onPress: () => void; icon?: IconName; bg?: string; onBg?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.chip, { backgroundColor: on ? onBg : bg, opacity: pressed ? 0.75 : 1 }]}>
+    <Pressable accessibilityRole="button" aria-selected={!!on} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.chip, { backgroundColor: on ? onBg : bg, opacity: pressed ? 0.75 : 1 }]}>
       {icon && <Icon name={icon} size={18} color={on ? C.white : C.ink} />}
       <T k="small" c={on ? C.white : C.ink} style={{ fontFamily: F.semi }}>{label}</T>
     </Pressable>
@@ -80,7 +80,7 @@ export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => voi
   const at = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => { Animated.timing(at, { toValue: on ? 1 : 0, duration: 140, useNativeDriver: true }).start(); }, [on, at]);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} hitSlop={10} style={[styles.toggle, { backgroundColor: on ? C.mustard : '#CFC9B9' }]}>
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} hitSlop={10} style={[styles.toggle, { backgroundColor: on ? C.mustard : '#CFC9B9' }]}>
       <Animated.View style={[styles.knob, { transform: [{ translateX: at.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }] }]} />
     </Pressable>
   );
@@ -95,7 +95,7 @@ export function Line({ icon, title, note, right, onPress, last }: { icon?: IconN
       {right ?? (onPress ? <Icon name="next" size={18} color="#8D867A" /> : null)}
     </Row>
   );
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={note} onPress={onPress}>{body}</Pressable> : body;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={note ? `${title}, ${note}` : title} onPress={onPress}>{body}</Pressable> : body;
 }
 
 export function Field(p: TextInputProps & { label: string }) {

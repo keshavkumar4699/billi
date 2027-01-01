@@ -3,12 +3,15 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { G } from 'react-native-svg';
 import type { Director } from '../cat/director';
 import { compose, windowRain, type Cast } from '../cat/player';
+import { standingHeight } from '../cat/puppet';
 import { setArt, setSky, type SetLook } from '../cat/sets';
 import { SCENES, type Cam, type SetId } from '../cat/scenes';
 import { Paper } from './Paper';
 
 /** The picture is this many units wide at rest. A grown cat is about 230 tall. */
 export const STAGE_W = 560;
+/** How far a bobble hat stands above her ears. */
+const HAT = 8;
 const FPS = 12;
 
 type Props = {
@@ -22,6 +25,8 @@ type Props = {
   floor?: number;
   /** Shrinks the whole picture, to show more of the room. */
   zoom?: number;
+  /** Points to keep free above her. The camera steps back when she is too tall for that. */
+  clear?: number;
   /** False stops the clock, for a tab nobody is looking at. */
   active?: boolean;
   /** Lets a scene take her to its own set, such as the front door. */
@@ -40,12 +45,13 @@ const Backdrop = memo(function Backdrop({ art, id, view, cam, width, height }: {
 const camera = (c: Cam) => `scale(${c.s.toFixed(3)}) translate(${(-c.x).toFixed(1)} ${c.y.toFixed(1)})`;
 
 /** A set with her in it, drawn on twos: 12 pictures a second. */
-export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, active = true, follow, style }: Props) {
+export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, active = true, follow, style }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const t = useTicks(active);
 
-  const unit = (STAGE_W / zoom) / Math.max(1, width);
-  const view = `${(-STAGE_W / zoom / 2).toFixed(1)} ${(-(height - floor) * unit).toFixed(1)} ${(STAGE_W / zoom).toFixed(1)} ${(height * unit).toFixed(1)}`;
+  const close = STAGE_W / zoom / Math.max(1, width);
+  const unit = clear === undefined ? close : Math.max(close, (standingHeight(cast.cat, cast.stage) + HAT) / Math.max(1, height - floor - clear)), wide = unit * width;
+  const view = `${(-wide / 2).toFixed(1)} ${(-(height - floor) * unit).toFixed(1)} ${wide.toFixed(1)} ${(height * unit).toFixed(1)}`;
   const frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
