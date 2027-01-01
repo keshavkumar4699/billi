@@ -55,13 +55,13 @@ const out: Change = { earL: 24, earR: 24 };
 const vee: Change = { earL: 42, earR: 42 };
 const flat: Change = { earL: 62, earR: 62 };
 // Bodies.
-const loaf: Change = { body: 'loaf', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0 };
-const lie: Change = { body: 'lie', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0 };
+const loaf: Change = { body: 'loaf', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, turn: 0.12 };
+const lie: Change = { body: 'lie', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, turn: 0.12 };
 const sit: Change = { body: 'sit', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, rot: 0 };
-const curl: Change = { body: 'curl', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, ...TAIL.wrap };
+const curl: Change = { body: 'curl', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, turn: 0.12, ...TAIL.wrap };
 const walk: Change = { body: 'walk', h: 1, w: 0, lean: 0, hx: 0, hy: 0, turn: 1.5, gait: 0 };
 const run: Change = { ...walk, gait: 1, ...TAIL.stiff };
-const coil: Change = { body: 'bow', h: 0.82, w: 0, lean: 0, hx: 0, hy: 0, step: 0 };
+const coil: Change = { body: 'bow', h: 0.82, w: 0, lean: 0, hx: 0, hy: 0, step: 0, turn: 0.12 };
 const onBack: Change = { body: 'back', h: 1, w: 0, lean: 0, hx: 0, hy: 0, step: 0, rot: 0 };
 
 const table = {
@@ -522,7 +522,7 @@ const table = {
     [1.6, { rot: 2, step: 0.9, eye: 0.6, tilt: 0 }],
     [2.4, { h: 0.52, rot: 0, hy: 8, step: 0.4, ...shut }],
     [3.4, { ...lie, h: 0.82, w: 1.25, ...out, earL: 50, earR: 50, ...TAIL.flat }],
-    [4.4, { h: 0.9 }, { butterfly: { x: 44, y: 40 } }],
+    [4.4, { h: 0.9 }, { butterfly: { x: 44, y: 40, c: 1 } }],
   ], { then: 'hold', sound: [[0, 'insects']] }],
   W7: ['DOORWAY', 2.5, [
     [0, { ...walk, flip: -1, x: 106, wet: 1, h: 0.94, ...out }, { door: { v: 0.35 }, rain: { v: 0.1, x: 260, o: 0 } }],
@@ -545,8 +545,8 @@ const table = {
     [0.3, { ...run, flip: 1, x: -10, y: 18, step: 1 }, { fan: { x: -60, v: 0.5 } }],
     [0.6, { x: 70, y: 14, step: -1 }, { fan: { x: 10, v: 0.9 } }],
     [1.1, { ...walk, x: 136, y: 0, rot: -14, step: 0.9 }, { fan: { x: 150, v: 0.7 } }],
-    [1.6, { ...sit, flip: 1, x: 10, y: 120, step: 1, h: 0.94, ...glad, ...TAIL.flag }, { fan: null, drift: { x: -20, y: -8, s: 1.3 } }],
-    [2.4, { y: -96, step: 0, ...wide, x: -20, ...up }],
+    [1.6, { ...run, flip: 1, x: 10, y: 118, step: 1, rot: -6, ...glad }, { fan: null, drift: { x: -20, y: -8, s: 1.3 } }],
+    [2.4, { ...sit, flip: 1, y: -96, turn: 0, ...wide, x: -20, ...up, ...TAIL.rest }],
   ], { then: 'loop', sound: [[0.3, 'snow'], [0.6, 'snow'], [1.5, 'chirp']] }],
   W10: ['ROOM', 4, [
     [0, { x: 24, y: 24, h: 0.84, blanket: 1, flush: 1, ...soft, ...vee }, { cushion: { x: 24 }, book: { x: -118, v: 0, c: 1 } }],
@@ -568,7 +568,7 @@ const table = {
     [0, { ...walk, flip: -1, x: 110, ...glad, hy: -5, ...TAIL.flag }, { hearts: { x: 0, y: 100, v: 0 } }],
     [0.8, { x: 50, y: 18, step: 1 }],
     [1.6, { x: 6, y: 0, step: 0.3, hy: 34, hx: 6 }, { bloom: { x: -54, y: 26 } }],
-    [2.2, { ...sit, flip: 1, x: 6, ...wide, turn: -0.3 }, { butterfly: { x: -50, y: 190, s: 1.2 } }],
+    [2.2, { ...sit, flip: 1, x: 6, ...wide, turn: -0.3 }, { butterfly: { x: -50, y: 190, s: 1.2, c: 1 } }],
     [3.2, { ...onBack, x: 20, step: 0.6, ...glad, ...TAIL.rest }, { hearts: { x: 10, y: 96, v: 1 }, butterfly: { x: -90, y: 150 } }],
     [4.2, { ...lie, ...soft, hy: -14, ...TAIL.ess }, { bloom: { x: -19, y: 24, h: 1, s: 0.9 }, butterfly: { x: 128, y: 64 }, hearts: null }],
   ], { then: 'loop', sound: [[0.3, 'chirp'], [3, 'purr']] }],

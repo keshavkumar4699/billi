@@ -520,13 +520,15 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
       line(grain(3, 66, 170, 90), cat.grain, 0.9, { o: 0.34 }),
     ], undefined, { clip: bodyD }),
   ];
+  const coatTop = p.body === 'sit' ? t.neck[1] - 6 : -130;
   const coatArt: Art = coat ? [
     group([
-      fill(`M-90 ${t.neck[1] - 6}L90 ${t.neck[1] - 6}L90 ${p.body === 'sit' ? -12 : -5}L-90 ${p.body === 'sit' ? -12 : -5}Z`, coat),
+      // Seated, the coat hangs from her neck. Lying down or walking, it covers her back.
+      fill(`M-90 ${coatTop}L90 ${coatTop}L90 ${p.body === 'sit' ? -12 : -5}L-90 ${p.body === 'sit' ? -12 : -5}Z`, coat),
       wear.includes('raincoat')
-        ? line(`M${t.neck[0]} ${t.neck[1] - 4}L${t.belly[0]} 0`, '#CF8A0F', 1.8)
-        : line([0.8, 0.55].map((v) => `M-60 ${t.neck[1] * v}${Array.from({ length: 12 }, (_, i) => `l5 ${i % 2 ? 6 : -6}l5 ${i % 2 ? -6 : 6}`).join('')}`).join(''), C.cream, 2.4),
-      wear.includes('raincoat') ? group([dot(t.neck[0] + 5, t.neck[1] * 0.78, 1.9, '#8A5A08'), dot(t.neck[0] + 5, t.neck[1] * 0.6, 1.9, '#8A5A08')]) : null,
+        ? p.body === 'sit' && line(`M${t.neck[0]} ${t.neck[1] - 4}L${t.belly[0]} 0`, '#CF8A0F', 1.8)
+        : line((p.body === 'sit' ? [0.8, 0.55] : [0.9, 0.5]).map((v) => `M-60 ${(p.body === 'sit' ? t.neck[1] : t.belly[1] * 2) * v}${Array.from({ length: 12 }, (_, i) => `l5 ${i % 2 ? 6 : -6}l5 ${i % 2 ? -6 : 6}`).join('')}`).join(''), C.cream, 2.4),
+      wear.includes('raincoat') && p.body === 'sit' ? group([dot(t.neck[0] + 5, t.neck[1] * 0.78, 1.9, '#8A5A08'), dot(t.neck[0] + 5, t.neck[1] * 0.6, 1.9, '#8A5A08')]) : null,
       line(grain(5, 66, 170, 70), '#7A4A05', 0.9, { o: 0.2 }),
     ], undefined, { clip: bodyD }),
   ] : [];

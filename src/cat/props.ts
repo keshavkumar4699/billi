@@ -284,7 +284,7 @@ export const PROPS: Record<string, Draw> = {
   eyes: (_, { cat }) => cat === 'C2'
     ? [-16, 16].map((x) => ({ k: 'c', x, y: 0, r: 7.4, s: C.mustard, w: 4 } as Node))
     : [line(cat === 'C4' ? 'M-25 -3L-7 -3M7 -3L25 -3M-20 0L-13 0M13 0L20 0' : 'M-24 3Q-16 -6 -8 3M8 3Q16 -6 24 3', '#FBD58A', 3)],
-  pawOut: () => [line('M-34 -12L0 -6', '#35322A', 12), dot(2, -6, 6.6, '#35322A')],
+  pawOut: (_, { cat }) => [line('M-34 -12L0 -6', CATS[cat].shade, 12), dot(2, -6, 6.6, CATS[cat].shade)],
   /** Two paws hooked over an edge. */
   paws: (_, { cat }) => [-37, 37].flatMap((x) => [
     flat(`M${x - 8} 12Q${x - 9} -7 ${x} -7Q${x + 9} -7 ${x + 8} 12Q${x} 16 ${x - 8} 12Z`, CATS[cat].body), line(`M${x - 2.6} 6L${x - 2.6} 12M${x + 2.6} 6L${x + 2.6} 12`, CATS[cat].legLine, 1.5),
