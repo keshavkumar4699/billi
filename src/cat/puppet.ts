@@ -182,12 +182,12 @@ function torso(cat: CatSpec, p: Pose, stage: number): Torso {
       return low({
         curve: shape([-52, 0], [[[-62, -6], [-60, -22], [-42, -28]], [[-16, -36], [26, -38], [48, -28]], [[64, -20], [68, -6], [62, 0]], straight([62, 0], [-52, 0])]),
         neck: [-40, -5], tail: [56, -6], belly: [4, -14], x0: -56, x1: 64, top: 34,
-        front: [line(`M${-20 * g * wide} ${-5.5 * g}L${-64 * g * wide} ${-5.5 * g}`, cat.shade, 10 * g)],
+        front: [line(`M${-20 * g * wide} ${-5.5 * g}L${-64 * g * wide} ${-5.5 * g}`, cat.shade, 10 * g)], collar: 'none',
       });
     case 'curl':
       return low({
         curve: shape([-46, -12], [[[-52, -42], [-24, -56], [4, -56]], [[36, -56], [56, -38], [54, -16]], [[52, -3], [34, 0], [4, 0]], [[-26, 0], [-44, -2], [-46, -12]]]),
-        neck: [-19, -9], tail: [46, -8], belly: [6, -26], x0: -48, x1: 54, top: 54, headRot: -13, headScale: 0.94,
+        neck: [-19, -9], tail: [46, -8], belly: [6, -26], x0: -48, x1: 54, top: 54, headRot: -13, headScale: 0.94, collar: 'none',
       });
     case 'back': {
       const paws = (x: number, a: number, far: boolean) => {
@@ -198,7 +198,7 @@ function torso(cat: CatSpec, p: Pose, stage: number): Torso {
       const s = p.step * 16;
       return low({
         curve: shape([-34, 0], [[[-46, -8], [-44, -34], [-16, -40]], [[14, -46], [44, -40], [54, -18]], [[58, -6], [54, 0], [46, 0]], straight([46, 0], [-34, 0])]),
-        neck: [-30, -38], tail: [52, -7], belly: [8, -26], x0: -40, x1: 54, top: 42, headRot: -158, headScale: 0.92, collar: 'none',
+        neck: [-33, -43], tail: [52, -7], belly: [8, -26], x0: -40, x1: 54, top: 42, headRot: -134, headScale: 0.9, collar: 'none',
         back: [paws(-4, -6 - s, true), paws(38, 24 + s, true)], front: [paws(-16, -16 + s, false), paws(28, 14 - s, false)],
       });
     }
@@ -222,7 +222,7 @@ function torso(cat: CatSpec, p: Pose, stage: number): Torso {
     case 'bow':
       return low({
         curve: shape([-64, 0], [[[-68, -11], [-52, -17], [-34, -17]], [[-6, -20], [14, -58], [38, -64]], [[58, -66], [62, -40], [58, 0]], straight([58, 0], [45, 0]), [[44, -10], [42, -18], [34, -18]], [[14, -14], [-10, -2], [-30, 0]], straight([-30, 0], [-64, 0])]),
-        neck: [-38, -9], tail: [52, -56], belly: [12, -30], x0: -60, x1: 60, top: 62,
+        neck: [-38, -9], tail: [52, -56], belly: [12, -30], x0: -60, x1: 60, top: 62, collar: 'none',
       });
   }
 }
@@ -260,12 +260,13 @@ function ears(cat: CatSpec, p: Pose): { outer: [string, string, string]; inner: 
 function face(cat: CatSpec, p: Pose, night: boolean): Art {
   const { hw, hh } = cat;
   const profile = Math.abs(p.turn) > 1.3;
-  const dx = Math.max(-1.9, Math.min(1.9, p.turn)) * hw * 0.27, dy = p.nod;
-  const ex = 0.48 * hw * (1 - Math.min(0.25, Math.abs(p.turn) * 0.12));
+  const way = Math.sign(p.turn), dy = p.nod;
+  const dx = profile ? way * hw * 0.3 : p.turn * hw * 0.27;
+  const ex = profile ? hw * 0.13 : 0.48 * hw * (1 - Math.min(0.25, Math.abs(p.turn) * 0.12));
   const ey = -0.57 * hh + dy;
   const out: Art = [];
   const eyesAt: [number, number][] = [[-1, dx - ex], [1, dx + ex]];
-  const shown = eyesAt.filter(([side]) => !profile || side === Math.sign(p.turn));
+  const shown = eyesAt.filter(([side]) => !profile || side === way);
   const e = Math.max(0, p.eye);
 
   if (cat.eyes === 'ring') {
@@ -324,7 +325,7 @@ function face(cat: CatSpec, p: Pose, night: boolean): Art {
   }
 
   // Nose and mouth.
-  const nx = dx * 1.18, ny = -0.43 * hh + dy;
+  const nx = profile ? way * 0.83 * hw : dx * 1.18, ny = -0.43 * hh + dy;
   out.push(fill(`M${nx - 4} ${ny}Q${nx} ${ny - 1.3} ${nx + 4} ${ny}L${nx + 0.4} ${ny + 5.4}Z`, cat.nose));
   if (p.mouth > 0.05) {
     const m = p.mouth;
@@ -342,8 +343,9 @@ function face(cat: CatSpec, p: Pose, night: boolean): Art {
   // Whiskers: pale where they cross a dark face, or everywhere at night.
   const outer = night ? '#E9DFC6' : C.ink, w = p.whisk * 5;
   for (const side of [-1, 1]) {
-    if (profile && side !== Math.sign(p.turn)) continue;
-    const x0 = side * 0.56 * hw + dx * 0.55, y0 = -0.3 * hh + dy * 0.7, x1 = side * (hw + 11) + dx * 0.5;
+    if (profile && side !== way) continue;
+    const slide = profile ? 0 : dx;
+    const x0 = side * 0.56 * hw + slide * 0.55, y0 = -0.3 * hh + dy * 0.7, x1 = side * (hw + 11) + slide * 0.5;
     const rows: [number, number, number][] = [[0, -3.2, -4.8 - w], [0.6, 0, 0.6 - w * 0.6], [1, 3, 7 - w * 0.2]];
     for (const [i, a, b] of rows) {
       const from: Pt = [x0 + side * i, y0 + a], to: Pt = [x1 - side * i * 2, y0 + b + (side > 0 ? -1 : 1)];
@@ -382,9 +384,9 @@ export function headWear(items: Item[], hw: number, hh: number, tilt: number): A
   }
   if (items.includes('bobble')) {
     out.push(group([
-      dot(0, -0.5 * hh, 5.6, C.cream),
-      fill(`M${-0.6 * hw} 2C${-0.6 * hw} ${-0.46 * hh} ${0.6 * hw} ${-0.46 * hh} ${0.6 * hw} 2Z`, C.slate),
-      fill(`M${-0.64 * hw} -3.4Q0 -8.4 ${0.64 * hw} -3.4L${0.64 * hw} 4Q0 -1 ${-0.64 * hw} 4Z`, C.cream),
+      dot(0, -0.56 * hh, 7, C.orange),
+      fill(`M${-0.66 * hw} 2C${-0.66 * hw} ${-0.56 * hh} ${0.66 * hw} ${-0.56 * hh} ${0.66 * hw} 2Z`, C.slate),
+      fill(`M${-0.7 * hw} -4Q0 -9.4 ${0.7 * hw} -4L${0.7 * hw} 4.4Q0 -1 ${-0.7 * hw} 4.4Z`, C.orange),
     ], move(0, -0.96 * hh, -2 - tilt * 0.3)));
   }
   if (items.includes('shades')) {
@@ -397,14 +399,18 @@ export function headWear(items: Item[], hw: number, hh: number, tilt: number): A
   return out;
 }
 
-export function neckWear(items: Item[], n: number, lag: number): Art {
+/** Orange wool disappears on the orange cat, so she gets slate blue. */
+export const woolFor = (id: CatId) => (id === 'C4' ? { wool: C.slate, dark: '#465056' } : { wool: C.orange, dark: '#E25F12' });
+
+export function neckWear(items: Item[], n: number, lag: number, id: CatId = 'C2'): Art {
   const out: Art = [];
+  const { wool, dark } = woolFor(id);
   const w = Math.max(15, n + 2.5);
   if (items.includes('scarf')) {
     out.push(
-      group([fill('M-6 0L7 0L9 34L-4 36Z', '#E25F12'), line('M-4 29L9 27M-4.2 24L8.6 22', C.cream, 2), line('M-3 36l0 4M1 36l0 4M5 35l0 4', '#E25F12', 2)], move(w * 0.5, 7, -8 - lag)),
-      fill(`M${-w} 1Q0 8 ${w} 0Q${w + 3} 8 ${w} 14Q0 21 ${-w} 15Q${-w - 3} 8 ${-w} 1Z`, C.orange),
-      line(`M${-w + 2} 8Q0 15 ${w - 2} 7`, '#E25F12', 2.2),
+      group([fill('M-6 0L7 0L9 34L-4 36Z', dark), line('M-4 29L9 27M-4.2 24L8.6 22', C.cream, 2), line('M-3 36l0 4M1 36l0 4M5 35l0 4', dark, 2)], move(w * 0.5, 7, -8 - lag)),
+      fill(`M${-w} 1Q0 8 ${w} 0Q${w + 3} 8 ${w} 14Q0 21 ${-w} 15Q${-w - 3} 8 ${-w} 1Z`, wool),
+      line(`M${-w + 2} 8Q0 15 ${w - 2} 7`, dark, 2.2),
     );
   }
   if (items.includes('ribbon')) {
@@ -436,6 +442,15 @@ function washArt(art: Art, t: number): Art {
   });
 }
 
+/** The middle of her face in scene units, height above the floor, so props can follow it. */
+export function faceAt(id: CatId, p: Pose, stage: number): Pt {
+  const cat = CATS[id], t = torso(cat, p, stage), reach = at(p.body === 'sit' ? BODY_H : SIZE, stage);
+  const a = ((cat.tilt + p.tilt + t.headRot) * Math.PI) / 180, up = cat.hh * 0.5 * t.headScale;
+  const x = (t.neck[0] + p.hx * reach + Math.sin(a) * up) * p.s * p.flip, y = (t.neck[1] + p.hy * reach - Math.cos(a) * up) * p.s;
+  const r = (p.rot * Math.PI) / 180;
+  return [p.x + x * Math.cos(r) - y * Math.sin(r), p.y - (x * Math.sin(r) + y * Math.cos(r))];
+}
+
 /** Her height in this pose, floor to ear tips, before scaling. Useful for framing. */
 export const standingHeight = (id: CatId, stage: number) => CATS[id].h * at(BODY_H, stage) + CATS[id].hh * 1.5;
 
@@ -446,7 +461,9 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
   const rough = p.zig ? 4.2 : p.wet > 0.3 ? 1.7 * p.wet : 0;
   const bodyD = rough ? zigzag(t.curve, rough) : toD(t.curve);
   const hd = headPath(cat.hw, cat.hh, p.zig ? 1.2 : p.wet > 0.3 ? 0.6 : 0);
-  const hx = t.neck[0] + p.hx, hy = t.neck[1] + p.hy;
+  // Head offsets shrink with her, so one scene fits a kitten and a grown cat.
+  const reach = p.body === 'sit' ? at(BODY_H, look.stage) : at(SIZE, look.stage);
+  const hx = t.neck[0] + p.hx * reach, hy = t.neck[1] + p.hy * reach;
   const headT = move(hx, hy, cat.tilt + p.tilt + t.headRot, t.headScale);
   const earList = ears(cat, p);
 
@@ -458,7 +475,7 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     const r = ((mirrored ? 180 - a : a) * Math.PI) / 180, [x, y] = pts[i];
     pts.push([x + Math.cos(r) * seg[i], Math.min(-cat.tail.width / 2, y - Math.sin(r) * seg[i])]);
   });
-  const inFront = Math.cos((p.t0 * Math.PI) / 180) < -0.3 && !mirrored && p.body !== 'back';
+  const inFront = Math.cos((p.t0 * Math.PI) / 180) < -0.95 && !mirrored && p.body !== 'back';
   const tailD = spline(pts), tw = cat.tail.width * p.tw * (0.55 + 0.45 * k);
   const tail: Art = [
     p.zig ? zigTail(pts, tw, cat.tail.color) : line(tailD, cat.tail.color, tw),
@@ -484,7 +501,7 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     return r > 1 ? dot(t.neck[0], t.neck[1] * 0.72, r, C.amber[2 - i], i === 2 ? 0.55 : i === 1 ? 0.75 : 0.95) : null;
   }) : [];
 
-  const coat = wear.includes('raincoat') ? C.mustard : wear.includes('jumper') ? '#E8641C' : null;
+  const coat = wear.includes('raincoat') ? C.mustard : wear.includes('jumper') ? (id === 'C4' ? C.slate : '#E8641C') : null;
   const bodyArt: Art = [
     fill(bodyD, p.behind ? cat.body : cat.body),
     group([
@@ -537,11 +554,18 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
   ];
 
   const arm: Art = p.paw > 0.03 ? (() => {
-    const from: Pt = p.body === 'sit' ? [t.belly[0] - 4, t.neck[1] * 0.42] : [t.neck[0] + 8, t.neck[1] * 0.5];
+    // High reaches start from the shoulder, low ones from the elbow.
+    const high = Math.max(0, Math.min(1, ((-p.pawY * reach) / -t.neck[1] - 0.35) * 1.6));
+    const side = Math.sign(p.pawX - t.belly[0]) || 1;
+    const from: Pt = p.body === 'sit' ? [t.belly[0] + side * (3 + high * 9), t.neck[1] * (0.4 + 0.22 * high)] : [t.neck[0] + 8, t.neck[1] * 0.5];
     const rest: Pt = [from[0], -5];
-    const to: Pt = [rest[0] + (p.pawX - rest[0]) * p.paw, rest[1] + (p.pawY - rest[1]) * p.paw];
-    const bend: Pt = [(from[0] + to[0]) / 2 - (to[1] - from[1]) * 0.12, (from[1] + to[1]) / 2 + 5];
-    return [line(`M${from[0]} ${from[1]}Q${bend[0]} ${bend[1]} ${to[0]} ${to[1]}`, coat ?? cat.shade, 11 * (0.7 + 0.3 * k)), dot(to[0], to[1], 6 * (0.7 + 0.3 * k), coat ? cat.body : cat.shade)];
+    const to: Pt = [rest[0] + (p.pawX - rest[0]) * p.paw, rest[1] + (p.pawY * (p.body === 'sit' ? reach : 1) - rest[1]) * p.paw];
+    const bend: Pt = [(from[0] + to[0]) / 2 + side * (high * 17 + 3), (from[1] + to[1]) / 2 + 5 + high * 12];
+    const d = `M${from[0]} ${from[1]}Q${bend[0]} ${bend[1]} ${to[0]} ${to[1]}`, w = 11.5 * (0.72 + 0.28 * k);
+    return [
+      line(d, cat.shade, w + 2.6), dot(to[0], to[1], w * 0.62 + 1.3, cat.shade),
+      line(d, coat ?? cat.body, w), dot(to[0], to[1], w * 0.62, cat.body),
+    ];
   })() : [];
 
   const blanket: Art = p.blanket > 0.05 ? (() => {
@@ -557,15 +581,15 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     ...halo, edge,
     ...(inFront ? [] : tail),
     ...t.back, ...bodyArt, ...t.front, ...coatArt,
-    ...rings,
     ...blanket,
+    ...rings,
     ...(inFront ? tail : []),
     ...collar,
-    group(neckWear(wear, t.n, p.tag * 0.5 + p.lean * 0.6), neckAt),
+    group(neckWear(wear, t.n, p.tag * 0.5 + p.lean * 0.6, id), neckAt),
     ...(p.body === 'back' || p.pawY < hy ? [...arm, ...head] : [...head, ...arm]),
   ];
   if (p.paw > 0.03 && p.pawY < hy) all = [...all, ...arm];
-  if (p.pale > 0.02) all = washArt(all, p.pale * 0.42);
+  if (p.pale > 0.02) all = washArt(all, p.pale * 0.24);
   return [group(all, `${move(p.x, -p.y, p.rot, p.s * p.flip, p.s)}`, p.o < 1 ? { o: p.o } : {})];
 }
 

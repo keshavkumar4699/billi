@@ -51,11 +51,11 @@ export const HOME: Pose = {
 export const TAIL = {
   rest: { t0: 6, t1: 14, t2: 38, t3: 74 },
   flat: { t0: 2, t1: 2, t2: 4, t3: 8 },
-  flag: { t0: 50, t1: 84, t2: 92, t3: 92 },
-  hook: { t0: 48, t1: 88, t2: 74, t3: -10 },
-  hookBack: { t0: 52, t1: 92, t2: 112, t3: 196 },
+  flag: { t0: 16, t1: 74, t2: 92, t3: 95 },
+  hook: { t0: 14, t1: 76, t2: 84, t3: -12 },
+  hookBack: { t0: 14, t1: 74, t2: 104, t3: 200 },
   stiff: { t0: 20, t1: 34, t2: 42, t3: 44 },
-  ess: { t0: 8, t1: 66, t2: 112, t3: 58 },
+  ess: { t0: 8, t1: 58, t2: 108, t3: 60 },
   wrap: { t0: 186, t1: 182, t2: 180, t3: 172 },
 };
 

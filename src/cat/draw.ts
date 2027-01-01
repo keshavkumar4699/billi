@@ -7,6 +7,7 @@ export type Node =
   | { k: 'p'; d: string; f?: string; s?: string; w?: number; o?: number; cap?: 'round' | 'butt'; dash?: string; off?: number }
   | { k: 'c'; x: number; y: number; r: number; f?: string; s?: string; w?: number; o?: number }
   | { k: 'e'; x: number; y: number; rx: number; ry: number; f?: string; o?: number }
+  | { k: 't'; x: number; y: number; size: number; text: string; f: string }
   | { k: 'g'; t?: string; o?: number; clip?: string; c: Art };
 export type Art = (Node | null | false | undefined)[];
 
@@ -21,6 +22,7 @@ export const line = (d: string, s: string, w: number, more: Partial<Extract<Node
   ({ k: 'p', d, s, w, cap: 'round', ...more });
 export const dot = (x: number, y: number, r: number, f: string, o?: number): Node => ({ k: 'c', x: n(x), y: n(y), r: n(r), f, o });
 export const oval = (x: number, y: number, rx: number, ry: number, f: string, o?: number): Node => ({ k: 'e', x: n(x), y: n(y), rx: n(rx), ry: n(ry), f, o });
+export const words = (x: number, y: number, size: number, text: string, f: string): Node => ({ k: 't', x, y, size, text, f });
 export const group = (c: Art, t?: string, more: { o?: number; clip?: string } = {}): Node => ({ k: 'g', t, c, ...more });
 export const move = (x: number, y: number, rot = 0, sx = 1, sy = sx) =>
   `translate(${n(x)} ${n(y)})${rot ? ` rotate(${n(rot)})` : ''}${sx !== 1 || sy !== 1 ? ` scale(${n(sx)} ${n(sy)})` : ''}`;
@@ -83,3 +85,13 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Repaints a whole drawing in one flat colour. */
+export const silhouette = (art: Art, color: string): Art => art.map((n) => {
+  if (!n) return n;
+  if (n.k === 'g') return { ...n, c: silhouette(n.c, color) };
+  const c = { ...n } as { f?: string; s?: string };
+  if (c.f) c.f = color;
+  if (c.s) c.s = color;
+  return c as typeof n;
+});

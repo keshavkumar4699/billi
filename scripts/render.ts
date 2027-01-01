@@ -13,6 +13,8 @@ export function toSvg(art: Art): string {
         return `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${n.f ?? 'none'}"${n.s ? ` stroke="${n.s}" stroke-width="${n.w}"` : ''}${o}/>`;
       case 'e':
         return `<ellipse cx="${n.x}" cy="${n.y}" rx="${n.rx}" ry="${n.ry}" fill="${n.f ?? 'none'}"${o}/>`;
+      case 't':
+        return `<text x="${n.x}" y="${n.y}" font-size="${n.size}" font-weight="700" font-family="'Baloo 2', sans-serif" text-anchor="middle" fill="${n.f}">${n.text}</text>`;
       case 'g': {
         const inner = toSvg(n.c);
         const attrs = `${n.t ? ` transform="${n.t}"` : ''}${n.o !== undefined ? ` opacity="${n.o}"` : ''}`;
