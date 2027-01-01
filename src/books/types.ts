@@ -32,3 +32,11 @@ export type BookMeta = {
 
 /** Raw text before it becomes beats: one string per paragraph. */
 export type RawChapter = { title: string; paragraphs: string[]; verse?: boolean };
+
+/** A book that has been taken apart, but not sorted into beats yet. */
+export type RawBook = { title: string; author: string; chapters: RawChapter[] };
+export type Trouble = 'locked' | 'empty' | 'pdf' | 'kindle' | 'format' | 'broken';
+export class BookError extends Error {
+  why: Trouble;
+  constructor(why: Trouble) { super(why); this.why = why; }
+}

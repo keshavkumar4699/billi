@@ -1,8 +1,9 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { groupsToBeats, numberSentences, problemWith, toChapter } from './group';
-import { BookError, bookId, readBook } from './import';
+import { bookId, readBook } from './import';
 import { chapterToBeats, sameWords } from './split';
+import { BookError } from './types';
 
 const zip = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
 const why = (f: () => unknown) => { try { f(); } catch (e) { return (e as BookError).why; } return 'nothing'; };

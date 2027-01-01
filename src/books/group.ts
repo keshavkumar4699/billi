@@ -1,4 +1,5 @@
-import { chapterToBeats, sentences, typography } from './split.ts';
+import { guessMood } from './mood.ts';
+import { chapterToBeats, groupProse, isQuote, sentences, typography } from './split.ts';
 import { MOODS, type Beat, type Chapter, type Mood, type RawChapter } from './types.ts';
 
 /**
@@ -34,6 +35,18 @@ export function groupsToBeats(list: Numbered[], groups: Group[]): Beat[] {
     const parts = g.sentences.map((n) => list[n - 1]);
     const text = parts.reduce((t, s, i) => (i ? t + (s.para === parts[i - 1].para ? ' ' : '\n') + s.text : s.text), '');
     return { text, mood: g.mood, ...(g.quote ? { quote: true } : {}) };
+  });
+}
+
+/** What the splitter makes of the same sentences, for when the model has no good answer. */
+export function groupHere(list: Numbered[]): Group[] {
+  const paras: string[][] = [];
+  list.forEach((s, i) => { if (!i || s.para !== list[i - 1].para) paras.push([]); paras[paras.length - 1].push(s.text); });
+  let mood: Mood = 'calm';
+  return groupProse(paras).map((g) => {
+    const text = g.map((i) => list[i].text).join(' ');
+    mood = guessMood(text, mood);
+    return { sentences: g.map((i) => i + 1), mood, quote: isQuote(text) };
   });
 }
 

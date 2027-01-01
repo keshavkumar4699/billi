@@ -1,10 +1,8 @@
 import { strFromU8, unzipSync } from 'fflate';
-import type { RawChapter } from './types.ts';
+import { isHeading, looksNamed } from './headings.ts';
+import { BookError, type RawBook, type RawChapter } from './types.ts';
 
-/** Reads EPUB, DOCX, HTML, Markdown and plain text on the phone, with nothing sent anywhere. */
-export type RawBook = { title: string; author: string; chapters: RawChapter[] };
-export type Trouble = 'locked' | 'empty' | 'pdf' | 'kindle' | 'format' | 'broken';
-export class BookError extends Error { constructor(public why: Trouble) { super(why); } }
+// Reads EPUB, DOCX, HTML, Markdown and plain text on the phone, with nothing sent anywhere.
 
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
@@ -114,14 +112,9 @@ function readDocx(files: Record<string, Uint8Array>): RawBook {
   return { title, author: inner(core, 'dc:creator'), chapters: chapters.filter((c) => c.paragraphs.length) };
 }
 
-const HEADING = /^(chapter|part|book|canto|act|scene|letter|stave|volume|section|prologue|epilogue|introduction|preface|foreword|afterword|अध्याय|भाग)(\s+[\divxlc]+|\s+(the\s+)?\w+)?\b[.:—–-]?.{0,60}$/i;
 /** Marks for headings: one for the book's own, one for a chapter's. */
 const TOP = '\u0002', SUB = '\u0001';
 const rowsOf = (b: string) => b.split('\n').map((l) => l.trim()).filter(Boolean);
-const isHeading = (flat: string) => flat.length < 80 && HEADING.test(flat) && !/[,;]$/.test(flat) && !/[a-z]\.$/.test(flat.slice(12));
-/** A name has no full stop after it, and its longer words start with a capital letter. */
-const looksNamed = (l: string) => l.length < 70 && !/[.,;:!?…—”"’']$/.test(l) && l.split(/\s+/).every((w) => w.length < 4 || !/^\p{Ll}/u.test(w));
-
 /** Many texts open with their title and "by" somebody. Those lines aren't the story. */
 function frontOf(blocks: string[]): { title: string; author: string; used: number } | null {
   const rows: { text: string; block: number }[] = [];
@@ -186,7 +179,8 @@ export function decode(b: Uint8Array): string {
   return out;
 }
 
-const tidyName = (file: string) => file.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
+/** A title from a file name, when the file has none of its own. */
+export const tidyName = (file: string) => file.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
 
 export function readBook(bytes: Uint8Array, file: string): RawBook {
   const ext = file.toLowerCase().split('.').pop() ?? '';

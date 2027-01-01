@@ -130,6 +130,8 @@ function BookSheet({ book }: { book: BookMeta }) {
 type Sort = 'recent' | 'title' | 'author';
 const SORTS: [Sort, string][] = [['recent', 'Last read first'], ['title', 'By title'], ['author', 'By author']];
 
+/** She stands a little to the right, so the title stays clear of her ears. */
+const ASIDE = 76;
 export function Inventory({ active }: { active: boolean }) {
   const { width, top, bottom } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
   const books = useBilli((s) => s.books), uploads = useBilli((s) => s.uploads), current = useBilli((s) => s.current), shelves = useBilli((s) => s.shelves), owned = useBilli((s) => s.owned), wear = useBilli((s) => s.cat.wear), gifts = useBilli((s) => s.gifts);
@@ -151,7 +153,7 @@ export function Inventory({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BAR + bottom + 28 }}>
         <View style={{ height: strip }}>
-          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={strip} floor={44} active={active} />}
+          {away ? <View style={{ flex: 1, backgroundColor: C.pale }} /> : <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width + ASIDE} height={strip} floor={44} zoom={width / (width + ASIDE)} active={active} />}
           <Row style={{ position: 'absolute', top: top + 4, left: pad, right: pad }}>
             <T k="title" style={{ flex: 1 }} c={look.night ? C.white : C.ink}>Inventory</T>
             <Btn icon="shop" label="Shop" onPress={() => useNav.getState().show({ id: 'shop' })} small />

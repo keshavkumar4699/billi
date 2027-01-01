@@ -85,28 +85,34 @@ const openQuotes = (s: string) =>
   (s.match(/“/g) ?? []).length - (s.match(/”/g) ?? []).length +
   Math.max(0, (s.match(/‘/g) ?? []).length - (s.match(/[,.!?;:—…)]’/g) ?? []).length);
 
-/** Groups prose paragraphs into beats of 1 to 3 sentences. */
-function proseBeats(paragraphs: string[]): string[] {
-  const beats: string[] = [];
-  let current = '';
-  let count = 0;
-  const flush = () => { if (current) beats.push(current); current = ''; count = 0; };
+/** Groups sentences into beats of 1 to 3, paragraph by paragraph. They are counted from 0 through the whole text. */
+export function groupProse(paragraphs: string[][]): number[][] {
+  const out: number[][] = [];
+  let current = '', held: number[] = [], n = 0;
+  const flush = () => { if (held.length) out.push(held); current = ''; held = []; };
 
-  for (const p of paragraphs) {
-    const list = sentences(p);
-    const short = p.length < 90;
+  for (const list of paragraphs) {
+    const long = list.join(' ').length, short = long < 90;
     // Quick back-and-forth speech can share a beat. Anything else starts afresh.
-    if (current && !(short && current.length + p.length < 170 && count + list.length <= 3)) flush();
+    if (held.length && !(short && current.length + long < 170 && held.length + list.length <= 3)) flush();
     list.forEach((s, i) => {
       const joined = current ? current + (i === 0 ? '\n' : ' ') + s : s;
       const insideQuote = openQuotes(current) > 0;
-      const fits = joined.length <= (insideQuote ? QUOTE_MAX : TARGET) && (count < 3 || insideQuote);
-      if (current && !fits) { flush(); current = s; count = 1; } else { current = joined; count++; }
+      const fits = joined.length <= (insideQuote ? QUOTE_MAX : TARGET) && (held.length < 3 || insideQuote);
+      if (held.length && !fits) { flush(); current = s; } else current = joined;
+      held.push(n++);
     });
     if (!short) flush();
   }
   flush();
-  return beats;
+  return out;
+}
+
+function proseBeats(paragraphs: string[]): string[] {
+  const lists = paragraphs.map(sentences), all = lists.flat(), first = new Set<number>();
+  let n = 0;
+  for (const l of lists) { first.add(n); n += l.length; }
+  return groupProse(lists).map((g) => g.reduce((t, k, i) => (i ? t + (first.has(k) ? '\n' : ' ') + all[k] : all[k]), ''));
 }
 
 /** Verse keeps its lines. A stanza is a beat, and a long stanza breaks at punctuation. */
@@ -128,7 +134,7 @@ function verseBeats(stanzas: string[]): string[] {
   });
 }
 
-const isQuote = (s: string) => /^[“‘]/.test(s) && /[”’]$/.test(s) && s.length > 60;
+export const isQuote = (s: string) => /^[“‘]/.test(s) && /[”’]$/.test(s) && s.length > 60;
 
 export function chapterToBeats(raw: RawChapter): Chapter {
   const paras = raw.paragraphs

@@ -1,6 +1,5 @@
 import { numberSentences, toChapter, type Group } from './group';
-import type { RawBook } from './import';
-import type { BookText } from './types';
+import type { BookText, RawBook } from './types';
 
 /** Set EXPO_PUBLIC_BILLI_SERVER to use the AI model. Without it, books are split on the phone. */
 export const SERVER = (process.env.EXPO_PUBLIC_BILLI_SERVER ?? '').replace(/\/$/, '');
@@ -23,7 +22,8 @@ export async function convert(raw: RawBook, onDone: (chapters: number) => void, 
     const c = raw.chapters[i];
     let groups: Group[] | null = null;
     if (SERVER && !c.verse) {
-      try { groups = ((await (await ask('/beats', { title: c.title, sentences: numberSentences(c).map((s) => s.text) }, signal)).json()) as { beats: Group[] }).beats; } catch (e) { if (signal?.aborted) throw e; }
+      const list = numberSentences(c);
+      try { groups = ((await (await ask('/beats', { title: c.title, sentences: list.map((s) => s.text), paragraphs: list.map((s) => s.para) }, signal)).json()) as { beats: Group[] }).beats; } catch (e) { if (signal?.aborted) throw e; }
     }
     const made = toChapter(c, groups);
     if (groups && made.beats.length === groups.length) byModel++;

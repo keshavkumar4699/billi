@@ -2,9 +2,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { create } from 'zustand';
 import { SERVER, convert, readPdf } from '../books/convert';
 import { guessGenre } from '../books/genre';
-import { BookError, bookId, readBook, type RawBook, type Trouble } from '../books/import';
+import { bookId, readBook, tidyName } from '../books/import';
 import { pack } from '../books/library';
-import type { Genre } from '../books/types';
+import { BookError, type Genre, type RawBook, type Trouble } from '../books/types';
 import { readPicked, saveText } from '../services/files';
 import { tell } from '../services/notify';
 import { LIMITS, useBilli } from './store';
@@ -36,7 +36,7 @@ export async function pickBook(): Promise<'picked' | 'none'> {
     const bytes = await readPicked(file), id = bookId(bytes), held = useBilli.getState().uploads.find((u) => u.id === id);
     if (held) { useBilli.getState().set({ current: id }); set({ id, title: held.title, state: 'ready', done: 1, total: 1, why: 'You already had this one, so it didn’t use up a book.' }); return 'picked'; }
     let raw: RawBook;
-    try { raw = readBook(bytes, file.name); } catch (e) { if (e instanceof BookError && e.why === 'pdf' && SERVER) raw = await readPdf(bytes); else throw e; }
+    try { raw = readBook(bytes, file.name); } catch (e) { if (e instanceof BookError && e.why === 'pdf' && SERVER) { raw = await readPdf(bytes); raw.title ||= tidyName(file.name); } else throw e; }
     set({ id, title: raw.title, author: raw.author, genre: guessGenre(raw.chapters), total: raw.chapters.length, state: 'asking', raw });
   } catch (e) {
     const why = e instanceof BookError ? WHY[e.why] : (e as Error).message in WHY ? WHY[(e as Error).message as Trouble] : WHY.broken;
