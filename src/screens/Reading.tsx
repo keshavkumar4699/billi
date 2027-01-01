@@ -75,7 +75,9 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   // ------------------------------------------------ the page
   const floor = BAR + bottom + SHELF, headTop = top + HEAD, tall = [104, 138, 166][cast.stage] * (width / 390);
   const room = height - headTop - floor, textW = width - 48, lead = beat === 0 && !ended;
-  const size = here ? fitSize(here.text, textW, room - 30 - (lead ? 52 : 0), TEXT_SIZE[big]) : 22;
+  // A slightly smaller size is worth it when it leaves room for her.
+  const want = TEXT_SIZE[big], used = 30 + (lead ? 52 : 0), snug = here ? fitSize(here.text, textW, room - used - tall - 10, want) : 22;
+  const size = here ? (snug >= want * 0.84 ? snug : fitSize(here.text, textW, room - used, want)) : 22;
   const [textH, setTextH] = useState(0), overlap = textH + 26 > room - tall - 6;
 
   // ------------------------------------------------ turning

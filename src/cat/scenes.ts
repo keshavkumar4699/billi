@@ -81,7 +81,8 @@ const table = {
     [1.3, { x: 100, lean: 27, step: 0.8, ...TAIL.stiff }],
     [2.2, { lean: 8, step: 0, ...keen, earL: 0, earR: 40 }, { hand: { x: -130 } }],
     [2.7, { ...shut, ...up }],
-  ], { sound: [[0, 'rainSoft']] }],
+    [3, { eye: 1, pupil: 0.8 }],
+  ], { then: 'hold', sound: [[0, 'rainSoft']] }],
   O3: ['CANAL', 4, [
     [0, { x: 70, turn: -0.5, px: -0.6, py: 0.3 }, { cam: { s: 1, x: 0 }, hand: { x: -52, y: 30 }, bowl: { x: -28, v: 0, w: 1 }, rain: { v: 0.15 } }],
     [0.7, { px: -0.7, py: 1 }, { hand: { x: -240, y: 20, o: 0 } }],

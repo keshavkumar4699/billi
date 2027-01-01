@@ -144,7 +144,7 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art
     // A kitten hides behind a smaller book.
     if (name === 'upright') p.s *= 0.28 + 0.72 * (tall / 229);
     const art = name === 'door' ? group(door(p.v)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast), undefined, { o: p.o })
-      : name === 'leaf' && scene === 'D3' && cast.gift && cast.gift !== 'leaf' ? group(GIFT_ART[cast.gift], move(p.x, -p.y - 14 * p.s, 0, p.s * 0.46), { o: p.o }) : drawProp(name, p, at);
+      : name === 'leaf' && scene === 'D3' && cast.gift && cast.gift !== 'leaf' ? group(GIFT_ART[cast.gift], move(p.x - 44 * (1 - raw.h), -p.y - 14 - 22 * (1 - raw.h), 0, p.s * (0.5 + 0.34 * (1 - raw.h))), { o: p.o }) : drawProp(name, p, at);
     (p.z > 1 ? top : p.z < 0 || name === 'door' || name === 'shades' ? back : front).push(art);
   }
   const pal = f.pal && cast.pal ? drawCat(cast.pal.cat, f.pal, { ...cast.pal, night: cast.night }) : [];

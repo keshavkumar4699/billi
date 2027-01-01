@@ -11,10 +11,12 @@ type Nav = {
   tab: number; over: Over | null; spot: Spot;
   /** True while the first-time guide is pointing at the tabs. */
   guide: boolean;
+  /** True while she is showing the reader something. */
+  moment: boolean;
   go: (t: Tab, spot?: Spot) => void; show: (o: Over) => void; hide: () => void;
 };
 export const useNav = create<Nav>()((set) => ({
-  tab: 0, over: null, guide: false, spot: 'trail',
+  tab: 0, over: null, guide: false, moment: false, spot: 'trail',
   go: (t, spot) => set((s) => ({ tab: TABS.indexOf(t), over: null, spot: spot ?? s.spot })),
   show: (over) => set({ over }),
   hide: () => set({ over: null }),

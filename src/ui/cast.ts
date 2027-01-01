@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { CARE_STAGE } from '../care/stage';
+import type { GiftId } from '../care/lore';
 import { Director, homeFrame } from '../cat/director';
 import type { Cast } from '../cat/player';
 import type { SetLook } from '../cat/sets';
@@ -10,10 +11,10 @@ import { play } from '../services/sound';
 import { skyOf, useBilli } from '../state/store';
 
 /** The cat as she is now: her age, clothes and light. */
-export function useCast(o: { night?: boolean; label?: string } = {}): Cast {
+export function useCast(o: { night?: boolean; label?: string; gift?: GiftId } = {}): Cast {
   const id = useBilli((s) => s.cat.id), wear = useBilli((s) => s.cat.wear), stage = useBilli(CARE_STAGE), friend = useBilli((s) => s.friend);
-  const { night, label } = o;
-  return useMemo(() => ({ cat: id, stage, wear, night, label, pal: { cat: friend?.cat ?? (id === 'C4' ? 'C1' : 'C4'), stage: 2, wear: [] } }), [id, wear, stage, friend, night, label]);
+  const { night, label, gift } = o;
+  return useMemo(() => ({ cat: id, stage, wear, night, label, gift, pal: { cat: friend?.cat ?? (id === 'C4' ? 'C1' : 'C4'), stage: 2, wear: [] } }), [id, wear, stage, friend, night, label, gift]);
 }
 
 /** The light and weather outside her window. */

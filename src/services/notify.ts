@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { planNotices } from '../care/notices';
+import { awake, planNotices } from '../care/notices';
 import { usualHour, useBilli } from '../state/store';
 
 const CHANNEL = 'care';
@@ -32,7 +32,7 @@ export async function planAhead() {
 
 /** For something that has just finished or failed while the app was in the background. */
 export async function tell(body: string) {
-  const s = useBilli.getState();
-  if (!s.prefs.push) return;
+  const s = useBilli.getState(), h = new Date().getHours();
+  if (!s.prefs.push || awake(h, s.prefs.quiet) !== h) return;
   try { await Notifications.scheduleNotificationAsync({ content: { title: s.cat.name, body }, trigger: null }); } catch { /* as above */ }
 }

@@ -8,6 +8,7 @@ import { useNav } from '../state/nav';
 import { C, F, WORLD } from '../theme';
 import { useCast, useDirector } from '../ui/cast';
 import { useBox } from '../ui/frame';
+import { forParent } from '../ui/gate';
 import { Icon } from '../ui/icons';
 import { Btn, Chip, IconBtn, Row, T } from '../ui/kit';
 import { say } from '../ui/sheet';
@@ -48,7 +49,7 @@ export function Plans() {
               </Pressable>
             );
           })}
-          <Btn label={`${plan.kind === pick && plan.yearly === yearly ? 'Keep' : 'Choose'} ${p.name}, ${price} a ${every}`} onPress={choose} />
+          <Btn label={`${plan.kind === pick && plan.yearly === yearly ? 'Keep' : 'Choose'} ${p.name}, ${price} a ${every}`} onPress={() => forParent(() => void choose(), 'Choosing a plan costs money.')} />
           <T k="small" c={W.soft}>It renews every {every} at {price} until you cancel, which you can do at any time in your phone’s store settings. If you stop, {name} sleeps: no hunger, no fees and no loss.</T>
           {SIMULATED && <View style={{ backgroundColor: C.amber[2], borderRadius: 14, padding: 12 }}><T k="small" style={{ fontFamily: F.semi }}>This is a test version. Nothing is charged.</T></View>}
           <Btn kind="quiet" small label="Restore purchases" onPress={async () => say((await restore()) === 'restored' ? 'Your plan is back' : 'There was nothing to restore')} />

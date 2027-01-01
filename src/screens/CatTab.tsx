@@ -23,6 +23,7 @@ import { C, F, WORLD } from '../theme';
 import { useCast, useDirector, useLook } from '../ui/cast';
 import { CatHead } from '../ui/CatHead';
 import { useBox } from '../ui/frame';
+import { forParent } from '../ui/gate';
 import { Icon, type IconName } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
 import { Bar, Belly, Btn, Card, Hearts, Row, Section, T, Toggle } from '../ui/kit';
@@ -330,7 +331,7 @@ function Pairing() {
       <T>You share a code with one person you know. There’s no chat and nobody can find you. If the pair ends, both cats go home and your own rules apply from that day.</T>
       {child && <T>In child mode, a parent has to say yes first.</T>}
       <View style={{ backgroundColor: '#F6E8C6', borderRadius: 16, padding: 14 }}><T k="small">Pairing two phones needs billi’s server, which isn’t connected in this version. A practice friend shows what it looks like, and changes nothing about how she’s cared for.</T></View>
-      <Btn label="Meet a practice friend" onPress={() => { useBilli.getState().set({ friend: { name: 'Toffee', cat: id === 'C4' ? 'C1' : 'C4', met: false } }); openSheet(<Met />); }} />
+      <Btn label="Meet a practice friend" onPress={() => forParent(() => { useBilli.getState().set({ friend: { name: 'Toffee', cat: id === 'C4' ? 'C1' : 'C4', met: false } }); openSheet(<Met />); }, 'Pairing connects two readers.')} />
     </View>
   );
 }

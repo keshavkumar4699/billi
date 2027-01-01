@@ -135,7 +135,7 @@ function Recall({ n }: { n: number }) {
     <View style={{ gap: 10 }}>
       <T k="title" c="#4A3219">{m.title}</T><T k="read" c="#4A3219" style={{ fontSize: 18, lineHeight: 29 }}>{m.text}</T>
       {book && <T k="small" c="#6B4A2A">It came back when you finished {book.title}.</T>}
-      <Btn kind="plain" label="See it again" onPress={() => { closeSheet(); useBilli.getState().push({ kind: 'memory', n }); }} style={{ marginTop: 8 }} />
+      <Btn kind="plain" label="See it again" onPress={() => { closeSheet(); useBilli.getState().push({ kind: 'memory', n }); useNav.setState({ moment: true }); }} style={{ marginTop: 8 }} />
     </View>
   );
 }
