@@ -14,7 +14,7 @@ import { C, F, R, WORLD, type World } from '../theme';
 import { useCast, useDirector, useLook } from '../ui/cast';
 import { useBox } from '../ui/frame';
 import { Touch, hello, useBedtime, useMeals } from '../ui/Her';
-import { Btn, Edge, Panel, Place, Plate, StickerBtn, T } from '../ui/kit';
+import { Btn, Edge, Panel, Place, Plate, StickerBtn, T, Tap } from '../ui/kit';
 import { BAR, BarStrip } from '../ui/Pager';
 import { PathPanel } from '../ui/Trail';
 import { Picture, Stage } from '../ui/Stage';
@@ -68,7 +68,7 @@ function AtHome({ active }: { active: boolean }) {
           <Touch director={director} label={`Pet ${name}`} style={{ position: 'absolute', left: width * 0.2, right: width * 0.24, bottom: 50, height: high * 0.56 }} />
           <View pointerEvents="box-none" style={[styles.head, { top: top + 2, left: 8 + side, right: 8 + side }]}>
             <StickerBtn name={look.night && sky.weather === 'clear' ? 'moon' : SKY[sky.weather]} label="Her weather" words={sky.temp !== undefined ? `${Math.round(sky.temp)}°`.replace('-', '−') : undefined} over size={48} tilt={-4} onPress={() => page.current?.scrollTo({ y: cards.current - 20, animated: true })} style={{ width: 62 }} />
-            <View style={{ flex: 1, paddingTop: 5 }}><Plate><View style={{ alignItems: 'center', gap: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={`Call ${name}`} onPress={call} hitSlop={{ top: 12, left: 24, right: 24 }}><T k="head" c="#5F3D06" numberOfLines={1} style={{ maxWidth: width - side * 2 - 200 }}>{name}</T></Pressable><Hearted n={heartsOf(s)} name={name} /></View></Plate></View>
+            <View style={{ flex: 1, paddingTop: 5 }}><Plate><View style={{ alignItems: 'center', gap: 1 }}><Tap accessibilityRole="button" accessibilityLabel={`Call ${name}`} onPress={call} reach={{ top: 17, left: 24, right: 24 }}><T k="head" c="#5F3D06" numberOfLines={1} style={{ maxWidth: width - side * 2 - 200 }}>{name}</T></Tap><Hearted n={heartsOf(s)} name={name} /></View></Plate></View>
             <StickerBtn name="hanger" label={`Dress ${name}`} words="Dress" over size={50} tilt={4} onPress={() => open('clothes')} style={{ width: 62 }} />
           </View>
           <View pointerEvents="box-none" style={{ position: 'absolute', right: 8 + side, top: top + 84, width: 62, alignItems: 'center', gap: 8 }}>

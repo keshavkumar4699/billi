@@ -147,7 +147,9 @@ describe('5.8 In child mode she comes home after three full goals, for nothing',
     begin(9); s().subscribe_('reader', true); s().set({ force: 'clear' });
     s().skip(7); s().skip(90); expect(s().care.place).toBe('shelter');
     for (let d = 0; d < 3; d++) { read(20); if (d < 2) { expect(s().care.place).toBe('shelter'); s().skip(1); } }
-    expect(s().care.place).toBe('home'); expect(kinds()).toContain('home');
+    expect(s().care.place).toBe('home');
+    // First she is home, and then she brings a gift.
+    expect(kinds()).toContain('home'); expect(kinds().indexOf('home')).toBeLessThan(kinds().lastIndexOf('streak'));
   });
 });
 

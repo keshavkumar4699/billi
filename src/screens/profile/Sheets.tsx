@@ -8,6 +8,7 @@ import { makeBackup, notesAsText, putBack, readBackup } from '../../services/bac
 import { readPicked, removeText, sendFile } from '../../services/files';
 import { planAhead } from '../../services/notify';
 import { askForWeather } from '../../services/weather';
+import { KINDS } from '../../state/jobs';
 import { useBilli } from '../../state/store';
 import { useNav } from '../../state/nav';
 import { C } from '../../theme';
@@ -76,7 +77,7 @@ export function Help() {
       ? `She gets hungry, and after seven days in a row she rests at the shelter. Fill her belly on ${RULES.childGoalDays} days and she comes home. It’s always free, and she’s always all right.`
       : 'One missed day makes her hungry and a few make her weak. Your whole goal clears every missed day at once. After seven in a row she goes to the shelter, which costs a small daily fee when you bring her home. After 30 days there, she’s gone for good.'],
     ['How do I move around a page?', 'Swipe up for the next beat and down for the last one. Tap a word for its meaning. Hold a word to highlight, and hold an empty spot for more options. Tap her to say hello.'],
-    ['Which books can I add?', 'EPUB, MOBI, FB2, Word, text and web pages. Books locked by the shop that sold them can’t be opened, and neither can scans.'],
+    ['Which books can I add?', `${KINDS}. Books locked by the shop that sold them can’t be opened, and neither can scans.`],
     ['I’m going away. What about her?', `Turn on the sitter in ${name}’s tab. Each day you’ve banked covers one day without reading.`],
   ];
   return (

@@ -46,7 +46,7 @@ export function SheetHost() {
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#1F1D17', opacity: y.interpolate({ inputRange: [0, 1], outputRange: [held.low ? 0 : 0.42, 0] }) }]}>
       </Animated.View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.low} pointerEvents="box-none">
-        <Animated.View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height * (held.low ? 0.54 : 0.84) - (held.top ? held.rise ?? 40 : 0), backgroundColor: held.field ?? C.paper, transform: [{ translateY: Animated.add(y.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.9] }), drag) }] }]}>
+        <Animated.View role="dialog" aria-modal accessibilityViewIsModal style={[styles.sheet, { maxHeight: height * (held.low ? 0.54 : 0.84) - (held.top ? held.rise ?? 40 : 0), backgroundColor: held.field ?? C.paper, transform: [{ translateY: Animated.add(y.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.9] }), drag) }] }]}>
           <View {...pan.panHandlers} style={[styles.grip, held.top ? { height: 54 } : held.sticker && { height: 46 }]}>{held.top ? <View style={{ position: 'absolute', top: -(held.rise ?? 40) }}>{held.top}</View> : held.sticker ? <View style={styles.sign}><Sticker name={held.sticker} size={78} tilt={-4} edge={6} /></View> : <View style={styles.bar} />}</View>
           <ScrollView key={held.id} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 18 }}>{held.body}</ScrollView>
         </Animated.View>

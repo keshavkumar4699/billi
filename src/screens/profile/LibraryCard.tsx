@@ -53,7 +53,7 @@ export function LibraryCard({ active, width }: { active: boolean; width: number 
                 : <View style={styles.away}><Sticker name={care.place === 'gone' ? 'heart' : 'door'} size={72} /></View>}
             </View>
             <View style={{ flex: 1, justifyContent: 'center', gap: 2 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={reader.name ? `Your name: ${reader.name}. Change it.` : 'Add your name'} onPress={() => openSheet(<NameSheet />, { sticker: 'card' })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, opacity: pressed ? 0.6 : 1 })}>
+              <Pressable accessibilityRole="button" accessibilityLabel={reader.name ? `Your name: ${reader.name}. Change it.` : 'Add your name'} onPress={() => openSheet(<NameSheet />, { sticker: 'card' })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
                 <T k="title" numberOfLines={2} style={[{ flexShrink: 1 }, reader.name.length > 9 || !reader.name ? { fontSize: 22, lineHeight: 26 } : null]} maxFontSizeMultiplier={1.1}>{reader.name || 'Add your name'}</T><Icon name="note" size={18} color="#A3977D" width={2.6} />
               </Pressable>
               <T c={C.soft} numberOfLines={2}>{care.place === 'gone' ? 'A reader' : `${cat.name}’s reader`}</T>

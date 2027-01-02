@@ -15,7 +15,7 @@ import { ITEM_NAME, nextRain, skyOf, useBilli } from '../../state/store';
 import { C, F, R } from '../../theme';
 import { useBox } from '../../ui/frame';
 import { forParent } from '../../ui/gate';
-import { Btn, Card, CheckBtn, Chevron, Hearts, Item, Progress as Track, Row, T, Toggle } from '../../ui/kit';
+import { Btn, Card, CheckBtn, Chevron, Hearts, Item, Progress as Track, Row, T, Tap, Toggle } from '../../ui/kit';
 import { openSheet, say } from '../../ui/sheet';
 import { Picture } from '../../ui/Stage';
 import { Face, Sticker } from '../../ui/Sticker';
@@ -207,7 +207,7 @@ function Met() {
   return <View style={{ gap: 8, alignItems: 'center', paddingTop: 10, paddingBottom: 8 }}><T k="title" center>This is Toffee</T><T center>They’re at your door. Choose “Let them meet” in the Cat tab when {name} is ready.</T></View>;
 }
 /** Her hearts, and a way to ask what fills them. */
-export const Hearted = ({ n, name }: { n: number; name: string }) => <Pressable accessibilityRole="button" accessibilityLabel={`${name} has ${n} of 5 hearts. See what fills them.`} onPress={() => openSheet(<HeartSheet />)} hitSlop={10}><Hearts n={n} size={19} /></Pressable>;
+export const Hearted = ({ n, name }: { n: number; name: string }) => <Tap accessibilityRole="button" accessibilityLabel={`${name} has ${n} of 5 hearts. See what fills them.`} onPress={() => openSheet(<HeartSheet />)} reach={{ bottom: 23, left: 12, right: 12 }}><Hearts n={n} size={19} /></Tap>;
 
 const styles = StyleSheet.create({
   blob: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#F6EAD0', alignItems: 'center', justifyContent: 'center' },

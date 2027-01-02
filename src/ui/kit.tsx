@@ -1,5 +1,5 @@
 import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import type { StickerName } from '../cat/stickers';
 import { touch } from '../state/nav';
@@ -32,6 +32,17 @@ export function T({ k = 'body', c = C.ink, center, style, ...p }: TextProps & { 
 
 /* ---------------------------------------------------------------- buttons */
 
+type Reach = number | { top?: number; bottom?: number; left?: number; right?: number };
+/**
+ * A button with room around it where a finger also counts, so that a small one is still 44 points high.
+ * Browsers don't know hitSlop. There, the room is a part of the button that nobody sees.
+ */
+export function Tap({ reach = 0, children, ...p }: Omit<PressableProps, 'hitSlop'> & { reach?: Reach }) {
+  const { top = 0, bottom = 0, left = 0, right = 0 } = typeof reach === 'number' ? { top: reach, bottom: reach, left: reach, right: reach } : reach;
+  const room = Platform.OS === 'web' && top + bottom + left + right > 0 ? <View style={{ position: 'absolute', zIndex: -1, top: -top, bottom: -bottom, left: -left, right: -right }} /> : null;
+  return <Pressable {...p} hitSlop={{ top, bottom, left, right }}>{(s) => <>{room}{typeof children === 'function' ? children(s) : children}</>}</Pressable>;
+}
+
 type BtnKind = 'main' | 'soft' | 'plain' | 'dark' | 'quiet';
 const FACE: Record<BtnKind, [face: string, edge: string, text: string]> = {
   main: [C.mustard, '#C47F0C', C.ink], soft: [C.amber[2], '#DDB25A', C.ink], plain: [C.white, '#D9CBA9', C.ink], dark: [C.slate, '#3F474C', C.white], quiet: ['transparent', 'transparent', C.ink],
@@ -45,7 +56,7 @@ export function Btn({ label, onPress, kind = 'main', icon, sticker, small, disab
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} aria-disabled={!!disabled} disabled={disabled} onPress={onPress} style={[{ opacity: disabled ? 0.45 : 1 }, style]}>
       {({ pressed }) => (
         <View style={{ borderRadius: round, backgroundColor: edge, paddingBottom: pressed ? 0 : lift, marginTop: pressed ? lift : 0 }}>
-          <View style={[styles.btn, { backgroundColor: pressed && kind === 'quiet' ? 'rgba(31,29,23,0.07)' : face, minHeight: small ? 40 : 50, borderRadius: round, paddingHorizontal: small ? 14 : 20 }]}>
+          <View style={[styles.btn, { backgroundColor: pressed && kind === 'quiet' ? 'rgba(31,29,23,0.07)' : face, minHeight: small ? 44 - lift : 50, borderRadius: round, paddingHorizontal: small ? 14 : 20 }]}>
             {sticker && <Sticker name={sticker} size={small ? 24 : 28} edge={5} />}
             {icon && <Icon name={icon} size={small ? 18 : 21} color={text} width={2.6} />}
             <T k={small ? 'small' : 'lead'} c={text} center style={{ fontFamily: F.bold, flexShrink: 1 }}>{label}</T>
@@ -59,10 +70,10 @@ export function Btn({ label, onPress, kind = 'main', icon, sticker, small, disab
 /** A small mark on a round or square piece of paper: close, back, sort. */
 export function IconBtn({ name, label, onPress, on, color = C.ink, size = 22, bg, style, disabled }: { name: IconName; label: string; onPress: () => void; on?: string; color?: string; size?: number; bg?: string; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={!!on} aria-disabled={!!disabled} onPress={onPress} disabled={disabled} hitSlop={4}
+    <Tap accessibilityRole="button" accessibilityLabel={label} aria-selected={!!on} aria-disabled={!!disabled} onPress={onPress} disabled={disabled} reach={4}
       style={({ pressed }) => [styles.icon, bg ? { backgroundColor: bg } : null, { opacity: disabled ? 0.35 : 1, transform: [{ scale: pressed ? 0.88 : 1 }] }, style]}>
       <Icon name={name} size={size} color={color} full={on} width={2.6} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -70,7 +81,7 @@ export function IconBtn({ name, label, onPress, on, color = C.ink, size = 22, bg
 export function StickerBtn({ name, label, words, over, onPress, size = 42, tilt = 0, badge, faint, style, c = C.ink, onLongPress }: { name: StickerName; label: string; words?: string; /** The sign lies over a picture, so its words need a dark ground. */ over?: boolean; onPress: () => void; size?: number; tilt?: number; badge?: boolean | number; faint?: boolean; style?: StyleProp<ViewStyle>; c?: string; onLongPress?: () => void }) {
   const wide = Math.max(44, size);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} hitSlop={3} style={({ pressed }) => [{ minWidth: wide, minHeight: wide, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] }, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [{ minWidth: wide, minHeight: wide, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] }, style]}>
       <View><Sticker name={name} size={size} tilt={tilt} faint={faint} />{badge ? <Badge n={badge === true ? undefined : badge} /> : null}</View>
       {words && <View style={over ? styles.over : undefined}><T k="tiny" c={over ? C.white : c} center style={{ fontFamily: F.semi }} maxFontSizeMultiplier={1.15}>{words}</T></View>}
     </Pressable>
@@ -86,9 +97,9 @@ export const Badge = ({ n, style }: { n?: number; style?: StyleProp<ViewStyle> }
 export function CheckBtn({ done, label, onPress, icon }: { done?: boolean; label: string; onPress?: () => void; icon?: IconName }) {
   const face = done ? C.done : '#EFECE3', edge = done ? '#446A2A' : '#CFC9B8';
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label} aria-checked={onPress ? undefined : !!done} disabled={!onPress} onPress={onPress} hitSlop={6}>
+    <Tap accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label} aria-checked={onPress ? undefined : !!done} disabled={!onPress} onPress={onPress} reach={6}>
       {({ pressed }) => <View style={{ borderRadius: 12, backgroundColor: edge, paddingBottom: pressed ? 0 : 3, marginTop: pressed ? 3 : 0 }}><View style={{ width: 48, height: 38, borderRadius: 12, backgroundColor: face, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon ?? 'check'} size={22} width={3.4} color={done ? C.white : C.done} /></View></View>}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -162,7 +173,7 @@ export function Board({ title, note, children, count, onPress, label, bg = '#FFF
     <View style={{ paddingTop: 13 }}>
       <View style={{ borderRadius: 24, backgroundColor: count ? strap : place.edge, paddingBottom: count ? 0 : 5 }}>
         <View style={{ borderRadius: 24, backgroundColor: bg, padding: 16, paddingTop: 22, gap: 12 }}>
-          <Row><View style={{ flex: 1 }}><T k="head" c="#6A4321">{title}</T>{note ? <T k="small" c="#80603F">{note}</T> : null}</View>{right}</Row>
+          <Row><View style={{ flex: 1 }}><T k="head" accessibilityRole="header" c="#6A4321">{title}</T>{note ? <T k="small" c="#80603F">{note}</T> : null}</View>{right}</Row>
           {children}
         </View>
         {count && <Row gap={8} style={{ height: 36, justifyContent: 'center' }}><T k="small" c={C.white} style={{ fontFamily: F.bold }}>{count}</T>{onPress && <Chevron size={20} bg={C.white} />}</Row>}
@@ -211,10 +222,10 @@ export function Side({ children, gap = 8, pad = 16, style }: { children: ReactNo
 export function Chip({ label, on, onPress, icon, bg, onBg = C.ink }: { label: string; on?: boolean; onPress: () => void; icon?: IconName; bg?: string; onBg?: string }) {
   const place = usePlace();
   return (
-    <Pressable accessibilityRole="button" aria-selected={!!on} accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.chip, { backgroundColor: on ? onBg : bg ?? place.chip, opacity: pressed ? 0.75 : 1 }]}>
+    <Tap accessibilityRole="button" aria-selected={!!on} accessibilityLabel={label} onPress={onPress} reach={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.chip, { backgroundColor: on ? onBg : bg ?? place.chip, opacity: pressed ? 0.75 : 1 }]}>
       {icon && <Icon name={icon} size={17} color={on ? C.white : C.ink} width={2.5} />}
       <T k="small" c={on ? C.white : C.ink} style={{ fontFamily: F.semi }}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -236,9 +247,9 @@ export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => voi
   const at = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => { Animated.timing(at, { toValue: on ? 1 : 0, duration: 140, useNativeDriver: true }).start(); }, [on, at]);
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} hitSlop={10} style={[styles.toggle, { backgroundColor: on ? C.done : '#CFC9B9' }]}>
+    <Tap accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} onPress={onPress} reach={9} style={[styles.toggle, { backgroundColor: on ? C.done : '#CFC9B9' }]}>
       <Animated.View style={[styles.knob, { transform: [{ translateX: at.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }] }]} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -305,7 +316,7 @@ export function Progress({ share, text, h = 24, color = C.orange, label }: { sha
 
 export const Section = ({ title, note, right, c }: { title: string; note?: string; right?: ReactNode; c?: string }) => {
   const place = usePlace();
-  return <Row style={{ marginTop: 22, marginBottom: 10, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T k="head" c={c ?? place.text}>{title}</T>{note ? <T k="small" c={c ?? place.soft}>{note}</T> : null}</View>{right}</Row>;
+  return <Row style={{ marginTop: 22, marginBottom: 10, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><T k="head" accessibilityRole="header" c={c ?? place.text}>{title}</T>{note ? <T k="small" c={c ?? place.soft}>{note}</T> : null}</View>{right}</Row>;
 };
 
 const styles = StyleSheet.create({

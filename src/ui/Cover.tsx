@@ -30,7 +30,7 @@ export const Cover = memo(function Cover({ book, width, style }: { book: BookMet
       </View>}
       {book.author && !tiny ? (
         <View style={{ position: 'absolute', left: width * 0.13, right: width * 0.07, bottom: width * 0.06 }}>
-          <T style={{ fontFamily: F.semi, fontSize: Math.max(7.5, width * 0.078), lineHeight: Math.max(10, width * 0.1) }} c={C.ink} numberOfLines={1} maxFontSizeMultiplier={1}>{book.author}</T>
+          <T style={{ fontFamily: F.semi, fontSize: Math.max(6.8, Math.min(Math.max(7.5, width * 0.078), (width * 1.34) / book.author.length)), lineHeight: Math.max(10, width * 0.1) }} c={C.ink} numberOfLines={1} maxFontSizeMultiplier={1}>{book.author}</T>
         </View>
       ) : null}
       {/* The spine and its hinge. */}

@@ -221,7 +221,8 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
           badges.push({ days: care.streak, at: now() });
           moments.push({ kind: 'badge', days: care.streak });
         }
-      } else if (e === 'cameHome') { moments.push({ kind: 'home' }); next = { ...next, diary: write(next, day, 'home') }; }
+        // She has to be home before she can bring anything.
+      } else if (e === 'cameHome') { moments.splice(s.moments.length, 0, { kind: 'home' }); next = { ...next, diary: write(next, day, 'home') }; }
     }
     set({ ...next, moments, gifts, badges });
     return events;

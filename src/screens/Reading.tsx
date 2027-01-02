@@ -288,8 +288,8 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
 
       {/* ---------------------------------------------- the book, and the walk to her bowl */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop + 4, paddingTop: top + 4, backgroundColor: W.field }}>
-        <Row gap={4} style={{ height: NAME, paddingLeft: 16 + side, paddingRight: 10 + side }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' })} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}>
+        <Row gap={2} style={{ height: NAME, paddingLeft: 16 + side, paddingRight: 8 + side }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' })} style={({ pressed }) => ({ flex: 1, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <Row gap={10}>
               <Cover book={book} width={29} style={{ transform: [{ rotate: '-4deg' }] }} />
               <View style={{ flex: 1 }}>
@@ -299,7 +299,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
             </Row>
           </Pressable>
           <StickerBtn name="page" label="Read as a full page" size={38} tilt={4} onPress={() => useNav.getState().show({ id: 'full' })} />
-          <StickerBtn name="more" label="More options" size={34} onPress={more} style={{ minWidth: 38 }} />
+          <StickerBtn name="more" label="More options" size={34} onPress={more} />
         </Row>
         <Pressable accessibilityRole="button" accessibilityLabel={`${today} of ${goal} beats today`} onPress={() => openSheet(<TodaySheet />, { sticker: full ? 'sun' : 'bowl' })} style={{ marginTop: 6, marginHorizontal: 14 + side }}>
           <Row gap={12} style={styles.walk}>

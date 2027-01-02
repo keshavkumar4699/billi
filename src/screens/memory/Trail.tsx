@@ -17,7 +17,7 @@ import type { Kept, Progress, Word } from '../../state/types';
 import { C, F } from '../../theme';
 import { useLook } from '../../ui/cast';
 import { Cover } from '../../ui/Cover';
-import { Btn, Card, Progress as Track, Row, T } from '../../ui/kit';
+import { Btn, Card, Progress as Track, Row, T, Tap } from '../../ui/kit';
 import { Postcard } from '../../ui/LandView';
 import { Paper } from '../../ui/Paper';
 import { openSheet } from '../../ui/sheet';
@@ -100,9 +100,9 @@ function Likes({ ids }: { ids: string[] }) {
 }
 function Tag({ label, heart, onPress, say }: { label: string; heart?: boolean; onPress: () => void; say?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={say ?? `${label}, see its meaning`} onPress={onPress} hitSlop={{ top: 5, bottom: 5 }} style={({ pressed }) => [styles.tag, { opacity: pressed ? 0.7 : 1 }]}>
+    <Tap accessibilityRole="button" accessibilityLabel={say ?? `${label}, see its meaning`} onPress={onPress} reach={{ top: 5, bottom: 5 }} style={({ pressed }) => [styles.tag, { opacity: pressed ? 0.7 : 1 }]}>
       {heart ? <Sticker name="heart" size={20} edge={0} /> : <View style={styles.hole} />}<T k="small" style={{ fontFamily: F.semi }}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -158,7 +158,7 @@ export function Trail({ book, land, width }: { book: BookMeta; land: Land; width
     key: `c${r.from}`, walked: true, size: 42, marker: <Stone edge={land.edge} n={r.from === r.to ? r.from + 1 : `${r.from + 1}–${r.to + 1}`} />,
     node: r.from === r.to ? (
       <>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${title(r.from)}. Walk back here.`} onPress={() => openSheet(<Back book={book} chapter={r.from} title={title(r.from)} />, { sticker: 'map' })}><T k="lead">{title(r.from)}</T><T k="small" style={{ opacity: 0.78 }}>{book.chapterSizes[r.from]} beats</T></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title(r.from)}. Walk back here.`} onPress={() => openSheet(<Back book={book} chapter={r.from} title={title(r.from)} />, { sticker: 'map' })} style={{ minHeight: 44 }}><T k="lead">{title(r.from)}</T><T k="small" style={{ opacity: 0.78 }}>{book.chapterSizes[r.from]} beats</T></Pressable>
         {!nothing(r.from) && <Found kept={mine.k.get(r.from) ?? []} words={mine.v.get(r.from) ?? []} />}
       </>
     ) : <View style={{ paddingTop: 4 }}><T k="lead">{r.to - r.from + 1} chapters</T><T k="small" style={{ opacity: 0.78 }}>From {title(r.from)} to {title(r.to)}. Tap a word or keep a line, and it stays on the trail.</T></View>,

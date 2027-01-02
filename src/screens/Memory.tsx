@@ -63,7 +63,7 @@ export function Memory({ active }: { active: boolean }) {
               {found.length > 0 && (
                 <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                   {found.map(([sign, count, what, to]) => (
-                    <Pressable key={what} accessibilityRole="button" accessibilityLabel={`${count} ${count === 1 ? what.slice(0, -1) : what} on this trail`} onPress={() => show(to)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, paddingLeft: 7, paddingRight: 12, borderRadius: 20, backgroundColor: W.chip, opacity: pressed ? 0.75 : 1 })}>
+                    <Pressable key={what} accessibilityRole="button" accessibilityLabel={`${count} ${count === 1 ? what.slice(0, -1) : what} on this trail`} onPress={() => show(to)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingLeft: 7, paddingRight: 12, borderRadius: 22, backgroundColor: W.chip, opacity: pressed ? 0.75 : 1 })}>
                       <Sticker name={sign} size={30} /><T k="lead" maxFontSizeMultiplier={1.2}>{count}</T>
                     </Pressable>
                   ))}

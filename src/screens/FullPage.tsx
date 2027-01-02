@@ -125,7 +125,7 @@ function Printed({ book, text }: { book: BookMeta; text: BookText }) {
     <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
       <Row gap={2} style={{ marginTop: top, height: HEAD, paddingHorizontal: 8 + side }}>
         <IconBtn name="close" label="Back to beats" bg="rgba(255,254,248,0.75)" onPress={() => useNav.getState().hide()} />
-        <View style={{ flex: 1 }}><T k="lead" center numberOfLines={1} style={{ fontSize: 16 }}>{book.title}</T></View>
+        <View style={{ flex: 1 }}><T k="lead" center numberOfLines={2} style={book.title.length > 24 ? { fontSize: 15, lineHeight: 18 } : { fontSize: 16 }}>{book.title}</T></View>
         <StickerBtn name="read" label="Open the chapter list" size={38} tilt={-5} onPress={() => openSheet(<ChapterList book={book} text={text} then={(c, b) => { setChapter(c); setBeat(b); }} />, { sticker: 'read' })} />
       </Row>
       <View style={{ marginHorizontal: EDGE + side, height: paperH + 8 }}>

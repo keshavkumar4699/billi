@@ -25,7 +25,7 @@ export function Frame({ children, beside }: { children: ReactNode; beside?: Reac
   const size = wide ? phone : box ?? { width: win.width, height: win.height };
   const value: Box = { ...size, top: wide ? 14 : Math.max(inset.top, 10), bottom: wide ? 10 : Math.max(inset.bottom, 8), side: Math.max(0, Math.round((size.width - COLUMN) / 2)) };
   return (
-    <View style={[styles.room, wide && styles.wide]} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (!wide && (width !== box?.width || height !== box?.height)) setBox({ width, height }); }}>
+    <View style={[styles.room, wide && styles.wide]} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== box?.width || height !== box?.height) setBox({ width, height }); }}>
       <View style={wide ? [styles.phone, phone] : styles.fill}><Size.Provider value={value}>{children}</Size.Provider></View>
       {wide && win.width > 760 ? beside : null}
     </View>

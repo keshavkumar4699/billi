@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { CatTab } from './screens/CatTab';
 import { Wardrobe } from './screens/cat/Wardrobe';
 import { FullPage } from './screens/FullPage';
@@ -20,18 +21,25 @@ import { Frame } from './ui/frame';
 import { T } from './ui/kit';
 import { Logo } from './ui/Logo';
 import { Pager } from './ui/Pager';
-import { SheetHost, ToastHost } from './ui/sheet';
+import { SheetHost, ToastHost, useOver } from './ui/sheet';
 
 export function Root() {
   const isNew = useBilli((s) => s.step === 'new');
   useLife();
   return (
     <Frame beside={SIMULATED ? <Beside /> : undefined}>
-      {isNew ? <Onboarding /> : <Tabs />}
+      <Under>{isNew ? <Onboarding /> : <Tabs />}</Under>
       <SheetHost />
       <ToastHost />
     </Frame>
   );
+}
+
+/** What lies under an open sheet is out of reach, for keys and for screen readers. */
+function Under({ children }: { children: ReactNode }) {
+  const covered = useOver((s) => !!s.sheet), host = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => { if (Platform.OS === 'web') (host.current as unknown as HTMLElement).inert = covered; }, [covered]);
+  return <View ref={host} style={StyleSheet.absoluteFill} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={covered}>{children}</View>;
 }
 
 const PAGES = [(a: boolean) => <Reading active={a} />, (a: boolean) => <Inventory active={a} />, (a: boolean) => <CatTab active={a} />, (a: boolean) => <Memory active={a} />, (a: boolean) => <Profile active={a} />];

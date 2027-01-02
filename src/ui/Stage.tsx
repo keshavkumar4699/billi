@@ -15,6 +15,8 @@ export const STAGE_W = 560;
 /** How far a bobble hat stands above her ears. */
 const HAT = 8;
 const FPS = 12;
+/** The longest that one drawing is believed to take, in milliseconds. */
+const SLOWEST = 200;
 /** With motion reduced, nothing moves. This only notices when it's time for another picture. */
 const CALM = { fps: 4, at: 1 };
 
@@ -113,13 +115,14 @@ export function useKept(art: Art): Art {
 
 /**
  * A clock for drawings that runs while it is being watched. The next drawing is booked once this one is done, and never
- * sooner than half as long again as this one took. So a slow phone gets fewer pictures, not late taps.
+ * sooner than half as long again as this one took. So a slow phone gets fewer pictures, not late taps. A phone that
+ * slept in between didn't draw slowly, so there is a longest wait.
  */
 export function useTicks(active: boolean, fps = FPS): number {
   const clock = useRef(0), last = useRef(0), [n, tick] = useState(0);
   useEffect(() => {
     if (!active) { last.current = 0; return; }
-    const took = last.current ? Date.now() - last.current : 0;
+    const took = last.current ? Math.min(SLOWEST, Date.now() - last.current) : 0;
     const timer = setTimeout(() => {
       const now = Date.now();
       if (last.current) clock.current += Math.min(0.3, (now - last.current) / 1000);

@@ -27,15 +27,22 @@ afterAll(async () => { await browser?.close(); });
 type Options = {
   /** What the phone remembers. Without it, the app is new. */
   state?: object; time?: string; size?: [width: number, height: number]; still?: boolean;
+  /** Fills a wide window, as on a tablet, where a browser would otherwise show a phone in the middle. */
+  fill?: boolean;
   /** Files, answers from other servers and the like, before the app opens. */
   before?: (page: Page) => Promise<unknown>;
 };
 
+const STEP = 200;
+/** The app draws in turns of its own, which the pretend clock knows nothing about. This waits for three of them. */
+const drawn = () => new Promise<void>((done) => { const c = new MessageChannel(); let turns = 3; c.port1.onmessage = () => { if (--turns) c.port2.postMessage(0); else done(); }; c.port2.postMessage(0); });
+
 /** The app on a phone, as a reader finds it. */
-export async function open({ state, time = '13:00', size = [390, 844], still, before }: Options = {}) {
+export async function open({ state, time = '13:00', size = [390, 844], still, fill, before }: Options = {}) {
   const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, reducedMotion: still ? 'reduce' : 'no-preference', timezoneId: 'UTC', locale: 'en-GB', acceptDownloads: true });
   const page = await ctx.newPage(), errors: string[] = [], outside: string[] = [], finger = await ctx.newCDPSession(page), [w, h] = size, home_ = new URL(inject('app')).origin;
-  page.setDefaultTimeout(8000);
+  // Several phones share one computer, so each may be slow. Nobody waits longer than it takes.
+  page.setDefaultTimeout(25_000);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/useNativeDriver/.test(m.text())) errors.push(m.text()); });
   page.on('request', (r) => { if (/^http/.test(r.url()) && !r.url().startsWith(home_)) outside.push(r.url()); });
   await page.clock.install({ time: new Date(`${TODAY}T${time}:00Z`) });
@@ -45,19 +52,21 @@ export async function open({ state, time = '13:00', size = [390, 844], still, be
     HTMLMediaElement.prototype.play = function play() { heard.push(/([\w-]+?)(\.[0-9a-f]{8,})?\.mp3/.exec(this.src)?.[1] ?? this.src); return Promise.resolve(); };
   }, state ?? null);
   await before?.(page);
-  await page.goto(inject('app'));
+  await page.goto(`${inject('app')}${fill ? '?fill' : ''}`);
   await page.waitForSelector('[role=tablist],input[aria-label="Your age"],[aria-modal=true]', { timeout: 30_000 });
 
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const middle = async (at: Locator) => { const b = (await at.boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
   const app = {
     page, errors, outside, width: w, height: h,
-    /** A button, tab, switch or choice, by the name a screen reader gives it. */
-    button: (name: string | RegExp) => page.locator('button,[role=button],[role=tab],[role=radio],[role=switch],[role=checkbox]').and(page.getByLabel(name, { exact: typeof name === 'string' }).or(page.getByRole('button', { name, exact: typeof name === 'string' }))).filter({ visible: true }).last(),
+    /** A button, tab, switch or choice, by the name a screen reader gives it. What lies under a sheet can’t be reached. */
+    button: (name: string | RegExp) => page.locator('button,[role=button],[role=tab],[role=radio],[role=switch],[role=checkbox]').and(page.locator(':not([inert] *)')).and(page.getByLabel(name, { exact: typeof name === 'string' }).or(page.getByRole('button', { name, exact: typeof name === 'string' }))).filter({ visible: true }).last(),
     tap: async (name: string | RegExp) => { await app.button(name).click(); },
     tab: async (name: 'Reading' | 'Inventory' | 'Your cat' | 'Memory' | 'Profile') => { await page.getByRole('tab', { name }).click(); await app.later(500); },
-    /** Lets time pass, without waiting for it. */
-    later: async (ms: number) => { await page.clock.runFor(ms); },
+    /** Lets time pass, without waiting for it. It goes in steps, and the app draws after each one. */
+    later: async (ms: number) => { for (let left = ms; left > 0; left -= STEP) { await page.clock.fastForward(Math.min(left, STEP)); await page.evaluate(drawn); } },
+    /** From here on, time passes only when a test says so. For what has to be measured to a tenth of a second. */
+    freeze: async () => { await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000); await page.evaluate(drawn); },
     swipe: async (way: 'up' | 'down' | 'left' | 'right', far = 150, from: readonly [number, number] = [w * 0.5, h * 0.42]) => {
       const [x, y] = from, dx = way === 'left' ? -far : way === 'right' ? far : 0, dy = way === 'up' ? -far : way === 'down' ? far : 0;
       await touch('touchStart', x, y);
@@ -66,24 +75,26 @@ export async function open({ state, time = '13:00', size = [390, 844], still, be
     },
     hold: async (at: Locator, ms = 600) => { const [x, y] = await middle(at); await touch('touchStart', x, y); await app.later(ms); await touch('touchEnd'); },
     press: async (at: Locator) => { const [x, y] = await middle(at); await touch('touchStart', x, y); return () => touch('touchEnd'); },
+    /** Answers the question that only a grown-up can. */
+    grownUp: async () => { const field = page.getByLabel(/^\d+ times \d+$/), [x, y] = (await field.getAttribute('aria-label'))!.match(/\d+/g)!.map(Number); await field.fill(String(x * y)); await app.tap('Go on'); await app.later(600); },
     /** What the phone has written down. */
     state: () => page.evaluate(() => (JSON.parse(localStorage.getItem('billi')!) as { state: unknown }).state) as Promise<Data>,
     /** The scene she is playing on the screen in front, and the one she will go back to. */
-    scene: () => page.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('[data-scene]')].filter((x) => { const r = x.getBoundingClientRect(); return !x.closest('[aria-hidden=true]') && r.right > 1 && r.left < innerWidth - 1; }).at(-1); return e ? { id: e.dataset.scene!, under: e.dataset.under! } : null; }),
+    scene: () => page.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('[data-scene]')].filter((x) => { const r = x.getBoundingClientRect(); return !x.closest('[aria-hidden=true],[inert]') && r.right > 1 && r.left < innerWidth - 1; }).at(-1); return e ? { id: e.dataset.scene!, under: e.dataset.under! } : null; }),
     /** Waits until she plays one of these, letting time pass. */
     plays: async (...ids: string[]) => { for (let i = 0; i < 60; i++) { const s = await app.scene(); if (s && ids.includes(s.id)) return s.id; await app.later(150); } throw new Error(`She never played ${ids.join(' or ')}. She is in ${(await app.scene())?.id}.`); },
     heard: () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.splice(0)),
     /** Everything a reader can see right now, as text. */
     text: () => page.evaluate(() => {
-      const out: string[] = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) { const e = n.parentElement!, r = e.getBoundingClientRect(); if (!n.textContent!.trim() || e.closest('[aria-hidden=true],script,style,noscript,svg') || r.width < 1 || r.right < 2 || r.left > innerWidth - 2) continue; out.push(n.textContent!); }
-      return out.join(' ').replace(/\s+/g, ' ');
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let out = '', was: Element | null = null;
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) { const e = n.parentElement!, r = e.getBoundingClientRect(); if (e.closest('[aria-hidden=true],[inert],script,style,noscript,svg') || r.width < 1 || r.right < 2 || r.left > innerWidth - 2) continue; out += (e === was ? '' : ' ') + n.textContent!; was = e; }
+      return out.replace(/\s+/g, ' ').trim();
     }),
     sees: async (...words: (string | RegExp)[]) => {
       for (const x of words) for (let i = 0; ; i++) {
         const now = await app.text();
         if (typeof x === 'string' ? now.includes(x) : x.test(now)) break;
-        if (i > 80) throw new Error(`The screen never showed ${x}. It says: ${now.slice(0, 600)}`);
+        if (i > 200) throw new Error(`The screen never showed ${x}. It says: ${now.slice(0, 600)}`);
         await page.waitForTimeout(60);
       }
     },

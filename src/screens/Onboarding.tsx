@@ -19,7 +19,7 @@ import { finger, quicker, useClaim } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Grain } from '../ui/Grain';
 import { Icon } from '../ui/icons';
-import { Btn, Chip, Edge, Field, IconBtn, Pill, Row, Side, T, Tick } from '../ui/kit';
+import { Btn, Chip, Edge, Field, IconBtn, Pill, Row, Side, T, Tap, Tick } from '../ui/kit';
 import { Postcard } from '../ui/LandView';
 import { Logo } from '../ui/Logo';
 import { Stage } from '../ui/Stage';
@@ -210,7 +210,7 @@ export function Onboarding() {
       <Row style={{ position: 'absolute', top: top + 4, left: 14 + side, right: 14 + side, minHeight: 44 }}>
         {back[step] ? <IconBtn name="back" label="Back" bg={C.white} onPress={() => go(back[step]!)} /> : null}
         {asks >= 0 && <Row gap={5} style={{ flex: 1, paddingHorizontal: 6 }}>{ASKS.map((k, i) => <View key={k} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= asks ? C.amber[1] : 'rgba(255,254,248,0.55)' }} />)}</Row>}
-        {story && <><View style={{ flex: 1 }} /><Pressable accessibilityRole="button" onPress={() => { go('name'); show('O8'); }} hitSlop={8} style={styles.skip}><T k="small" style={{ fontFamily: F.semi }}>Skip the story</T></Pressable></>}
+        {story && <><View style={{ flex: 1 }} /><Tap accessibilityRole="button" onPress={() => { go('name'); show('O8'); }} reach={8} style={styles.skip}><T k="small" style={{ fontFamily: F.semi }}>Skip the story</T></Tap></>}
       </Row>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: C.paper, opacity: veil }]} />
     </View>
