@@ -44,10 +44,20 @@ const TOURS: [what: string, saved: object, stops: Stop[]][] = [
   ...([{ kind: 'streak', days: 112, gift: 'shell' }, { kind: 'badge', days: 100 }, { kind: 'grew', stage: 1 }, { kind: 'healed' }, { kind: 'memory', n: 4 }, { kind: 'back', days: 3 }, { kind: 'home' }, { kind: 'adopted' }, { kind: 'finished', book: 'alice', first: true }, { kind: 'trialEnded' }, { kind: 'ask' }, { kind: 'shelter' }, { kind: 'gone' }] as Moment[]).map((m): [string, object, Stop[]] => [`Moment: ${m.kind}`, full({ moments: [m], ...(m.kind === 'ask' ? { care: { missed: 6 } } : m.kind === 'shelter' ? { care: { place: 'shelter' as const, shelterSince: TODAY, missed: 7 } } : m.kind === 'gone' ? { care: { place: 'gone' as const }, past: (gone as Saved).past } : {}) }), [['the page', async (a) => { await a.later(600); if (await a.page.getByRole('tablist').count()) await a.tab('Your cat'); await a.later(2500); }]]]),
 ];
 
-describe('18.5 Every screen fits a small phone, a usual one and a tablet', () => {
-  it.each(TOURS)('%s', async (what, saved, stops) => {
+/** One walk through the app serves both groups of tests. */
+const walks = new Map<string, Promise<string[]>>(), SMALL = /is only \d+ by \d+$/;
+const walk = (what: string, saved: object, stops: Stop[]) => {
+  const go = async () => {
     const a = await open({ state: saved, fill: true }), found: string[] = [];
     for (const [where, go] of stops) { await go(a); found.push(...await onEverySize(a, `${what}, ${where}`)); await a.page.setViewportSize({ width: 390, height: 844 }); await a.later(500); }
-    if (process.env.FAULTS && found.length) appendFileSync(process.env.FAULTS, `${found.join('\n')}\n`); expect(found).toEqual([]); await a.close();
-  });
+    if (process.env.FAULTS && found.length) appendFileSync(process.env.FAULTS, `${found.join('\n')}\n`); await a.close(); return found;
+  };
+  if (!walks.has(what)) walks.set(what, go());
+  return walks.get(what)!;
+};
+describe('18.5 Every screen fits a small phone, a usual one and a tablet: nothing is cut off and nothing overlaps', () => {
+  it.each(TOURS)('%s', async (...tour) => { expect((await walk(...tour)).filter((f) => !SMALL.test(f))).toEqual([]); });
+});
+describe('18.4 Everything that can be tapped is at least 44 points wide and high', () => {
+  it.each(TOURS)('%s', async (...tour) => { expect((await walk(...tour)).filter((f) => SMALL.test(f))).toEqual([]); });
 });
