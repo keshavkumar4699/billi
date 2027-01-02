@@ -7,7 +7,7 @@ import type { Cast } from '../cat/player';
 import type { SetLook } from '../cat/sets';
 import { buzz } from '../services/buzz';
 import { isNight } from '../services/clock';
-import { play } from '../services/sound';
+import { hush, play } from '../services/sound';
 import { feelOf } from '../state/her';
 import { skyOf, useBilli } from '../state/store';
 
@@ -36,12 +36,21 @@ export function useStill(): boolean {
   return chosen || phone;
 }
 
+/** Each tab shows her hunger, but she only asks once a day. */
+const asked = new Set<string>();
+function saidAlready(scene: string | null, kind: string): boolean {
+  const key = `${useBilli.getState().care.day} ${kind}`, before = asked.has(key);
+  if (scene !== 'S2') return false;
+  asked.add(key);
+  return before;
+}
+
 /** One director for each place she can be seen, with her sounds and touches attached. */
 export function useDirector(life = true, x = 0): Director {
   const still = useStill(), feel = useBilli(feelOf), ref = useRef<Director | null>(null);
   if (!ref.current) {
-    ref.current = new Director(homeFrame(x), life);
-    ref.current.onCue = (kind, name) => (kind === 'sound' ? play(name) : buzz(name));
+    const d = ref.current = new Director(homeFrame(x), life);
+    d.onCue = (kind, name) => { if (kind === 'hush') hush(name); else if (!saidAlready(d.scene, kind)) (kind === 'sound' ? play : buzz)(name); };
   }
   ref.current.still = still;
   ref.current.feel = feel;

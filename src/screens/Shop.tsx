@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { G } from 'react-native-svg';
 import { RULES, daysLeft, shelterDays, shelterFee } from '../care/engine';
-import { CATS, CAT_IDS, catLabel, type CatId } from '../cat/cats';
+import { CATS, CAT_IDS, LAB, catLabel, type CatId } from '../cat/cats';
 import { idle } from '../cat/player';
 import { HOME } from '../cat/pose';
 import { drawCat } from '../cat/puppet';
@@ -138,7 +138,6 @@ function Gone() {
   return <Card pad={18} round={24} style={{ marginBottom: 20 }}><T k="title" center>{last.name}’s page is in Memory</T><T center style={{ marginTop: 4 }}>Everything you read together is still there. When you’re ready, someone on this shelf would like to hear a story.</T></Card>;
 }
 
-const LAB = CAT_IDS.filter((c) => c !== 'C2');
 /** The shelf they wait on. Each has her own opening and her own tempo, and now and then they all look at you. */
 function Five({ can }: { can: boolean }) {
   const { width: all, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : LAB), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);

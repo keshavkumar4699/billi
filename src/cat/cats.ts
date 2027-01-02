@@ -3,6 +3,8 @@ import { TRACED } from './traced.ts';
 
 export const CAT_IDS = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] as const;
 export type CatId = (typeof CAT_IDS)[number];
+/** C2 was left by the canal. The other five still live at the laboratory and wait in the Shop. */
+export const LAB: readonly CatId[] = CAT_IDS.filter((c) => c !== 'C2');
 
 export type CatSpec = {
   id: CatId;

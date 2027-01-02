@@ -57,6 +57,12 @@ export function liveSky(code: number, temp: number, month: number, southern: boo
   return { weather, temp };
 }
 
+/** One day of a forecast. A shower doesn't make a wet day: it has to rain for three hours. */
+export function daySky(code: number, temp: number, wetHours: number, month: number, southern: boolean): Sky {
+  const sky = liveSky(code, temp, month, southern);
+  return sky.weather === 'rain' && wetHours < 3 ? liveSky(0, temp, month, southern) : sky;
+}
+
 export const SKY_WORDS: Record<Weather, { name: string; feels: (n: string) => string }> = {
   clear: { name: 'Clear', feels: (n) => `A mild day. ${n} has no complaints.` },
   rain: { name: 'Rain', feels: (n) => `${n} doesn’t like the rain.` },

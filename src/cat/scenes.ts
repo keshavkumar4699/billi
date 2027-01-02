@@ -649,7 +649,7 @@ const table = {
     [2.8, { ...shut }, { pal: { ...curl, flip: -1, x: 44, y: 12, ...shut } }],
     [4, { h: 1.06 }, { pal: { h: 0.97 } }],
     [5.2, { h: 0.97 }, { pal: { h: 1.06 } }],
-  ], { then: 'loop', back: 2, sound: [[2.6, 'purr']] }],
+  ], { then: 'loop', back: 2, sound: [[2.8, 'purrSoft'], [4.4, 'purrSoft']] }],
   K1: ['ROOM', 5, [
     [0, { ...walk, flip: -1, x: 160, step: 0.8, ...TAIL.ess }, { basketBack: { x: -20 }, basketFront: { x: -20 } }],
     [0.9, { ...sit, flip: 1, x: 40, h: 1.04, y: 10, turn: -0.6, nod: 5, py: 1 }],
@@ -723,7 +723,7 @@ const table = {
     [1.9, { h: 0.94 }, { strip: null, strip2: null, strip3: null, cards2: { x: 4, v: 1 } }],
     [2.7, { x: -44, lean: 12, pawX: 62 }, { cards2: { x: 72 }, heap: { v: 0.82 } }],
     [3.4, { x: -60, lean: 0, turn: -0.5, px: -0.5, pawX: -44, pawY: -30 }, { cards2: { o: 0 }, cards: { v: 5 } }],
-  ], { then: 'loop', sound: [[0.5, 'rustle']] }],
+  ], { then: 'loop', sound: [[0.5, 'rustleSoft']] }],
   N8: ['ROOM', 1.8, [
     [0, { x: 70, turn: -0.6, paw: 1, pawX: -60, pawY: -30 }, { cards: { x: -70, v: 5 } }],
     [0.3, { paw: 0, x: 84, ...wide }, { cards: { w: 1, x: -26 } }],
@@ -806,7 +806,7 @@ const table = {
     [1.8, { w: 1.04, glow: 1.6 }],
     [2.3, { w: 1, glow: 0.5 }],
     [2.8, { t3: 104 }],
-  ], { then: 'loop', again: true, sound: [[0, 'purr']], buzz: [[0.3, 'purr']] }],
+  ], { then: 'loop', again: true, sound: [[0, 'purr']], buzz: [[0, 'low'], [0.6, 'low'], [1.2, 'deep'], [1.8, 'low'], [2.3, 'low']] }],
   /* ------------------------------------------------ 12. play, from the Cat tab */
   X1: ['ROOM', 5.2, [
     [0, { x: 74, turn: -0.5, ...wide, ...up, py: 1 }, { ball: { x: -34, s: 1.5 } }],

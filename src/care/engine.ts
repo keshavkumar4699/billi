@@ -45,7 +45,7 @@ export type Care = {
   sick: boolean;
   /** Missed days that came from rain. Reading her well takes them back. */
   rainDebt: number;
-  /** Brought in from today's weather by the reader, or only just home. */
+  /** Brought in from the weather by the reader, or only just home. She stays in until they are back. */
   indoors: boolean;
   /** Days saved, beats towards the next one, and days used so far. */
   sitter: { on: boolean; days: number; extra: number; used?: number };
@@ -58,7 +58,8 @@ export type Context = {
   child: boolean;
   /** The plan has lapsed: no hunger, no fees, no loss. */
   paused: boolean;
-  raining: boolean;
+  /** True for a day on which it rains where she is. */
+  rains: (day: string) => boolean;
   coat: boolean;
   /** Her companion's reader: true for a day on which they read enough for both cats. Left out when she has no companion. */
   friend?: (day: string) => boolean;
@@ -154,30 +155,36 @@ export function advance(before: Care, today: string, ctx: Context): Step {
   if (gap <= 0) return { care: before, events: [] };
 
   const events: CareEvent[] = [];
-  const c: Care = { ...before, sitter: { ...before.sitter } };
+  let care = before;
   for (let i = 0; i < gap; i++) {
-    const nextDay = addDays(c.day, 1);
-    if (c.beatsToday < ctx.goal) {
-      if (c.streak > 0) events.push('streakBroken');
-      c.streak = 0;
-    }
-    if (ctx.paused) {
-      if (c.shelterSince) c.shelterSince = addDays(c.shelterSince, 1);
-    } else if (c.place === 'home') {
-      // Only the first day's weather is known. She comes in by herself after that.
-      closeHomeDay(c, ctx, i === 0 && ctx.raining && !ctx.coat && !c.indoors, events);
-      if (c.missed >= RULES.shelterOn) {
-        Object.assign(c, sendToShelter(c, nextDay));
-        events.push('shelter');
-      }
-    } else if (c.place === 'shelter' && !ctx.child && daysBetween(c.shelterSince!, nextDay) >= RULES.shelterDaysMax) {
-      c.place = 'gone';
-      events.push('gone');
-    }
-    c.day = nextDay;
-    c.beatsToday = 0;
-    c.indoors = false;
+    const night = closeDay(care, ctx);
+    care = night.care;
+    events.push(...night.events);
   }
+  return { care: { ...care, indoors: false }, events };
+}
+
+/** One night, with the reader still away in the morning. */
+export function closeDay(before: Care, ctx: Context): Step {
+  const events: CareEvent[] = [], c: Care = { ...before, sitter: { ...before.sitter } }, nextDay = addDays(c.day, 1);
+  if (c.beatsToday < ctx.goal) {
+    if (c.streak > 0) events.push('streakBroken');
+    c.streak = 0;
+  }
+  if (ctx.paused) {
+    if (c.shelterSince) c.shelterSince = addDays(c.shelterSince, 1);
+  } else if (c.place === 'home') {
+    closeHomeDay(c, ctx, ctx.rains(c.day) && !ctx.coat && !c.indoors, events);
+    if (c.missed >= RULES.shelterOn) {
+      Object.assign(c, sendToShelter(c, nextDay));
+      events.push('shelter');
+    }
+  } else if (c.place === 'shelter' && !ctx.child && daysBetween(c.shelterSince!, nextDay) >= RULES.shelterDaysMax) {
+    c.place = 'gone';
+    events.push('gone');
+  }
+  c.day = nextDay;
+  c.beatsToday = 0;
   return { care: c, events };
 }
 
@@ -198,8 +205,8 @@ function closeHomeDay(c: Care, ctx: Context, leftInRain: boolean, events: CareEv
   if (leftInRain) {
     // Rain never takes her past the day on which the reader is asked.
     if (c.missed < RULES.askOn) { c.missed += 1; c.rainDebt += 1; }
+    if (!c.sick) events.push('sick');
     c.sick = true;
-    events.push('sick');
   }
 }
 

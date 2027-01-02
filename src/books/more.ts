@@ -1,4 +1,4 @@
-import { attr, decode, entities, inner, readHtml, readPlain } from './import.ts';
+import { attr, decode, inner, readHtml, readPlain } from './import.ts';
 import { BookError, type RawBook } from './types.ts';
 
 // The other kinds of book file: FB2, OpenDocument and RTF. Each is turned into text the app already reads.

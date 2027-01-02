@@ -11,7 +11,7 @@ const FILES: Record<string, number> = {
   cloth: require('../../assets/sounds/cloth.mp3'), wind: require('../../assets/sounds/wind.mp3'), steps: require('../../assets/sounds/steps.mp3'), snow: require('../../assets/sounds/snow.mp3'),
   splash: require('../../assets/sounds/splash.mp3'), crunch: require('../../assets/sounds/crunch.mp3'),
 };
-const SAME: Record<string, [string, number]> = { rainSoft: ['rain', 0.5] };
+const SAME: Record<string, [string, number]> = { rainSoft: ['rain', 0.5], rustleSoft: ['rustle', 0.35], purrSoft: ['purr', 0.6] };
 
 type Voice = { start: (volume: number, loop: boolean) => void; volume: (v: number) => void; stop: () => void };
 const voices = new Map<string, Voice>();
@@ -50,7 +50,19 @@ const level = () => { const s = useBilli.getState(); return s.prefs.sound ? (s.r
 export function play(cue: string) {
   const [name, soft] = SAME[cue] ?? [cue, 1], volume = level() * soft;
   if (!volume || background?.name === name) return;
+  clearTimeout(fading.get(name));
   try { voice(name)?.start(volume, false); } catch { /* a browser may refuse sound before the first tap */ }
+}
+
+const fading = new Map<string, ReturnType<typeof setTimeout>>();
+/** She stopped what made the sound, so it fades with her. */
+export function hush(cue: string) {
+  const [name, soft] = SAME[cue] ?? [cue, 1], v = voices.get(name);
+  if (!v || background?.name === name) return;
+  clearTimeout(fading.get(name));
+  let loud = level() * soft;
+  const step = () => { loud -= 0.2; try { if (loud > 0) { v.volume(loud); fading.set(name, setTimeout(step, 60)); } else v.stop(); } catch { /* as above */ } };
+  step();
 }
 
 /** One quiet sound that lasts as long as a place does, such as rain by the canal. */

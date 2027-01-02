@@ -72,7 +72,8 @@ export type Data = {
   /** Beats that already fed her today. */
   counted: { day: string; keys: string[] };
   log: Record<string, { beats: number; ms: number }>;
-  live: { at: number; sky: Sky } | null;
+  /** The weather where the reader is, and what the coming days look like. Only the weather is kept, never the place. */
+  live: { at: number; sky: Sky; next?: Record<string, Sky> } | null;
   /** Her companion. Until pairing has a server, a practice friend on this phone whose reader can be told to stop. */
   friend: { name: string; cat: CatId; met: boolean; since: string; reads: boolean } | null;
   /** Messages handed to the phone, and the day each kind last went out. */

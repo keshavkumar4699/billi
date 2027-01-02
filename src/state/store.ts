@@ -105,17 +105,25 @@ export type Billi = Data & Actions;
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { return ''; } };
 export const southern = () => isSouthern(zone());
 
-/** Today's weather for her. A live reading counts for its own day, and a newer one is asked for when the app opens. */
+/** Her weather on a day. A live reading counts for its own day, its forecast for the week after, and a newer one is asked for when the app opens. */
 export function skyOf(s: Data, day = today()): Sky {
   if (s.force) return { weather: s.force };
-  if (s.prefs.weather === 'live' && s.live && dayKey(new Date(s.live.at)) === day) return s.live.sky;
+  if (s.prefs.weather === 'live' && s.live) { const sky = dayKey(new Date(s.live.at)) === day ? s.live.sky : s.live.next?.[day]; if (sky) return sky; }
   return seasonSky(day, s.prefs.weather === 'region' ? s.prefs.region : 'north', southern());
 }
 export const contextOf = (s: Data): Context => ({
   goal: s.reader.goal, child: s.reader.child, paused: s.plan.kind === 'none',
-  raining: skyOf(s, s.care.day).weather === 'rain', coat: s.cat.wear.includes('raincoat'),
+  rains: (day) => skyOf(s, day).weather === 'rain', coat: s.cat.wear.includes('raincoat'),
   friend: s.friend ? () => !!s.friend?.reads : undefined,
 });
+/** The next wet day of the coming week, in words, as far as anyone knows. */
+export function nextRain(s: Data): string | null {
+  for (let i = 1; i < 7; i++) {
+    const day = addDays(today(), i), [y, m, d] = day.split('-').map(Number);
+    if (skyOf(s, day).weather === 'rain') return i === 1 ? 'tomorrow' : `on ${new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long' })}`;
+  }
+  return null;
+}
 export const startOf = (b: BookMeta, chapter: number) => b.chapterSizes.slice(0, chapter).reduce((a, n) => a + n, 0);
 export const lengthOf = (b: BookMeta) => startOf(b, b.chapterSizes.length);
 export const usualHour = (s: Data) => { const h = [...s.reader.hours].sort((a, b) => a - b); return h.length ? h[Math.floor(h.length / 2)] : 19; };
@@ -162,7 +170,7 @@ export const useBilli = create<Billi>()(persist((set, get) => ({
     const ctx = contextOf(s), lastPaid = addDays(s.plan.until, 1);
     // Days after a plan ends are paused days: nothing happens to her on them.
     const first = advance(s.care, plan.kind === 'none' && !ctx.paused && lastPaid < day ? lastPaid : day, ctx);
-    const rest = advance(first.care, day, { ...ctx, paused: true, raining: false });
+    const rest = advance(first.care, day, { ...ctx, paused: true });
     const care = rest.care, events = first.events, moments: Moment[] = [...s.moments];
     let next: Data = { ...s, care, plan };
     if (events.includes('missed')) next = { ...next, diary: write(next, s.care.day, events.includes('sick') ? 'rain' : 'missed') };

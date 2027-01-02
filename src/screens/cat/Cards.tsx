@@ -11,7 +11,7 @@ import type { SceneId } from '../../cat/scenes';
 import { askForWeather } from '../../services/weather';
 import { WARM, heartsOf } from '../../state/her';
 import { useNav } from '../../state/nav';
-import { ITEM_NAME, skyOf, useBilli } from '../../state/store';
+import { ITEM_NAME, nextRain, skyOf, useBilli } from '../../state/store';
 import { C, F, R } from '../../theme';
 import { useBox } from '../../ui/frame';
 import { forParent } from '../../ui/gate';
@@ -84,6 +84,11 @@ export function WeatherCard({ after, night }: { after: (id: SceneId) => void; ni
     const have = WARM.find((w) => owned.includes(w));
     if (warm) line = `${name} is warm in her ${plain(ITEM_NAME[warm]).toLowerCase()}, and has far too much energy.`;
     else acts = have ? [[`Put her ${plain(ITEM_NAME[have]).toLowerCase()} on`, () => s.wear(have)]] : [['Find her something warm', () => useNav.getState().show({ id: 'shop' })]];
+  }
+  const wet = sky.weather !== 'rain' && !coat && !acts.length && nextRain(s);
+  if (wet) {
+    line = `${line} Rain comes ${wet}. In her raincoat she stays dry, even if you’re away.`;
+    acts = [owned.includes('raincoat') ? ['Put her raincoat on', () => s.wear('raincoat')] : ['Find her a raincoat', () => useNav.getState().show({ id: 'shop' })]];
   }
   const local = async () => { s.seen_('sky'); const r = await askForWeather(); say(r === 'ok' ? 'Her weather follows yours now' : r === 'refused' ? 'No problem. She has her own seasons.' : 'I couldn’t reach the weather. She has her own seasons for now.'); };
   return (

@@ -9,7 +9,7 @@ import { SCENES, type Cue, type Key, type SceneId } from './scenes.ts';
 export function rankOf(id: SceneId): number {
   if (id[0] === 'H') return 6;
   if (id[0] === 'O' || ['S4', 'S5', 'S8', 'N5', 'E2', 'E3', 'K1', 'K2'].includes(id)) return 5;
-  if ('NDETP'.includes(id[0]) || id === 'G7' || id === 'S6' || id === 'S7') return 4;
+  if ('NDETPX'.includes(id[0]) || id === 'G7' || id === 'S6' || id === 'S7') return 4;
   if (id[0] === 'W' || id === 'S2' || id === 'S3') return 3;
   if (id === 'M0' || id === 'S1') return 1;
   return 2;
@@ -84,7 +84,8 @@ export class Director {
   feel: Feel = 'plain';
   /** Scenes drawn for the middle of a room, moved to where she sits on this screen. */
   shift: Partial<Record<SceneId, number>> = {};
-  onCue: ((kind: 'sound' | 'buzz', name: string) => void) | null = null;
+  /** `hush` ends a sound whose drawing has stopped before it. */
+  onCue: ((kind: 'sound' | 'buzz' | 'hush', name: string) => void) | null = null;
   private life: boolean;
 
   constructor(home: Frame, life = true) {
@@ -104,6 +105,9 @@ export class Director {
     if (!this.playing || this.playing.id === was || rankOf(this.playing.id) <= 3) this.begin(id, {});
   }
 
+  /** Hunger and weather come before moods, even while she only waits. */
+  private blocked(rank: number) { return !!this.base && rankOf(this.base) === 3 && rank < 3; }
+
   /** Returns false when something more important is on stage. */
   play(id: SceneId, o: PlayOptions = {}): boolean {
     const rank = rankOf(id);
@@ -112,6 +116,7 @@ export class Director {
       this.waiting.push({ id, o: { ...o, delay: 0 }, at: this.now + o.delay });
       return true;
     }
+    if (!o.asked && this.blocked(rank)) return false;
     const p = this.playing;
     if (p && !p.ended && p.id !== this.base && !o.asked) {
       const busy = rankOf(p.id);
@@ -144,6 +149,7 @@ export class Director {
   clearWaiting() { this.waiting = []; }
 
   private begin(id: SceneId | null, o: PlayOptions, again = false) {
+    if (this.playing && !this.playing.ended) this.hush(this.playing);
     if (!id) { this.goHome(); return; }
     const touch = id === 'H1' || id === 'H2', was = this.playing, mine = was?.id === this.base || was?.id[0] === 'H';
     if (touch && !again && was?.id[0] !== 'H') this.calm = this.seen;
@@ -161,9 +167,13 @@ export class Director {
     this.nextLife = this.now + 7 + Math.random() * 12;
   }
 
+  /** Sound plays only with its drawing. */
+  private hush(p: Playing) { for (const [at, name] of SCENES[p.id].sound) if (at <= p.cued) this.onCue?.('hush', name); }
+
   private finish() {
     const p = this.playing;
     if (!p) return;
+    if (SCENES[p.id].then === 'loop') this.hush(p);
     p.ended = true;
     const ready = this.waiting.findIndex((w) => w.at <= this.now);
     if (p.next && !(p.finger && p.finger.taps < 2)) { const { id, ...o } = p.next; this.begin(id, o); }
@@ -208,7 +218,8 @@ export class Director {
   private picture(now: number): Frame {
     this.now = now;
     const due = this.waiting.find((w) => w.at <= now && (!this.playing || this.playing.ended || rankOf(w.id) >= (this.playing.id === this.base ? 0 : rankOf(this.playing.id))));
-    if (due && !(this.playing && !this.playing.ended && rankOf(due.id) === 4 && rankOf(this.playing.id) === 4 && this.playing.id !== this.base)) {
+    if (due && !due.o.asked && this.blocked(rankOf(due.id))) this.waiting = this.waiting.filter((w) => w !== due);
+    else if (due && !(this.playing && !this.playing.ended && rankOf(due.id) === 4 && rankOf(this.playing.id) === 4 && this.playing.id !== this.base)) {
       this.waiting = this.waiting.filter((w) => w !== due);
       this.begin(due.id, due.o);
     }

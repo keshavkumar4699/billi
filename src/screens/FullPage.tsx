@@ -5,6 +5,7 @@ import { needMs, rowCounter } from '../books/pace';
 import { layPages, pageWith, paragraphs, type Page } from '../books/pages';
 import type { BookMeta, BookText, Chapter } from '../books/types';
 import { useBilli } from '../state/store';
+import { play } from '../services/sound';
 import { touch, useNav } from '../state/nav';
 import { C, F, WORLD } from '../theme';
 import { useStill } from '../ui/cast';
@@ -65,6 +66,7 @@ function Printed({ book, text }: { book: BookMeta; text: BookText }) {
     if (still) slide.setValue(0);
     else {
       // The page that moves is the upper one: the old page going forward, the new one coming back.
+      play('page');
       setTurning(dir > 0 ? { chapter, page, n, of: pages.length, dir } : { chapter: c, page: pagesOf(c)[pageWith(pagesOf(c), next)], n: -1, of: 0, dir });
       if (dir < 0) slide.setValue(-width);
       Animated.timing(slide, { toValue: dir > 0 ? -width * 1.06 : 0, duration: 260, useNativeDriver: true }).start(() => { setTurning(null); slide.setValue(0); });

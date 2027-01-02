@@ -4,10 +4,8 @@ import { AVERAGE_BEAT_MS, minutes } from '../books/pace';
 import { RULES } from '../care/engine';
 import { REGIONS } from '../care/sky';
 import { PLANS, SIMULATED } from '../services/billing';
-import { buzz } from '../services/buzz';
 import { PRIVACY, TERMS, visit } from '../services/links';
 import { askToNotify, planAhead } from '../services/notify';
-import { play } from '../services/sound';
 import { useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import { C, F, R, WORLD } from '../theme';
@@ -79,9 +77,9 @@ export function Profile({ active }: { active: boolean }) {
               <Row gap={8} style={{ paddingBottom: 14, paddingLeft: 48 }}><Chip label={`From ${hourName(prefs.quiet.from)}`} onPress={() => openSheet(<HourSheet edge="from" />, { sticker: 'moon' })} /><Chip label={`Until ${hourName(prefs.quiet.to)}`} onPress={() => openSheet(<HourSheet edge="to" />, { sticker: 'sunny' })} /></Row>
             </Group>
 
-            <Group title="Vibration"><Line sticker="buzz" title="Feel her move" note={reader.child ? 'A light tap when you touch her, softer in child mode' : 'A light tap when you touch her, and a slow pulse when she purrs'} last right={<Toggle label="Vibration" on={prefs.buzz} onPress={() => { s.prefs_({ buzz: !prefs.buzz }); if (!prefs.buzz) buzz('double'); }} />} /></Group>
+            <Group title="Vibration"><Line sticker="buzz" title="Feel her move" note={reader.child ? 'A light tap when you touch her, softer in child mode' : 'A light tap when you touch her, and a slow pulse when she purrs'} last right={<Toggle label="Vibration" on={prefs.buzz} onPress={() => s.prefs_({ buzz: !prefs.buzz })} />} /></Group>
 
-            <Group title="Sound"><Line sticker="sound" title="Hear her world" note="Pages, rain and purring. Your silent switch and your own music always win." last right={<Toggle label="Sound" on={prefs.sound} onPress={() => { s.prefs_({ sound: !prefs.sound }); if (!prefs.sound) play('chime'); }} />} /></Group>
+            <Group title="Sound"><Line sticker="sound" title="Hear her world" note="Pages, rain and purring. Your silent switch and your own music always win." last right={<Toggle label="Sound" on={prefs.sound} onPress={() => s.prefs_({ sound: !prefs.sound })} />} /></Group>
 
             <Group title="Comfort">
               <Line sticker="words" title="Text size" note={SIZES[prefs.text]} last />

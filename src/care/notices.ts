@@ -1,4 +1,4 @@
-import { RULES, addDays, advance, dayKey, daysBetween, type Care, type Context } from './engine.ts';
+import { RULES, addDays, closeDay, dayKey, daysBetween, type Care, type Context } from './engine.ts';
 
 /**
  * Every notification the app would send if the reader didn't come back,
@@ -7,7 +7,7 @@ import { RULES, addDays, advance, dayKey, daysBetween, type Care, type Context }
 export type Notice = { key: string; at: Date; body: string; rank: number; always?: boolean };
 export type Reader = {
   cat: string; care: Care;
-  /** What the care rules need to know: the goal, child mode, today's weather and her companion. */
+  /** What the care rules need to know: the goal, child mode, the weather and her companion. */
   ctx: Omit<Context, 'paused'>;
   /** The hour they usually read. */
   hour: number;
@@ -52,7 +52,7 @@ export function planNotices(r: Reader, now: Date): Notice[] {
       // The sitter is offered after the first day, before she gets weak, and the reader decides.
       if (!friend && care.missed >= 2 && care.missed < RULES.weakFrom && care.sitter.days > 0 && !care.sitter.on && !said('sitterOffer')) add('sitterOffer', day, hour, 3, `You have ${days(care.sitter.days)} of sitting saved. Shall someone read to ${cat} while you’re away?`);
     }
-    const before = care, next = advance(care, addDays(day, 1), { ...r.ctx, paused: paused(day), raining: i === 0 && r.ctx.raining });
+    const before = care, next = closeDay(care, { ...r.ctx, paused: paused(day) });
     care = next.care;
     const tomorrow = care.day, had = (e: (typeof next.events)[number]) => next.events.includes(e);
     if (paused(tomorrow)) continue;

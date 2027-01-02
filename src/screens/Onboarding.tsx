@@ -67,8 +67,7 @@ export function Onboarding() {
     if (step !== 'read' || !beats[n]) return;
     if (Date.now() - since.current >= needMs(beats[n].text)) heard.current.push(n);
     since.current = Date.now();
-    play('page');
-    if (n === 0) show('O5');
+    if (n === 0) show('O5'); else play('page');
     if (n + 1 >= beats.length) go('glow'); else setN(n + 1);
   };
 

@@ -25,8 +25,8 @@ export type PropContext = {
 type Draw = (p: PropState, c: PropContext) => Art;
 
 const INK = C.ink;
-/** Slate blue, pushed a little bluer so it stands off wet stone. */
-const HAND = '#45627A';
+/** One flat shape in the document's slate blue, so it can be anybody's hand. */
+const HAND = C.slate;
 const flat = (d: string, f: string, o?: number) => fill(d, f, o);
 const between = (v: number, a: number, b: number) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 

@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { G } from 'react-native-svg';
 import type { Director } from '../cat/director';
 import { keep, type Art } from '../cat/draw';
@@ -91,7 +91,7 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   const veil = Math.max(0, 1 - (t - cut.current.at) / 0.34);
 
   return (
-    <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none">
+    <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none" {...named(director)}>
       {scenery.back.length > 0 && <Backdrop art={scenery.back} id={`${id}b`} view={view} cam={cam} width={width} height={height} />}
       {hidden && scenery.front.length > 0 && <Backdrop art={scenery.front} id={`${id}n`} view={view} cam="" width={width} height={height} />}
       {!hidden && <View style={[StyleSheet.absoluteFill, faint < 1 && { opacity: faint }]}><Moving rain={rain} art={art} front={scenery.front} top={top} id={id} view={shown} cam={cam} away={away} width={width} height={height} /></View>}
@@ -100,6 +100,9 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
     </View>
   );
 }
+
+/** In a browser, the tests can read which scene is playing and what lies under it. */
+const named = (d: Director) => (Platform.OS === 'web' ? { dataSet: { scene: d.scene ?? 'home', under: d.under ?? '' } } : {});
 
 const NONE: Art = [];
 /** The drawing to show now, made of last time's parts wherever they still fit. */
