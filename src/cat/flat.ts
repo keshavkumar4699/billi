@@ -29,9 +29,9 @@ function matrix(t: string | undefined): M {
   return m;
 }
 
-/** Part of an oval as curves, each a quarter turn at most. */
+/** Part of an oval as curves: one for a small bow, and one for every quarter of a bigger turn. */
 function bow(cx: number, cy: number, rx: number, ry: number, tilt: number, a0: number, turn: number): [Pt, Pt, Pt][] {
-  const parts = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 2) - 1e-6)), step = turn / parts, k = (4 / 3) * Math.tan(step / 4), c = Math.cos(tilt), s = Math.sin(tilt);
+  const wide = Math.abs(turn), parts = wide < Math.PI * 0.75 ? 1 : Math.ceil(wide / (Math.PI / 2) - 1e-6), step = turn / parts, k = (4 / 3) * Math.tan(step / 4), c = Math.cos(tilt), s = Math.sin(tilt);
   const at = (x: number, y: number): Pt => [cx + c * x * rx - s * y * ry, cy + s * x * rx + c * y * ry];
   return Array.from({ length: parts }, (_, i) => {
     const a = a0 + step * i, b = a + step, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
@@ -119,7 +119,7 @@ const solid = (c: string) => !/^rgba|^hsla|^#(.{4}|.{8})$/i.test(c);
 const clear = (c: string | undefined) => !c || c === 'none';
 
 /** Shapes, one after another as they lie, with every group worked into them. */
-function bits(art: Art, m: M, see: Box | null, out: Bit[]): void {
+function bits(art: Art, m: M, see: Box | null, least: number, out: Bit[]): void {
   for (const n of art) {
     if (!n) continue;
     if (n.k === 'g') {
@@ -128,9 +128,9 @@ function bits(art: Art, m: M, see: Box | null, out: Bit[]): void {
       if (n.clip || (n.o !== undefined && n.o < 1)) {
         const edge = n.clip ? readOnce(n.clip).map((l) => placed(l, to)) : null, hole = edge && boxOf(edge, 0);
         if (hole && see && !meet(hole, see)) continue;
-        const c = flatIn(n.c, to, hole ?? see);
+        const c = flatIn(n.c, to, hole ?? see, least);
         if (c.runs.length) out.push({ node: { k: 'g', o: n.o, clip: edge ? edge.map(write).join('') : undefined, c: c.runs.map(joined) }, box: hole ?? c.box, style: '', loops: [], over: false });
-      } else bits(n.c, to, see, out);
+      } else bits(n.c, to, see, least, out);
       continue;
     }
     if (n.k === 't') {
@@ -141,8 +141,11 @@ function bits(art: Art, m: M, see: Box | null, out: Bit[]): void {
     const grow = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])), raw = n.k === 'p' ? readOnce(n.d) : [round(n.x, n.y, n.k === 'c' ? n.r : n.rx, n.k === 'c' ? n.r : n.ry)];
     let loops = raw.map((l) => placed(l, m));
     const f = clear(n.f) ? undefined : n.f, s = n.k === 'e' || clear(n.s) ? undefined : n.s, w = s ? (n as { w?: number }).w ?? 1 : 0, thick = r2(w * grow), dash = n.k === 'p' ? n.dash : undefined;
-    const box = boxOf(loops, (w * grow) / 2);
-    if ((!f && !s) || (see && !meet(box, see))) continue;
+    // Hundreds of stones are one shape. Those outside the picture, or too small to be seen in it, are left out one by one.
+    const fat = (w * grow) / 2;
+    if (loops.length > 1 && !dash && (see || least)) loops = loops.filter((l) => { const b = boxOf([l], fat); return (!see || meet(b, see)) && (b[2] - b[0] >= least || b[3] - b[1] >= least); });
+    const box = boxOf(loops, fat);
+    if ((!f && !s) || !loops.length || (see && !meet(box, see))) continue;
     const op = n.o ?? 1, cap = n.k === 'p' ? n.cap : undefined;
     // Solid shapes of one colour may lie over each other. They have to go the same way round, or they would cut holes.
     const over = op === 1 && ((!!f && !s && solid(f) && loops.length === 1) || (!f && !!s && solid(s)));
@@ -156,9 +159,9 @@ const round = (x: number, y: number, rx: number, ry: number): Loop => ({ from: [
 const joined = ({ bits: [a, ...more] }: Run): Node => (a.node.k === 'p' ? { ...a.node, d: [a, ...more].map((b) => b.loops.map(write).join('')).join('') } : a.node);
 
 /** Lays each shape into the last run of its own look, if nothing in between lies in the way. */
-function flatIn(art: Art, m: M, see: Box | null): { runs: Run[]; box: Box } {
+function flatIn(art: Art, m: M, see: Box | null, least: number): { runs: Run[]; box: Box } {
   const all: Bit[] = [], runs: Run[] = [];
-  bits(art, m, see, all);
+  bits(art, m, see, least, all);
   for (const b of all) {
     let home: Run | null = null;
     for (let i = runs.length - 1; i >= 0 && b.style; i--) {
@@ -171,8 +174,8 @@ function flatIn(art: Art, m: M, see: Box | null): { runs: Run[]; box: Box } {
   return { runs, box: all.reduce<Box>((x, b) => both(x, b.box), [Infinity, Infinity, -Infinity, -Infinity]) };
 }
 
-/** The same picture in fewer parts. With `view` (as an SVG writes it), what lies outside is left out. */
-export function flat(art: Art, view?: string): Art {
+/** The same picture in fewer parts. With `view` (as an SVG writes it), what lies outside is left out, and with `least` what is smaller than that. */
+export function flat(art: Art, view?: string, least = 0): Art {
   const v = view?.split(/[\s,]+/).map(Number), see: Box | null = v ? [v[0], v[1], v[0] + v[2], v[1] + v[3]] : null;
-  return flatIn(art, ONE, see).runs.map(joined);
+  return flatIn(art, ONE, see, least).runs.map(joined);
 }
