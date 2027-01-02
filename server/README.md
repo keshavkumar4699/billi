@@ -1,6 +1,6 @@
 # The book server
 
-Sorts a reader's own book into beats with Claude, and takes PDFs apart. The app works without it: EPUB, Word, text and web pages are then split on the phone by a simpler rule, and PDFs are turned away.
+Sorts a reader's own book into beats with Claude, and takes PDFs apart. The app works without it: EPUB, MOBI, FB2, Word, text and web pages are then split on the phone by a simpler rule, and PDFs are turned away.
 
 ## Run it
 

@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { dayKey } from '../care/engine';
+import { dayKey, stageOf } from '../care/engine';
 import { awake, planNotices } from '../care/notices';
 import { contextOf, usualHour, useBilli } from '../state/store';
 import { now, today } from './clock';
+import { portrait } from './portraits';
 
 const CHANNEL = 'care';
 Notifications.setNotificationHandler({
@@ -19,6 +20,9 @@ export async function askToNotify(): Promise<boolean> {
   } catch { return false; }
 }
 
+/** Who is writing, and her picture: a paw on your book. */
+const from = async () => { const { cat, care } = useBilli.getState(), image = await portrait(cat.id, stageOf(care.totalMs)); return { title: cat.name, ...(image ? { image } : {}) }; };
+
 /** What has gone out by now: everything that was planned for a time that has passed. */
 const gone = () => { const { planned, sent } = useBilli.getState().pushes; return { ...sent, ...Object.fromEntries(planned.filter((p) => p.at <= Date.now()).map((p) => [p.key, p.day])) }; };
 
@@ -33,8 +37,9 @@ export async function planAhead() {
     const list = on ? planNotices({ cat: s.cat.name, care: s.care, ctx: contextOf(s), hour: usualHour(s), quiet: s.prefs.quiet, plan: s.plan, sent }, new Date(now())).slice(0, 40).map((n) => ({ ...n, real: +n.at - ahead })) : [];
     // The loss warning comes on top of the day's one message, so it isn't counted as one.
     s.set({ pushes: { sent, planned: list.filter((n) => !n.always).map((n) => ({ key: n.key, at: n.real, day: dayKey(n.at) })) } });
+    const her = list.length ? await from() : { title: s.cat.name };
     for (const n of list) {
-      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { body: n.body, title: s.cat.name }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(n.real), channelId: CHANNEL } });
+      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { ...her, body: n.body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(n.real), channelId: CHANNEL } });
     }
   } catch { /* the phone refused; nothing else depends on it */ }
 }
@@ -48,6 +53,6 @@ export async function tell(what: 'ready' | 'failed', body: string) {
     if (Object.values(sent).includes(day)) return;
     s.set({ pushes: { ...s.pushes, sent: { ...sent, ready: day } } });
   }
-  try { await Notifications.scheduleNotificationAsync({ content: { title: s.cat.name, body }, trigger: null }); } catch { /* as above */ }
+  try { await Notifications.scheduleNotificationAsync({ content: { ...await from(), body }, trigger: null }); } catch { /* as above */ }
   if (what === 'ready') await planAhead();
 }

@@ -47,7 +47,7 @@ function Notice() {
     <View style={{ gap: 12 }}>
       <T k="title" center>Before your first book</T>
       <T>{SERVER ? 'To turn a book into beats, its text is sent to an AI model. The model decides where each beat ends and how she feels about it. It never changes the author’s words, and nobody else can see your book.' : 'This version sorts your book into beats on the phone itself. The file isn’t sent anywhere, and nobody else can see it.'}</T>
-      <T c={soft}>EPUB, Word, text and web pages work. Books locked by a shop, Kindle files and scans don’t.</T>
+      <T c={soft}>EPUB, MOBI, FB2, Word, text and web pages work. Books locked by a shop don’t, and neither do scans.</T>
       <Btn label="Choose a file" onPress={go} style={{ marginTop: 4 }} />
     </View>
   );

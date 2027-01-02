@@ -1,8 +1,10 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { isHeading, looksNamed } from './headings.ts';
+import { isMobi, readMobi } from './mobi.ts';
+import { readFb2, readOdt, readRtf } from './more.ts';
 import { BookError, type RawBook, type RawChapter } from './types.ts';
 
-// Reads EPUB, DOCX, HTML, Markdown and plain text on the phone, with nothing sent anywhere.
+// Reads EPUB, MOBI and its relatives, FB2, DOCX, ODT, RTF, HTML, Markdown and plain text on the phone, with nothing sent anywhere.
 
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
@@ -14,14 +16,14 @@ export const entities = (s: string) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (a
   const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
   return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
 });
-const attr = (tag: string, name: string) => entities(tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))?.slice(2).find((v) => v !== undefined) ?? '');
-const inner = (xml: string, tag: string) => entities((xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1] ?? '').replace(/<[^>]+>/g, '')).trim();
+export const attr = (tag: string, name: string) => entities(tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))?.slice(2).find((v) => v !== undefined) ?? '');
+export const inner = (xml: string, tag: string) => entities((xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'i'))?.[1] ?? '').replace(/<[^>]+>/g, '')).trim();
 
 const BLOCK = /^(p|div|section|article|blockquote|li|ul|ol|tr|table|figure|figcaption|header|footer|main|aside|hr|dl|dt|dd|pre|body)$/;
 
 /** Splits a page into paragraphs, starting a new chapter at each large heading. */
 export function readHtml(html: string): RawChapter[] {
-  const src = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|head|nav|svg|math)\b[\s\S]*?<\/\1>/gi, ' ')
+  const src = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>|<!(?!\[CDATA)[^>]*>/g, '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<(script|style|head|nav|svg|math)\b[\s\S]*?<\/\1>/gi, ' ')
     // Note numbers sit above the line and aren't the author's words.
     .replace(/<sup\b[^>]*>\s*(<a\b[^>]*>)?\s*[[(]?[\d*†‡]+[\])]?\s*(<\/a>)?\s*<\/sup>/gi, '');
   const out: RawChapter[] = [{ title: '', paragraphs: [] }];
@@ -117,6 +119,8 @@ const TOP = '\u0002', SUB = '\u0001';
 const rowsOf = (b: string) => b.split('\n').map((l) => l.trim()).filter(Boolean);
 /** Many texts open with their title and "by" somebody. Those lines aren't the story. */
 function frontOf(blocks: string[]): { title: string; author: string; used: number } | null {
+  const line = /^\[(.+) by (.+?)(?: \d{4})?\]$/.exec(blocks[0]?.trim() ?? '');
+  if (line) return { title: line[1], author: line[2], used: 1 };
   const rows: { text: string; block: number }[] = [];
   for (let i = 0; i < Math.min(4, blocks.length) && rows.length < 7; i++) {
     const r = rowsOf(blocks[i]);
@@ -179,6 +183,38 @@ export function decode(b: Uint8Array): string {
   return out;
 }
 
+/** Pages that only say what the other pages are. */
+const isList = (c: RawChapter) => /^(table of )?contents$/i.test(c.title.trim()) || (c.paragraphs.length > 3 && /^(table of )?contents$/i.test(c.paragraphs[0]));
+/** "Chapter 3" and "Prologue", but not "Part of me". */
+const COUNTED = /^\w+\s+(\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|(twen|thir|for|fif)ty|the\s+\w+(st|nd|rd|th))\b|^\p{L}+[.:]?$/iu;
+const sizeOf = (c: RawChapter) => c.paragraphs.reduce((n, p) => n + p.length, 0);
+/**
+ * Many files have chapters without saying so: the heading is only a line like the others.
+ * A page with no heading takes its name from such a first line, and one very long page is parted at them.
+ */
+function named(book: RawBook): RawBook {
+  const out: RawChapter[] = [], flat = (p: string) => p.replace(/\s*\n\s*/g, ' ');
+  for (const c of book.chapters.filter((x) => !isList(x))) {
+    const at = c.paragraphs.flatMap((p, i) => (isHeading(flat(p)) && COUNTED.test(flat(p)) ? [i] : []));
+    if (at.length < 2 || (at.length < 3 && sizeOf(c) < 20000)) at.length = c.title || at[0] !== 0 || c.paragraphs.length < 2 ? 0 : 1;
+    if (at[0] !== 0) {
+      const before = { ...c, paragraphs: c.paragraphs.slice(0, at[0]) };
+      // A page with no name carries on from the page before.
+      if (!c.title && out.length) out[out.length - 1].paragraphs.push(...before.paragraphs); else out.push(before);
+    }
+    at.forEach((from, i) => {
+      const rest = c.paragraphs.slice(from + 1, at[i + 1]), line = flat(c.paragraphs[from]), next = rest[0] ? flat(rest[0]) : '';
+      // "Chapter 1" and the name under it are one title.
+      if (rest.length > 1 && line.length < 16 && looksNamed(next)) { rest.shift(); out.push({ title: `${line.replace(/[.\s]+$/, '')}: ${next}`, paragraphs: rest }); }
+      else if (rest.length) out.push({ title: line, paragraphs: rest });
+    });
+  }
+  // A first page with little more than the book's name on it isn't the story.
+  const [first] = out, plain = (t: string) => t.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+  if (out.length > 1 && !first.title && sizeOf(first) < 300 && plain(book.title) && plain(first.paragraphs.join(' ')).includes(plain(book.title))) out.shift();
+  return { ...book, chapters: out };
+}
+
 /** A title from a file name, when the file has none of its own. */
 export const tidyName = (file: string) => file.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Untitled';
 
@@ -187,16 +223,25 @@ export function readBook(bytes: Uint8Array, file: string): RawBook {
   const starts = (s: string) => [...s].every((c, i) => bytes[i] === c.charCodeAt(0));
   let book: RawBook;
   if (starts('%PDF')) throw new BookError('pdf');
-  if (/^(mobi|azw3?|kfx|prc)$/.test(ext)) throw new BookError('kindle');
-  if (starts('PK')) {
+  if (isMobi(bytes)) {
+    const found = readMobi(bytes);
+    book = found;
+    // A plain Palm text often says more about itself than its box does, where a name ends after 31 letters.
+    if (found.plain !== undefined) { const text = readPlain(found.plain); book = { ...text, title: text.title || found.title }; }
+  } else if (/^(mobi|azw\d?|kfx|prc|kpf)$/.test(ext) || starts('CONT') || starts('\u00eaDRMION')) throw new BookError('kindle');
+  else if (starts('PK')) {
     let files: Record<string, Uint8Array>;
-    try { files = unzipSync(bytes, { filter: (f) => /\.(x?html?|xml|opf|ncx)$/i.test(f.name) && f.originalSize < 30_000_000 }); } catch { throw new BookError('broken'); }
-    if (files['word/document.xml']) book = readDocx(files); else if (files['META-INF/container.xml']) book = readEpub(files); else throw new BookError('format');
-  } else if (/^x?html?$/.test(ext)) { const t = decode(bytes); book = { title: inner(t, 'title'), author: attr(t.match(/<meta\b[^>]*name\s*=\s*["']?author\b[^>]*>/i)?.[0] ?? '', 'content'), chapters: readHtml(t) }; }
+    try { files = unzipSync(bytes, { filter: (f) => /\.(x?html?|xml|opf|ncx|fb2)$/i.test(f.name) && f.originalSize < 30_000_000 }); } catch { throw new BookError('broken'); }
+    if (files['word/document.xml']) book = readDocx(files); else if (files['META-INF/container.xml']) book = readEpub(files);
+    else if (files['content.xml']) book = readOdt(decode(files['content.xml']), files['meta.xml'] ? decode(files['meta.xml']) : '');
+    else { const fb2 = Object.keys(files).find((f) => /\.fb2$/i.test(f)); if (!fb2) throw new BookError('format'); book = readFb2(files[fb2]); }
+  } else if (starts('{\\rtf')) book = readRtf(bytes);
+  else if (ext === 'fb2') book = readFb2(bytes);
+  else if (/^x?html?$/.test(ext)) { const t = decode(bytes); book = { title: inner(t, 'title'), author: attr(t.match(/<meta\b[^>]*name\s*=\s*["']?author\b[^>]*>/i)?.[0] ?? '', 'content'), chapters: readHtml(t) }; }
   else if (/^(txt|text|md|markdown)$/.test(ext) || !ext) book = readPlain(decode(bytes), /^(md|markdown)$/.test(ext));
   else throw new BookError('format');
 
-  const chapters = book.chapters.map(settle).filter((c) => c.paragraphs.join('').length > 30);
+  const chapters = named(book).chapters.map(settle).filter((c) => c.paragraphs.join('').length > 30);
   if (!chapters.length) throw new BookError('empty');
   return {
     title: (book.title || tidyName(file)).replace(/\s+/g, ' ').slice(0, 140), author: book.author.replace(/\s+/g, ' ').slice(0, 100),

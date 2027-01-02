@@ -26,8 +26,8 @@ const WHY: Record<Trouble, string> = {
   locked: 'This book is locked by the shop that sold it, so it can’t be opened here.',
   empty: 'There were no words in this file. If it’s a scan, it can’t be read yet.',
   pdf: 'PDFs need the book server, which isn’t connected in this version. An EPUB, Word or text file will work.',
-  kindle: 'Kindle files can’t be opened. Look for an EPUB copy of the same book.',
-  format: 'This kind of file isn’t a book I can read. EPUB, Word, text and web pages work.',
+  kindle: 'Only a Kindle can open this kind of file. Look for an EPUB or MOBI copy of the same book.',
+  format: 'This kind of file isn’t a book I can read. EPUB, MOBI, FB2, Word, text and web pages work.',
   broken: 'This file is damaged, or it stopped halfway through downloading. Try downloading it again.',
 };
 

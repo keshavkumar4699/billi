@@ -209,7 +209,7 @@ A LITTLE IS ENOUGH
 Five beats keep her well for the day. When you want more, aim for 20, 40 or 80.
 
 YOUR BOOKS, OR OURS
-Add EPUB, Word and text files of your own. Or start with a classic, such as Alice's Adventures in Wonderland, Persuasion or The Man Who Was Thursday.
+Add EPUB, MOBI, Word and text files of your own. Or start with a classic, such as Alice's Adventures in Wonderland, Persuasion or The Man Who Was Thursday.
 
 EVERY BOOK IS A WALK
 In Memory, each kind of book is a different land. The words, quotes and notes you keep stay on the trail, where you found them.
