@@ -8,6 +8,7 @@ import type { SetLook } from '../cat/sets';
 import { buzz } from '../services/buzz';
 import { isNight } from '../services/clock';
 import { play } from '../services/sound';
+import { feelOf } from '../state/her';
 import { skyOf, useBilli } from '../state/store';
 
 /** The cat as she is now: her age, clothes and light. */
@@ -37,11 +38,12 @@ export function useStill(): boolean {
 
 /** One director for each place she can be seen, with her sounds and touches attached. */
 export function useDirector(life = true, x = 0): Director {
-  const still = useStill(), ref = useRef<Director | null>(null);
+  const still = useStill(), feel = useBilli(feelOf), ref = useRef<Director | null>(null);
   if (!ref.current) {
     ref.current = new Director(homeFrame(x), life);
     ref.current.onCue = (kind, name) => (kind === 'sound' ? play(name) : buzz(name));
   }
   ref.current.still = still;
+  ref.current.feel = feel;
   return ref.current;
 }

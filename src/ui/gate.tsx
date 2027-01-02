@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { restore } from '../services/billing';
 import { useBilli } from '../state/store';
 import { C } from '../theme';
 import { Btn, Field, T } from './kit';
-import { closeSheet, openSheet } from './sheet';
+import { closeSheet, openSheet, say } from './sheet';
 
 /** In child mode, money, pairing and settings that change the rules need a grown-up. */
 export function forParent(then: () => void, what = 'This part is for a parent.') {
   if (!useBilli.getState().reader.child) { then(); return; }
   openSheet(<Gate then={then} what={what} />, { sticker: 'child' });
 }
+
+export const restorePurchases = () => forParent(async () => say((await restore()) === 'restored' ? 'Your plan is back' : 'There was nothing to restore'), 'Purchases are for a parent.');
 
 function Gate({ then, what }: { then: () => void; what: string }) {
   const [a, b] = useMemo(() => [12 + Math.floor(Math.random() * 7), 6 + Math.floor(Math.random() * 4)], []), [said, setSaid] = useState(''), [wrong, setWrong] = useState(false);

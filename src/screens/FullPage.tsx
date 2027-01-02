@@ -13,6 +13,7 @@ import { useBox } from '../ui/frame';
 import { IconBtn, Place, Row, StickerBtn, T } from '../ui/kit';
 import { openSheet, useOver } from '../ui/sheet';
 import { Sticker } from '../ui/Sticker';
+import { Waiting } from '../ui/Waiting';
 import { WORDS_GROW, Words, wordsOf } from '../ui/Words';
 import { useBookText } from './Reading';
 import { ChapterList, Meaning, isName } from './ReadingSheets';
@@ -25,8 +26,8 @@ const HEAD = 52, FOOT = 54, EDGE = 14, MARGIN = 24, RUNNING = 30;
 
 /** One printed page of the book, with the author's own paragraphs. Time spent on it feeds her, just as beats do. */
 export function FullPage() {
-  const uploads = useBilli((s) => s.uploads), id = useBilli((s) => s.current), book = findBook(id, uploads) ?? LIBRARY[0], text = useBookText(book.id);
-  return <Place value={W}><View style={{ flex: 1, backgroundColor: W.tile }}>{typeof text === 'object' && <Printed key={book.id} book={book} text={text} />}</View></Place>;
+  const uploads = useBilli((s) => s.uploads), id = useBilli((s) => s.current), book = findBook(id, uploads) ?? LIBRARY[0], text = useBookText(book.id), { width, height } = useBox();
+  return <Place value={W}><View style={{ flex: 1, backgroundColor: W.tile }}>{typeof text === 'object' ? <Printed key={book.id} book={book} text={text} /> : text === 'loading' && <Waiting words="Opening your book" width={width} height={height} />}</View></Place>;
 }
 
 function Printed({ book, text }: { book: BookMeta; text: BookText }) {

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { daysBetween } from '../care/engine';
 import { ZOOM } from '../care/stage';
 import type { StickerName } from '../cat/stickers';
-import { PLANS, SIMULATED, buy, restore } from '../services/billing';
+import { PLANS, SIMULATED, buy } from '../services/billing';
 import { today } from '../services/clock';
 import { PRIVACY, TERMS, visit } from '../services/links';
 import { useBilli } from '../state/store';
@@ -11,7 +11,7 @@ import { useNav } from '../state/nav';
 import { C, F, R, WORLD } from '../theme';
 import { useCast, useDirector } from '../ui/cast';
 import { useBox } from '../ui/frame';
-import { forParent } from '../ui/gate';
+import { forParent, restorePurchases } from '../ui/gate';
 import { Btn, Card, Edge, IconBtn, Place, Row, T, Tick } from '../ui/kit';
 import { say } from '../ui/sheet';
 import { Stage } from '../ui/Stage';
@@ -72,7 +72,7 @@ export function Plans() {
             <T k="small" c={W.soft}>It renews every {every} at {price} until you cancel, which you can do at any time in your phone’s store settings. If you stop, {name} sleeps: no hunger, no fees and no loss.</T>
             {SIMULATED && <View style={{ backgroundColor: C.amber[2], borderRadius: 14, padding: 12 }}><T k="small" center style={{ fontFamily: F.semi }}>This is a test version. Nothing is charged.</T></View>}
             {(TERMS || PRIVACY) !== '' && <Row gap={0} style={{ justifyContent: 'center' }}>{TERMS !== '' && <Btn kind="quiet" small label="Terms of use" onPress={() => forParent(() => visit(TERMS))} />}{PRIVACY !== '' && <Btn kind="quiet" small label="Privacy policy" onPress={() => forParent(() => visit(PRIVACY))} />}</Row>}
-            <Btn kind="quiet" small label="Restore purchases" onPress={async () => say((await restore()) === 'restored' ? 'Your plan is back' : 'There was nothing to restore')} />
+            <Btn kind="quiet" small label="Restore purchases" onPress={restorePurchases} />
           </View>
         </ScrollView>
         <IconBtn name="close" label="Close" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 6, left: 14 + side }} />

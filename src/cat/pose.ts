@@ -63,9 +63,14 @@ export const TAIL = {
 
 const DISCRETE = new Set<keyof Pose>(['body', 'flip', 'behind', 'gait', 'zig']);
 
+/** Left at 0, her width follows her height: shorter is wider. */
+export const widthOf = (p: Pose): number => p.w || 1 / Math.sqrt(Math.max(0.3, p.h));
+
 export function blend(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a;
   if (t >= 1) return b;
+  // Blended as plain numbers, a width of 0 would make her thin as a stick on the way.
+  if (a.w || b.w) { a = { ...a, w: widthOf(a) }; b = { ...b, w: widthOf(b) }; }
   const out = { ...b } as Record<string, unknown>;
   for (const k of Object.keys(b) as (keyof Pose)[]) {
     if (DISCRETE.has(k)) out[k] = t < 0.35 ? a[k] : b[k];

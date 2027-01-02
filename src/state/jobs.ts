@@ -10,8 +10,16 @@ import { tell } from '../services/notify';
 import { LIMITS, useBilli } from './store';
 
 /** A book on its way to the shelf. */
-export type Job = { id: string; title: string; author: string; genre: Genre; done: number; total: number; state: 'asking' | 'working' | 'ready' | 'failed'; why?: string; raw?: RawBook };
+export type Job = { id: string; title: string; author: string; genre: Genre; done: number; total: number; state: 'asking' | 'working' | 'ready' | 'failed'; why?: string; raw?: RawBook; /** When the sorting began. */ since?: number };
 export const useJob = create<{ job: Job | null }>(() => ({ job: null }));
+/** How long the rest should take, going by the chapters done so far. Nothing until the first one is ready. */
+export function timeLeft({ done, total, since }: Pick<Job, 'done' | 'total' | 'since'>, now = Date.now()): string {
+  if (!since || done < 1 || done >= total) return '';
+  const ms = ((now - since) / done) * (total - done);
+  return ms < 50_000 ? 'less than a minute left' : `about ${Math.max(1, Math.round(ms / 60_000))} ${Math.round(ms / 60_000) <= 1 ? 'minute' : 'minutes'} left`;
+}
+/** What the job is doing now, in one line. */
+export const jobLine = (job: Job) => (job.total ? [`Sorting chapter ${Math.min(job.total, job.done + 1)} of ${job.total}`, timeLeft(job)].filter(Boolean).join(', ') : 'Opening the file');
 const set = (p: Partial<Job>) => useJob.setState((s) => ({ job: s.job && { ...s.job, ...p } }));
 
 const WHY: Record<Trouble, string> = {
@@ -48,15 +56,15 @@ export async function pickBook(): Promise<'picked' | 'none'> {
 export async function makeBook() {
   const job = useJob.getState().job;
   if (!job?.raw) return;
-  set({ state: 'working', done: 0 });
+  set({ state: 'working', done: 0, since: Date.now() });
   try {
     const { text } = await convert(job.raw, (done) => set({ done }));
     await saveText(job.id, JSON.stringify(pack(text)));
     useBilli.getState().addBook({ id: job.id, title: job.title.trim() || 'Untitled', author: job.author.trim(), genre: job.genre, chapterSizes: text.chapters.map((c) => c.beats.length), source: 'upload' }, true);
     set({ state: 'ready', raw: undefined });
-    void tell(`${job.title} is ready.`);
+    void tell('ready', `${job.title} is ready.`);
   } catch {
     set({ state: 'failed', why: 'Something went wrong while I was sorting the pages. It didn’t use up a book, so you can try again.', raw: undefined });
-    void tell(`${job.title} couldn’t be prepared.`);
+    void tell('failed', `${job.title} couldn’t be prepared.`);
   }
 }

@@ -4,8 +4,7 @@ import { silhouette } from '../../cat/draw';
 import { ITEM_ART } from '../../cat/items';
 import type { Item as Wearable } from '../../cat/puppet';
 import type { SceneId } from '../../cat/scenes';
-import { buzz } from '../../services/buzz';
-import { play } from '../../services/sound';
+import { baseScene, canPlay } from '../../state/her';
 import { useNav } from '../../state/nav';
 import { ITEM_NAME, SLOT, useBilli } from '../../state/store';
 import type { Owned } from '../../state/types';
@@ -13,12 +12,12 @@ import { C, F, WORLD, type World } from '../../theme';
 import { ZOOM } from '../../care/stage';
 import { useCast, useDirector, useLook } from '../../ui/cast';
 import { useBox } from '../../ui/frame';
+import { Touch } from '../../ui/Her';
 import { ItemPic } from '../../ui/ItemPic';
 import { Btn, IconBtn, Place, Row, StickerBtn, Strip, T, Tile } from '../../ui/kit';
 import { Picture, Stage } from '../../ui/Stage';
 import { Sticker } from '../../ui/Sticker';
 import { plain } from '../inventory/Sheets';
-import { baseScene, canPlay } from './state';
 
 /** Her clothes lie on pale paper, so their own colours show. */
 const PAPER: World = { ...WORLD.cat, field: '#F7EBD6', tile: '#EEDCBC', glyph: '#B88F58', bar: '#E8D2AC', soft: '#6E5535' };
@@ -41,11 +40,11 @@ export function Wardrobe({ part: first = 'clothes' }: { part?: 'clothes' | 'play
   const w = Math.floor((width - side * 2 - 28 - 30) / 4);
   const put = (i: Wearable) => {
     const on = wear.includes(i);
-    s.wear(i); buzz('tap'); play('cloth');
+    s.wear(i);
     if (!on && !rest) director.play(i === 'scarf' ? 'W1' : i === 'hat' ? 'W3' : 'W2', { hold: 1.2, asked: true });
   };
-  const bare = () => { for (const i of [...wear]) s.wear(i); buzz('tap'); play('cloth'); };
-  const go = (id: SceneId, hold = 1.2) => { buzz('tap'); director.play(id, { hold, asked: true }); };
+  const bare = () => { for (const i of [...wear]) s.wear(i); };
+  const go = (id: SceneId, hold = 1.2) => director.play(id, { hold, asked: true });
   const shop = () => useNav.getState().show({ id: 'shop' });
   const glyph = (of: Owned, on: boolean) => <Picture art={silhouette(ITEM_ART[of], on ? '#7A5A2C' : PAPER.glyph)} view="-50 -46 100 90" width={33} height={30} />;
 
@@ -54,7 +53,7 @@ export function Wardrobe({ part: first = 'clothes' }: { part?: 'clothes' | 'play
       <View style={{ flex: 1, backgroundColor: PAPER.field }}>
         <View style={{ height: high }}>
           <Stage director={director} set="ROOM" look={{ ...look, plain: true }} cast={cast} width={width} height={high} floor={42} zoom={ZOOM[cast.stage] * 1.02} clear={top + 16} />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pet ${cat.name}`} style={{ position: 'absolute', left: width * 0.24, right: width * 0.24, bottom: 20, height: high * 0.6 }} onPress={() => { play('meow'); if (able) go('X3', 1.6); else buzz('tap'); }} />
+          <Touch director={director} label={`Pet ${cat.name}`} style={{ position: 'absolute', left: width * 0.24, right: width * 0.24, bottom: 20, height: high * 0.6 }} />
           <IconBtn name="close" label="Close" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 6, left: 14 + side }} />
           <View style={{ position: 'absolute', top: top + 2, right: 8 + side, alignItems: 'center', gap: 4 }}>
             <StickerBtn name="shop" label="Open the shop" words="Shop" over size={52} tilt={4} onPress={shop} />
@@ -92,7 +91,7 @@ export function Wardrobe({ part: first = 'clothes' }: { part?: 'clothes' | 'play
 
         <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: bottom + 4, paddingHorizontal: side + 10 }]}>
           {PARTS.map(([id, sign, name]) => (
-            <Pressable key={id} accessibilityRole="tab" accessibilityLabel={name} aria-selected={part === id} onPress={() => { buzz('tap'); setPart(id); }} style={[styles.tab, part === id && { backgroundColor: 'rgba(255,254,248,0.42)' }]}>
+            <Pressable key={id} accessibilityRole="tab" accessibilityLabel={name} aria-selected={part === id} onPress={() => setPart(id)} style={[styles.tab, part === id && { backgroundColor: 'rgba(255,254,248,0.42)' }]}>
               <Sticker name={sign} size={38} /><T k="tiny" style={{ fontFamily: F.semi }} maxFontSizeMultiplier={1.15}>{name}</T>
             </Pressable>
           ))}

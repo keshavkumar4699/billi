@@ -8,7 +8,6 @@ import { GENRE_NAME } from '../care/lore';
 import type { SceneId } from '../cat/scenes';
 import type { StickerName } from '../cat/stickers';
 import { PLANS } from '../services/billing';
-import { buzz } from '../services/buzz';
 import { askToNotify } from '../services/notify';
 import { ambient, play } from '../services/sound';
 import { useBilli } from '../state/store';
@@ -52,7 +51,7 @@ export function Onboarding() {
   const show = useCallback((id: SceneId) => { director.clearWaiting(); director.play(id, { asked: true }); }, [director]);
 
   const go = (to: Step) => {
-    buzz('tap');
+   
     setStep(to);
     if (to === 'canal') { ambient('rain'); show('O1'); } else if (to === 'near') { ambient('rain', 0.5); show('O2'); } else if (to === 'food') { ambient('rain', 0.35); show('O3'); setFell(false); }
     else if (to === 'read') since.current = Date.now(); else if (to === 'glow') { ambient(null); show('O6'); } else if (to === 'tag') show('O7'); else if (to === 'name') ambient(null);
@@ -74,7 +73,7 @@ export function Onboarding() {
   };
 
   const finish = () => {
-    buzz('tap');
+   
     Animated.timing(veil, { toValue: 1, duration: still ? 0 : 320, useNativeDriver: true }).start(() => {
       const s = useBilli.getState();
       s.begin({ age: years, cat: she, genre: genre ?? 'fantasy', book: book.id, goal: goal ?? 20 });
@@ -126,7 +125,7 @@ export function Onboarding() {
         <T c={SOFT} center style={{ marginTop: -8 }}>Every kind of book is a land {she} can walk into.</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {GENRES.map((g) => (
-            <Pressable key={g} accessibilityRole="radio" aria-checked={genre === g} accessibilityLabel={GENRE_NAME[g]} onPress={() => { setGenre(g); setBook(LIBRARY.find((b) => b.genre === g) ?? ALICE); show('O9'); buzz('tap'); }} style={({ pressed }) => ({ width: wide, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Pressable key={g} accessibilityRole="radio" aria-checked={genre === g} accessibilityLabel={GENRE_NAME[g]} onPress={() => { setGenre(g); setBook(LIBRARY.find((b) => b.genre === g) ?? ALICE); show('O9'); }} style={({ pressed }) => ({ width: wide, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
               <View style={[styles.land, { borderColor: genre === g ? C.orange : C.white }]}><Postcard genre={g} width={wide - 6} height={74} from={120} /><View style={styles.landName}><T k="small" style={{ fontFamily: F.bold }} center numberOfLines={1} maxFontSizeMultiplier={1.15}>{GENRE_NAME[g]}</T></View></View>
               {genre === g && <Tick />}
             </Pressable>
@@ -142,17 +141,17 @@ export function Onboarding() {
         <T c={SOFT} center style={{ marginTop: -8 }}>{match ? 'One of these is on the shared shelf for you. Pick any you like.' : `There’s no ${GENRE_NAME[genre!].toLowerCase()} on the shared shelf yet. Start with one of these, and add your own when you like.`}</T>
         <Side pad={20 + side} gap={10} style={{ marginHorizontal: -(20 + side) }}>
           {[LIBRARY.find((b) => b.genre === genre) ?? ALICE, ...LIBRARY.filter((b) => b !== (LIBRARY.find((x) => x.genre === genre) ?? ALICE))].map((b) => (
-            <Pressable key={b.id} accessibilityRole="radio" aria-checked={b === book} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); buzz('tap'); }} style={{ paddingTop: 6 }}><View style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={100} /></View>{b === book && <Tick style={{ top: 0 }} />}</Pressable>
+            <Pressable key={b.id} accessibilityRole="radio" aria-checked={b === book} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); }} style={{ paddingTop: 6 }}><View style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={100} /></View>{b === book && <Tick style={{ top: 0 }} />}</Pressable>
           ))}
         </Side>
-        <Pressable accessibilityRole="checkbox" aria-checked={own} accessibilityLabel="I’ll add a book of my own after this" onPress={() => { setOwn(!own); buzz('tap'); }} style={[styles.own, own && { borderColor: C.orange, backgroundColor: '#FFF3DC' }]}><Sticker name="add" size={38} /><T k="lead" style={{ flex: 1 }}>I’ll add a book of my own after this</T>{own && <Tick />}</Pressable>
+        <Pressable accessibilityRole="checkbox" aria-checked={own} accessibilityLabel="I’ll add a book of my own after this" onPress={() => { setOwn(!own); }} style={[styles.own, own && { borderColor: C.orange, backgroundColor: '#FFF3DC' }]}><Sticker name="add" size={38} /><T k="lead" style={{ flex: 1 }}>I’ll add a book of my own after this</T>{own && <Tick />}</Pressable>
       </>
     );
   } else if (step === 'goal') page = (
     <>
       <T k="title" center>How much will you read each day?</T>
       <T c={SOFT} center style={{ marginTop: -6 }}>{RULES.safeBeats} beats a day keep {she} well. Your goal fills her belly.</T>
-      {RULES.goals.map((g) => <Pill key={g} sticker={PROMISE[g][1]} title={PROMISE[g][0]} note={`About ${minutes(g * AVERAGE_BEAT_MS)}`} label={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} on={goal === g} right={<T k="head">{g} beats</T>} onPress={() => { const first = goal === null; setGoal(g); buzz('tap'); if (first) show('O10'); }} />)}
+      {RULES.goals.map((g) => <Pill key={g} sticker={PROMISE[g][1]} title={PROMISE[g][0]} note={`About ${minutes(g * AVERAGE_BEAT_MS)}`} label={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} on={goal === g} right={<T k="head">{g} beats</T>} onPress={() => { const first = goal === null; setGoal(g); if (first) show('O10'); }} />)}
     </>
   );
   else if (step === 'ask') page = (

@@ -1,24 +1,24 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { G } from 'react-native-svg';
-import { RULES, shelterDays, shelterFee } from '../care/engine';
+import { RULES, daysLeft, shelterDays, shelterFee } from '../care/engine';
 import { CATS, CAT_IDS, catLabel, type CatId } from '../cat/cats';
 import { idle } from '../cat/player';
 import { HOME } from '../cat/pose';
 import { drawCat } from '../cat/puppet';
+import { OPENING, inOpening, openings } from '../cat/shelf';
 import { NEW_CAT, SIMULATED, buy } from '../services/billing';
-import { buzz } from '../services/buzz';
 import { today } from '../services/clock';
-import { play } from '../services/sound';
 import { ITEM_NAME, LIMITS, useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import type { Owned } from '../state/types';
 import { C, F, R, WORLD } from '../theme';
 import { useCast, useDirector, useStill } from '../ui/cast';
 import { useBox } from '../ui/frame';
+import { useLow } from '../ui/Her';
 import { Icon } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
-import { Belly, Btn, Card, Field, IconBtn, Place, Plate, Row, Section, T } from '../ui/kit';
+import { Belly, Btn, Card, Field, IconBtn, Place, Row, Section, T } from '../ui/kit';
 import { Paper } from '../ui/Paper';
 import { closeSheet, openSheet, say } from '../ui/sheet';
 import { Stage, useKept, useTicks } from '../ui/Stage';
@@ -35,7 +35,8 @@ export const money = (n: number) => `$${n.toFixed(2)}`;
 export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
   const { width, top, bottom, side } = useBox(), cast = useCast(), director = useDirector(false);
   const s = useBilli(), { care, plan, reader } = s, name = s.cat.name, home = care.place === 'home', pad = R.side + side, w = width - pad * 2;
-  useEffect(() => { if (home) director.play('T2'); }, [home, director]);
+  const low = useLow(director, 30);
+  useEffect(() => { if (home && !low) director.play('T2'); }, [home, low, director]);
   const high = top + 322, most = LIMITS[plan.kind], left = Math.max(0, most - plan.used), shelter = care.place === 'shelter' ? <ShelterCard /> : null;
   return (
     <Place value={W}>
@@ -74,7 +75,7 @@ export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
 /** Things standing on a plank. The label on its edge says what they cost, which is nothing. */
 function Shelf({ what, items, w }: { what: string; items: Owned[]; w: number }) {
   const s = useBilli(), cell = Math.floor((w - 20) / 4);
-  const take = (i: Owned) => { s.take(i); buzz('tap'); play('cloth'); say(`${plain(ITEM_NAME[i])} is hers now`); };
+  const take = (i: Owned) => { s.take(i); say(`${plain(ITEM_NAME[i])} is hers now`); };
   return (
     <View style={{ marginTop: 16 }}>
       <T k="caps" c={W.soft} style={{ marginBottom: 2, marginLeft: 4 }}>{what}</T>
@@ -104,7 +105,7 @@ export const Ticket = ({ stub, children }: { stub: ReactNode; children: ReactNod
 );
 
 function ShelterCard() {
-  const { care, reader, cat } = useBilli(), [busy, setBusy] = useState(false), days = shelterDays(care, today()), fee = shelterFee(days), left = Math.max(0, RULES.childGoalDays - care.childGoalDays);
+  const { care, reader, cat } = useBilli(), [busy, setBusy] = useState(false), days = shelterDays(care, today()), wait = daysLeft(care, today()), fee = shelterFee(days), left = Math.max(0, RULES.childGoalDays - care.childGoalDays);
   const pay = async () => {
     setBusy(true);
     const r = await buy({ id: `shelter.${Math.round(fee * 100)}`, price: money(fee), what: `${days} shelter days` });
@@ -122,7 +123,7 @@ function ShelterCard() {
         </>
       ) : (
         <>
-          <T center style={{ marginTop: 4 }}>She’s warm and fed, and this is day {days}. She can stay for {RULES.shelterDaysMax} days, and you pay once, when you bring her home.</T>
+          <T center style={{ marginTop: 4 }}>She’s warm and fed, and this is day {days}. She can wait {wait === 1 ? 'one more day' : `${wait} more days`}, and you pay once, when you bring her home.</T>
           <Btn label={`Bring her home, ${money(fee)}`} disabled={busy} onPress={pay} style={{ marginTop: 12 }} />
           <T k="small" c={C.soft} center style={{ marginTop: 9 }}>Each day adds 20 cents. It never goes above $5.99.{SIMULATED ? ' This is a test version, so nothing is charged.' : ''}</T>
         </>
@@ -138,30 +139,36 @@ function Gone() {
 }
 
 const LAB = CAT_IDS.filter((c) => c !== 'C2');
-/** Five cats on one plank, each breathing at their own pace. */
+/** The shelf they wait on. Each has her own opening and her own tempo, and now and then they all look at you. */
 function Five({ can }: { can: boolean }) {
-  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : LAB), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);
-  const unit = Math.max(560 / width, 1.2), wide = width * unit, step = 106, h = 204;
+  const { width: all, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : LAB), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);
+  const width = all - side * 2, wide = OPENING.step * 5 + 24, h = Math.round((138 / wide) * width), at = list.indexOf(pick);
   return (
     <View>
-      <View>
-        <Svg width={width} height={h} viewBox={`${-wide / 2} ${-(h - 10) * unit} ${wide} ${h * unit}`}>
-          {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * step} 0) scale(0.92)`}><Sitter id={c} i={i} t={t} picked={c === pick} /></G>)}
+      <View style={{ marginHorizontal: side }}>
+        <Svg width={width} height={h} viewBox={`${-wide / 2} -124 ${wide} 138`}>
+          <Paper id="openings" art={useMemo(() => openings(5, at), [at])} />
+          {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * OPENING.step} 0)`}><Waits id={c} i={i} t={t} still={still} /></G>)}
         </Svg>
-        <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
+        <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (12 / wide) * width }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => setPick(c)} style={{ flex: 1, height: h }} />)}</Row>
       </View>
-      <View style={styles.counter} />
-      <View style={{ paddingHorizontal: R.side + side, marginTop: -12, gap: 8 }}>
-        <Plate tilt={-1.2}>{catLabel(pick)}</Plate><T center>{CATS[pick].temper}</T>
-        {can && <Btn label={`Adopt, ${NEW_CAT}`} onPress={() => openSheet(<Adopt id={pick} />, { sticker: 'tag' })} style={{ marginTop: 6 }} />}
+      <View style={{ paddingHorizontal: R.side + side, marginTop: 12 }}>
+        <Card pad={14} round={24}>
+          <Row gap={14}>
+            <View style={styles.her}><Svg width={112} height={158} viewBox="-76 -240 152 214"><Her id={pick} t={t} still={still} /></Svg></View>
+            <View style={{ flex: 1, gap: 5 }}>
+              <T k="head">{catLabel(pick)}</T><T k="small" c={C.soft}>{CATS[pick].temper}</T>
+              {can && <Btn small label={`Adopt, ${NEW_CAT}`} onPress={() => openSheet(<Adopt id={pick} />, { sticker: 'tag' })} style={{ marginTop: 6 }} />}
+            </View>
+          </Row>
+        </Card>
       </View>
     </View>
   );
 }
-
-function Sitter({ id, i, t, picked }: { id: CatId; i: number; t: number; picked: boolean }) {
-  return <Paper id={`s${id}`} art={useKept(drawCat(id, idle({ ...HOME, turn: picked ? 0 : (2 - i) * 0.16, ...(picked ? { eye: 1.15, earL: -3, earR: -3 } : {}) }, t, 1, i * 3), { stage: 2 }))} />;
-}
+const Waits = ({ id, i, t, still }: { id: CatId; i: number; t: number; still: boolean }) => <Paper id={`w${id}`} art={useKept(inOpening(id, t, i, still))} />;
+/** The one being looked at, closer. */
+const Her = ({ id, t, still }: { id: CatId; t: number; still: boolean }) => <Paper id="her" art={useKept(drawCat(id, still ? { ...HOME, turn: 0 } : idle({ ...HOME, turn: 0 }, t, 1, 2), { stage: 2 }))} />;
 
 function Adopt({ id }: { id: CatId }) {
   const [name, setName] = useState('');
@@ -189,5 +196,5 @@ const styles = StyleSheet.create({
   label: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 4, backgroundColor: C.white, paddingHorizontal: 9, paddingVertical: 3, borderBottomWidth: 2, borderBottomColor: 'rgba(31,29,23,0.16)' },
   tear: { flex: 1, borderLeftWidth: 2, borderLeftColor: '#E4D6B5', borderStyle: 'dashed', marginVertical: 10 },
   bite: { position: 'absolute', left: -10, width: 22, height: 22, borderRadius: 11, backgroundColor: W.field },
-  counter: { height: 24, backgroundColor: C.wood, borderTopWidth: 5, borderTopColor: '#C08B52', borderBottomWidth: 6, borderBottomColor: C.woodDark },
+  her: { width: 112, height: 158, borderRadius: 18, backgroundColor: '#C9D6D6', overflow: 'hidden' },
 });

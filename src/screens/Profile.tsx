@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { AVERAGE_BEAT_MS, minutes } from '../books/pace';
 import { RULES } from '../care/engine';
 import { REGIONS } from '../care/sky';
-import { PLANS, SIMULATED, restore } from '../services/billing';
+import { PLANS, SIMULATED } from '../services/billing';
 import { buzz } from '../services/buzz';
 import { PRIVACY, TERMS, visit } from '../services/links';
 import { askToNotify, planAhead } from '../services/notify';
@@ -12,7 +12,7 @@ import { useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import { C, F, R, WORLD } from '../theme';
 import { useBox } from '../ui/frame';
-import { forParent } from '../ui/gate';
+import { forParent, restorePurchases } from '../ui/gate';
 import { Card, Chevron, Chip, Edge, Line, Place, Row, Section, StickerBtn, T, Toggle } from '../ui/kit';
 import { Logo } from '../ui/Logo';
 import { BAR, BarStrip } from '../ui/Pager';
@@ -95,7 +95,7 @@ export function Profile({ active }: { active: boolean }) {
             <Group title="Your plan">
               <Line sticker="plan" title={plan.kind === 'none' ? 'No plan' : plan.kind === 'trial' ? 'Trial' : PLANS[plan.kind].name} note={planLine} onPress={() => useNav.getState().show({ id: 'plans' })} />
               {(plan.kind === 'reader' || plan.kind === 'plus') && !plan.cancelled && <Line sticker="clock" title="Stop renewing" note={SIMULATED ? 'In this test version, it stops right here' : 'Opens your phone’s store settings'} onPress={() => forParent(() => { if (SIMULATED) { s.cancelPlan(); say(`${cat.name} stays awake until ${longDate(plan.until)}`); } else openStore(); })} />}
-              <Line sticker="shop" title="Restore purchases" last onPress={async () => say((await restore()) === 'restored' ? 'Your plan is back' : 'There was nothing to restore')} />
+              <Line sticker="shop" title="Restore purchases" last onPress={restorePurchases} />
             </Group>
 
             <Group title="Your data">

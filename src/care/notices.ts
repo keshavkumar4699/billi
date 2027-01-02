@@ -1,4 +1,4 @@
-import { RULES, addDays, dayKey, daysBetween, type Care, type Goal } from './engine.ts';
+import { RULES, addDays, advance, dayKey, daysBetween, type Care, type Context } from './engine.ts';
 
 /**
  * Every notification the app would send if the reader didn't come back,
@@ -6,11 +6,15 @@ import { RULES, addDays, dayKey, daysBetween, type Care, type Goal } from './eng
  */
 export type Notice = { key: string; at: Date; body: string; rank: number; always?: boolean };
 export type Reader = {
-  cat: string; child: boolean; goal: Goal; care: Care;
+  cat: string; care: Care;
+  /** What the care rules need to know: the goal, child mode, today's weather and her companion. */
+  ctx: Omit<Context, 'paused'>;
   /** The hour they usually read. */
   hour: number;
   quiet: { from: number; to: number };
   plan: { kind: 'trial' | 'reader' | 'plus' | 'none'; until: string; cancelled?: boolean };
+  /** Messages that have already gone out, each with its day. */
+  sent?: Record<string, string>;
 };
 
 const inQuiet = (h: number, q: Reader['quiet']) => (q.from === q.to ? false : q.from < q.to ? h >= q.from && h < q.to : h >= q.from || h < q.to);
@@ -18,48 +22,69 @@ const inQuiet = (h: number, q: Reader['quiet']) => (q.from === q.to ? false : q.
 export const awake = (h: number, q: Reader['quiet']) => (inQuiet(h, q) ? q.to : h);
 
 const when = (day: string, hour: number) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, hour, 10); };
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+/** Her last day at the shelter is the thirtieth, and the reader hears about it a week before. */
+const WEEK = 7, AHEAD = 70;
 
+/**
+ * Lives the coming days as the care rules would if nobody read, and writes down what the reader should hear about.
+ * Day n of hunger is the day on which she has n missed days.
+ */
 export function planNotices(r: Reader, now: Date): Notice[] {
-  const today = dayKey(now), { care, cat, quiet } = r, hour = awake(r.hour, quiet), morning = awake(9, quiet);
+  const today = dayKey(now), { cat, quiet, plan } = r, { child, friend } = r.ctx, hour = awake(r.hour, quiet), morning = awake(9, quiet);
   const out: Notice[] = [];
   const add = (key: string, day: string, h: number, rank: number, body: string, always = false) => {
     const at = when(day, h);
     if (at > now) out.push({ key, at, body, rank, always });
   };
-  const paused = r.plan.kind === 'none';
-  // With the sitter on, hunger waits until the banked days run out.
-  const sitter = care.sitter.on ? care.sitter.days : 0;
-  const safeToday = care.beatsToday >= RULES.safeBeats;
-  /** The day on which she has gone n days without food. */
-  const hungryDay = (n: number) => addDays(today, n - care.missed - 1 + (safeToday ? 1 : 0) + sitter);
-  const planEnds = paused ? today : r.plan.until;
-  /** A lapsed plan pauses her, so nothing bad is announced after it. */
-  const counts = (day: string) => !paused && ((r.plan.kind !== 'trial' && !r.plan.cancelled) || day <= planEnds);
+  const renews = (plan.kind === 'reader' || plan.kind === 'plus') && !plan.cancelled;
+  /** A lapsed plan pauses her, so nothing bad happens, or is announced, after it. */
+  const paused = (day: string) => plan.kind === 'none' || (!renews && day > plan.until);
+  /** Said only once while they are away. */
+  const said = (key: string) => !!r.sent?.[key] && daysBetween(r.sent[key], today) < WEEK;
 
-  if (care.place === 'home') {
-    const first = hungryDay(Math.max(1, care.missed + 1));
-    if (care.missed < 5 && counts(first)) add('waiting', first, hour, 3, `${cat} is waiting by your book.`);
-    const six = hungryDay(6);
-    if (care.missed < 6 && counts(six)) add('weak', six, hour, 6, r.child ? `${cat} is very tired. Tomorrow she’ll rest at the shelter until you’re back.` : `${cat} is very weak. She goes to the shelter tomorrow, where a daily fee applies. Send her now?`);
-    const gone = addDays(hungryDay(RULES.shelterOn), 1);
-    if (counts(gone)) add('shelter', gone, morning, 7, r.child ? `${cat} is safe at the shelter. Read for 3 days to bring her home.` : `${cat} is safe at the shelter.`);
-    if (!r.child && counts(addDays(gone, RULES.shelterDaysMax - 7))) add('loss', addDays(gone, RULES.shelterDaysMax - 7), morning, 9, `${cat} can only wait one more week.`, true);
-    if (sitter > 0 && counts(addDays(today, sitter + (safeToday ? 1 : 0)))) add('sitterDone', addDays(today, sitter + (safeToday ? 1 : 0)), morning, 4, `The sitter’s last day is over. ${cat} is looking for you now.`);
-    if (care.streak >= 3 && care.beatsToday < r.goal) add('streak', addDays(today, 1), morning, 2, `Your ${care.streak}-day streak has ended. ${cat} kept your page.`);
-  } else if (care.place === 'shelter' && !r.child && !paused) {
-    const left = RULES.shelterDaysMax - daysBetween(care.shelterSince!, today);
-    if (left > 7) add('loss', addDays(today, left - 7), morning, 9, `${cat} can only wait one more week.`, true);
+  let care = r.care;
+  for (let i = 0; i < AHEAD && care.place !== 'gone'; i++) {
+    const day = care.day;
+    if (care.place === 'home' && !paused(day) && care.beatsToday < RULES.safeBeats && !friend?.(day)) {
+      if (care.missed === 1 && care.missedOn === day) add('waiting', day, hour, 3, `${cat} is waiting by your book.`);
+      if (care.missed === RULES.askOn) add('weak', day, hour, 6, child ? `${cat} is very tired. Tomorrow she’ll rest at the shelter until you’re back.` : `${cat} is very weak. She goes to the shelter tomorrow, where a daily fee applies. Send her now?`);
+      // The sitter is offered after the first day, before she gets weak, and the reader decides.
+      if (!friend && care.missed >= 2 && care.missed < RULES.weakFrom && care.sitter.days > 0 && !care.sitter.on && !said('sitterOffer')) add('sitterOffer', day, hour, 3, `You have ${days(care.sitter.days)} of sitting saved. Shall someone read to ${cat} while you’re away?`);
+    }
+    const before = care, next = advance(care, addDays(day, 1), { ...r.ctx, paused: paused(day), raining: i === 0 && r.ctx.raining });
+    care = next.care;
+    const tomorrow = care.day, had = (e: (typeof next.events)[number]) => next.events.includes(e);
+    if (paused(tomorrow)) continue;
+    if (had('sick')) add('sick', tomorrow, morning, 4, `${cat} caught a cold in the rain. Five beats make her well again.`);
+    if (had('shelter')) add('shelter', tomorrow, morning, 7, child ? `${cat} is safe at the shelter. Read for 3 days to bring her home.` : `${cat} is safe at the shelter.`);
+    if (had('streakBroken')) add('streak', tomorrow, morning, 2, `Your ${before.streak}-day streak has ended. ${cat} kept your page.`);
+    if (had('sitterUsed') && !care.sitter.days) add('sitterDone', tomorrow, morning, 4, `The sitter’s last day is over. ${cat} is looking for you now.`);
+    else if (had('sitterUsed') && !said('sitterStarts')) add('sitterStarts', tomorrow, morning, 4, `The sitter has started. ${cat} was read to yesterday, and ${days(care.sitter.days)} ${care.sitter.days === 1 ? 'is' : 'are'} left.`);
+    if (care.place === 'shelter' && !child && daysBetween(care.shelterSince!, tomorrow) === RULES.shelterDaysMax - WEEK) add('loss', tomorrow, morning, 9, `${cat} can only wait one more week.`, true);
   }
 
-  if (r.plan.kind === 'trial') add('trialEnds', r.plan.until, morning, 5, `Your trial ends today. ${cat} will sleep until you choose a plan. Nothing bad happens to her.`);
-  if (r.plan.kind === 'reader' || r.plan.kind === 'plus') add('renews', addDays(r.plan.until, -3), morning, 5, r.plan.cancelled ? `Your plan ends in 3 days. ${cat} will sleep until you choose one again.` : 'Your plan renews in 3 days.');
+  if (plan.kind === 'trial') {
+    const from = addDays(plan.until, -RULES.trialDays), begun = `Your ${RULES.trialDays} free days have started. ${cat} is ready for a story.`;
+    // On the first evening, or the next morning when they met later than that.
+    if (!r.sent?.trialStarts) { if (when(from, hour) > now) add('trialStarts', from, hour, 1, begun); else add('trialStarts', addDays(from, 1), morning, 1, begun); }
+    add('trialEnds', plan.until, morning, 5, `Your trial ends today. ${cat} will sleep until you choose a plan. Nothing bad happens to her.`);
+  }
+  if (plan.kind === 'reader' || plan.kind === 'plus') {
+    add('renews', addDays(plan.until, -3), morning, 5, plan.cancelled ? `Your plan ends in 3 days. ${cat} will sleep until you choose one again.` : 'Your plan renews in 3 days.');
+    if (plan.cancelled) add('lapsed', addDays(plan.until, 1), morning, 5, `Your plan has ended. ${cat} is asleep, safe and warm, until you choose one again.`);
+  }
+  return onePerDay(out, r.sent);
+}
 
-  // One a day, and the most important one wins. The loss warning is always sent.
-  const best = new Map<string, Notice>();
-  for (const n of out) {
+/** One a day, and the most important one wins. What has already gone out today counts too. The loss warning is always sent. */
+function onePerDay(list: Notice[], sent: Record<string, string> = {}): Notice[] {
+  const best = new Map<string, Notice>(), used = new Set(Object.values(sent));
+  for (const n of list) {
     if (n.always) { best.set(`${n.key}!`, n); continue; }
     const day = dayKey(n.at), held = best.get(day);
-    if (!held || n.rank > held.rank) best.set(day, n);
+    if (!used.has(day) && (!held || n.rank > held.rank)) best.set(day, n);
   }
-  return [...best.values()].sort((a, b) => +a.at - +b.at);
+  const once = new Set<string>();
+  return [...best.values()].sort((a, b) => +a.at - +b.at).filter((n) => !once.has(n.key) && once.add(n.key));
 }

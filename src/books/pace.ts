@@ -55,3 +55,8 @@ export function fitSize(text: string, width: number, height: number, wanted: num
   while (s > 15 && rows(s) * Math.round(s * leading) > height) s -= 0.5;
   return s;
 }
+
+/** How long a beat takes to slide into place. */
+export const TURN_MS = 230;
+/** When her mood may start, counted from the turn: 0.3 seconds after the beat settles. After a quick swipe, one beat has to stay for a second first. */
+export const moodAfter = (stayed: number) => (stayed < 1000 ? 1000 : TURN_MS + 300);

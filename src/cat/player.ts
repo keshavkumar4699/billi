@@ -6,7 +6,7 @@ import { GIFT_ART } from './items.ts';
 import { HOME, blend, type Pose } from './pose.ts';
 import { PROP, drawProp, type PropState } from './props.ts';
 import { drawCat, faceAt, standingHeight, type Item, type Look } from './puppet.ts';
-import { SCENES, type Cam, type Scene, type SceneId } from './scenes.ts';
+import { SCENES, type Cam, type Key, type Scene, type SceneId } from './scenes.ts';
 import type { Weather } from './sets.ts';
 
 export type Frame = { cat: Pose; pal: Pose | null; cam: Cam; props: Record<string, PropState> };
@@ -40,32 +40,27 @@ export function mixFrames(a: Frame, b: Frame, t: number, tailT = t): Frame {
 }
 
 /** The spec's six frames carry the scene; this draws the ones between. */
-export function sample(scene: Scene, at: number): { frame: Frame; done: boolean } {
-  const { keys } = scene, n = keys.length, last = keys[n - 1];
-  let t = at, done = false;
-  if (at >= scene.length) {
-    done = scene.then !== 'loop';
-    if (scene.then === 'loop') {
-      t = at % scene.length;
-      // Close the loop over the last moments instead of cutting.
-      const gap = Math.max(0.3, scene.length - last.t);
-      if (t < 0.3 && at > scene.length) return { frame: mixFrames(last, keys[0], ease(Math.min(1, t / 0.3))), done };
-      void gap;
-    } else if (scene.then === 'hold') {
-      // Frames 5 and 6 breathe into each other until something else happens.
-      const beat = Math.max(1.1, (last.t - keys[n - 2].t) * 2), u = (Math.cos(((at - scene.length) / beat) * Math.PI) + 1) / 2;
-      const calm = n > 1 && samePlace(keys[n - 2], last) ? mixFrames(keys[n - 2], last, u) : last;
-      return { frame: calm, done };
-    } else t = scene.length;
+export function sample(scene: Scene, at: number, path: Key[] = scene.path): { frame: Frame; done: boolean } {
+  const done = at >= scene.length, n = path.length, last = path[n - 1];
+  if (done && scene.then === 'hold') {
+    // Frames 5 and 6 breathe into each other until something else happens.
+    const beat = Math.max(1.1, (last.t - path[n - 2].t) * 2), u = (Math.cos(((at - scene.length) / beat) * Math.PI) + 1) / 2;
+    return { frame: n > 1 && samePlace(path[n - 2], last) ? mixFrames(path[n - 2], last, u) : last, done };
   }
+  return { frame: between(path, done && scene.then === 'loop' ? at % scene.length : at), done };
+}
+
+/** The drawing at one moment on the way from pose to pose. */
+export function between(path: Key[], t: number): Frame {
+  const n = path.length;
   let i = 0;
-  while (i < n - 1 && keys[i + 1].t <= t) i++;
-  if (i >= n - 1) return { frame: last, done };
-  const a = keys[i], b = keys[i + 1], gap = b.t - a.t;
+  while (i < n - 1 && path[i + 1].t <= t) i++;
+  if (i >= n - 1) return path[n - 1];
+  const a = path[i], b = path[i + 1], gap = b.t - a.t;
   // Short gaps move the whole way. Long ones wait, then move: pose to pose.
   const move = Math.min(gap, Math.max(0.3, Math.min(0.85, gap * 0.62)));
   const u = (t - (b.t - move)) / move, lag = Math.min(0.14, move * 0.4) / move;
-  return { frame: mixFrames(a, b, ease(Math.max(0, Math.min(1, u))), ease(Math.max(0, Math.min(1, u - lag * (1 - Math.max(0, u)))))), done };
+  return mixFrames(a, b, ease(Math.max(0, Math.min(1, u))), ease(Math.max(0, Math.min(1, u - lag * (1 - Math.max(0, u))))));
 }
 
 const samePlace = (a: Frame, b: Frame) => a.cat.body === b.cat.body && Math.abs(a.cat.x - b.cat.x) < 12 && Math.abs(a.cat.y - b.cat.y) < 12 && Math.abs(a.cat.h - b.cat.h) < 0.16 && Math.abs(a.cat.s - b.cat.s) < 0.1;

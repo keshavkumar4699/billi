@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import { buzz } from '../services/buzz';
 import { useBilli } from '../state/store';
 import { TABS, useNav } from '../state/nav';
 import { C } from '../theme';
@@ -32,7 +31,7 @@ export function Guide() {
   useEffect(() => { if (on) { at.setValue(still ? 1 : 0); Animated.timing(at, { toValue: 1, duration: 260, delay: 160, useNativeDriver: true }).start(); } }, [on, step, still, at]);
   if (!on) return null;
   const end = () => { useBilli.getState().seen_('guide'); useNav.setState({ guide: false, tab: 0 }); const run = afterGuide.run; afterGuide.run = null; run?.(); };
-  const next = () => { buzz('tap'); if (step + 1 >= SAYS.length) { end(); return; } setStep(step + 1); useNav.setState({ tab: step + 1 }); };
+  const next = () => { if (step + 1 >= SAYS.length) { end(); return; } setStep(step + 1); useNav.setState({ tab: step + 1 }); };
   const [sign, title, line] = SAYS[step], last = step === SAYS.length - 1;
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>

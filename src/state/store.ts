@@ -57,7 +57,7 @@ const fresh = (): Data => {
     owned: ['cushion', 'blanket'],
     plan: { kind: 'trial', yearly: false, since: day, until: addDays(day, RULES.trialDays), month: day.slice(0, 7), used: 0 },
     prefs: { push: false, quiet: { from: 22, to: 8 }, sound: true, buzz: true, text: 1, still: false, weather: 'seasons', region: 'north' },
-    moments: [], counted: { day, keys: [] }, log: {}, live: null, friend: null, seen: [], skipped: 0, force: null,
+    moments: [], counted: { day, keys: [] }, log: {}, live: null, friend: null, pushes: { planned: [], sent: {} }, greeted: '', seen: [], skipped: 0, force: null,
   };
 };
 
@@ -114,6 +114,7 @@ export function skyOf(s: Data, day = today()): Sky {
 export const contextOf = (s: Data): Context => ({
   goal: s.reader.goal, child: s.reader.child, paused: s.plan.kind === 'none',
   raining: skyOf(s, s.care.day).weather === 'rain', coat: s.cat.wear.includes('raincoat'),
+  friend: s.friend ? () => !!s.friend?.reads : undefined,
 });
 export const startOf = (b: BookMeta, chapter: number) => b.chapterSizes.slice(0, chapter).reduce((a, n) => a + n, 0);
 export const lengthOf = (b: BookMeta) => startOf(b, b.chapterSizes.length);

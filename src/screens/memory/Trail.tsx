@@ -17,7 +17,6 @@ import type { Kept, Progress, Word } from '../../state/types';
 import { C, F } from '../../theme';
 import { useLook } from '../../ui/cast';
 import { Cover } from '../../ui/Cover';
-import { useBox } from '../../ui/frame';
 import { Btn, Card, Progress as Track, Row, T } from '../../ui/kit';
 import { Postcard } from '../../ui/LandView';
 import { Paper } from '../../ui/Paper';

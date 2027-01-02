@@ -7,6 +7,7 @@ import { group, paw } from '../../cat/draw';
 import { useBilli } from '../../state/store';
 import { C, F, R } from '../../theme';
 import { useCast, useDirector, useLook } from '../../ui/cast';
+import { useLow } from '../../ui/Her';
 import { Icon } from '../../ui/icons';
 import { Bar, Row, T, usePlace } from '../../ui/kit';
 import { Paper } from '../../ui/Paper';
@@ -32,9 +33,9 @@ function Stamp() {
 
 /** The reader's library card. Her photo won't hold still, and she is politely bored by all this. */
 export function LibraryCard({ active, width }: { active: boolean; width: number }) {
-  const s = useBilli(), { reader, cat, care, plan, log, done, prefs } = s, place = usePlace(), look = useLook(), plain = useMemo(() => ({ ...look, plain: true, night: false }), [look]), cast = useCast(), director = useDirector(true, 70), [tab, setTab] = useState<Tab>('about');
-  const here = care.place === 'home' && plan.kind !== 'none', days = Object.values(log), beats = days.reduce((n, d) => n + d.beats, 0), ms = days.reduce((n, d) => n + d.ms, 0), inner = width - 32;
-  useEffect(() => { if (active && here) director.play('T4', { delay: 0.3 }); }, [active, here, director]);
+  const s = useBilli(), { reader, cat, care, log, done, prefs } = s, place = usePlace(), look = useLook(), plain = useMemo(() => ({ ...look, plain: true, night: false }), [look]), cast = useCast(), director = useDirector(true, 70), [tab, setTab] = useState<Tab>('about');
+  const here = care.place === 'home', low = useLow(director, 50), days = Object.values(log), beats = days.reduce((n, d) => n + d.beats, 0), ms = days.reduce((n, d) => n + d.ms, 0), inner = width - 32;
+  useEffect(() => { if (active && here && !low) director.play('T4', { delay: 0.3 }); }, [active, here, low, director]);
   const since = new Date(`${(s.past[0]?.from ?? cat.met)}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const body: Record<Tab, ReactNode> = {
     about: <Row gap={9}>{[[beats.toLocaleString(), beats === 1 ? 'beat read' : 'beats read'], [ms < 3_600_000 ? `${Math.round(ms / 60_000)} min` : `${(ms / 3_600_000).toFixed(ms < 36_000_000 ? 1 : 0).replace('.0', '')} h`, 'with a book'], [String(done.length), done.length === 1 ? 'book finished' : 'books finished']].map(([n, l]) => <View key={l} style={styles.fact}><T k="head" center numberOfLines={1} maxFontSizeMultiplier={1.1}>{n}</T><T k="tiny" c={C.soft} center>{l}</T></View>)}</Row>,

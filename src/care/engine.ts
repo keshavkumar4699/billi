@@ -34,6 +34,8 @@ export type Care = {
   day: string;
   beatsToday: number;
   missed: number;
+  /** The morning on which that number last went up. */
+  missedOn: string | null;
   streak: number;
   bestStreak: number;
   place: 'home' | 'shelter' | 'gone';
@@ -45,7 +47,8 @@ export type Care = {
   rainDebt: number;
   /** Brought in from today's weather by the reader, or only just home. */
   indoors: boolean;
-  sitter: { on: boolean; days: number; extra: number };
+  /** Days saved, beats towards the next one, and days used so far. */
+  sitter: { on: boolean; days: number; extra: number; used?: number };
   totalBeats: number;
   totalMs: number;
 };
@@ -57,6 +60,8 @@ export type Context = {
   paused: boolean;
   raining: boolean;
   coat: boolean;
+  /** Her companion's reader: true for a day on which they read enough for both cats. Left out when she has no companion. */
+  friend?: (day: string) => boolean;
 };
 
 export type CareEvent =
@@ -74,7 +79,7 @@ export const daysBetween = (from: string, to: string) => Math.round((at(to) - at
 
 export function newCare(day: string): Care {
   return {
-    day, beatsToday: 0, missed: 0, streak: 0, bestStreak: 0,
+    day, beatsToday: 0, missed: 0, missedOn: null, streak: 0, bestStreak: 0,
     place: 'home', shelterSince: null, childGoalDays: 0, shyUntil: null,
     sick: false, rainDebt: 0, indoors: false,
     sitter: { on: false, days: RULES.sitterStarter, extra: 0 },
@@ -88,8 +93,9 @@ export const stageOf = (totalMs: number): Stage =>
 export const goalShare = (c: Care, goal: Goal) => Math.min(1, c.beatsToday / goal);
 
 export type Condition = 'thriving' | 'hungry' | 'weak';
+/** Five beats get her back on her feet for the day, though only a full goal clears the days she missed. */
 export const condition = (c: Care): Condition =>
-  c.missed >= RULES.weakFrom ? 'weak' : c.missed > 0 && c.beatsToday < RULES.safeBeats ? 'hungry' : 'thriving';
+  !c.missed || c.beatsToday >= RULES.safeBeats ? 'thriving' : c.missed >= RULES.weakFrom ? 'weak' : 'hungry';
 
 /** One beat that stayed on screen long enough to be read. */
 export function readBeat(before: Care, ctx: Context, ms: number): Step {
@@ -175,19 +181,23 @@ export function advance(before: Care, today: string, ctx: Context): Step {
   return { care: c, events };
 }
 
-function closeHomeDay(c: Care, _ctx: Context, leftInRain: boolean, events: CareEvent[]) {
-  if (c.beatsToday >= RULES.safeBeats) return;
-  if (c.sitter.on && c.sitter.days > 0) {
+function closeHomeDay(c: Care, ctx: Context, leftInRain: boolean, events: CareEvent[]) {
+  // Either reader keeps both cats safe.
+  if (c.beatsToday >= RULES.safeBeats || ctx.friend?.(c.day)) return;
+  // The sitter is only for a cat without a companion.
+  if (!ctx.friend && c.sitter.on && c.sitter.days > 0) {
     c.sitter.days -= 1;
+    c.sitter.used = (c.sitter.used ?? 0) + 1;
     if (c.sitter.days === 0) c.sitter.on = false;
     events.push('sitterUsed');
     return;
   }
   c.missed += 1;
+  c.missedOn = addDays(c.day, 1);
   events.push('missed');
   if (leftInRain) {
-    c.missed += 1;
-    c.rainDebt += 1;
+    // Rain never takes her past the day on which the reader is asked.
+    if (c.missed < RULES.askOn) { c.missed += 1; c.rainDebt += 1; }
     c.sick = true;
     events.push('sick');
   }
@@ -206,6 +216,9 @@ export const bringHome = (c: Care, day: string): Care => ({ ...c, ...home(c, day
 /** The day she arrives counts as the first day. */
 export const shelterDays = (c: Care, today: string) =>
   c.place === 'shelter' && c.shelterSince ? Math.max(1, daysBetween(c.shelterSince, today) + 1) : 0;
+
+/** Adults only: the days she can still wait there, today included. */
+export const daysLeft = (c: Care, today: string) => (c.place === 'shelter' && c.shelterSince ? Math.max(0, RULES.shelterDaysMax - daysBetween(c.shelterSince, today)) : 0);
 
 /** 20 cents a day, fitted to Apple's price steps: $0.29 for one day, $5.99 at most. */
 export const shelterFee = (days: number) =>

@@ -1,5 +1,5 @@
 import { C, WORLD } from '../theme.ts';
-import { card, dot, fill, group, heartPath, line, move, oval, paw, seeded, starPath, type Art, type Node } from './draw.ts';
+import { card, dot, fill, group, line, move, oval, paw, seeded, type Art, type Node } from './draw.ts';
 import { ITEM_ART } from './items.ts';
 import type { SetId } from './scenes.ts';
 

@@ -4,7 +4,9 @@ import { LIBRARY, findBook } from '../books/library';
 import { MEMORIES } from '../care/lore';
 import { LANDS } from '../cat/lands';
 import type { StickerName } from '../cat/stickers';
+import { RULES } from '../care/engine';
 import { isNight } from '../services/clock';
+import { lowScene } from '../state/her';
 import { lengthOf, useBilli } from '../state/store';
 import { SPOTS, useNav, type Spot } from '../state/nav';
 import { C, F, R } from '../theme';
@@ -24,18 +26,18 @@ const PART: Record<Spot, [StickerName, string]> = { trail: ['map', 'Trail'], boo
 
 /** A journey. The book being read is the land she walks through, and everything kept lies along the way. */
 export function Memory({ active }: { active: boolean }) {
-  const { width, height, top, bottom, side } = useBox(), s = useBilli(), { care, cat, reader, plan, kept, words, uploads, current, done } = s, cast = useCast(), still = useStill(), spot = useNav((n) => n.spot);
+  const { width, height, top, bottom, side } = useBox(), s = useBilli(), { care, cat, reader, kept, words, uploads, current, done } = s, cast = useCast(), still = useStill(), spot = useNav((n) => n.spot);
   const book = findBook(current, uploads) ?? LIBRARY[0], land = LANDS[book.genre], W = worldOf(land), night = isNight();
   const n = care.beatsToday, goal = reader.goal, home = care.place === 'home', fed = n >= goal;
-  const doing = !home ? 'away' : plan.kind === 'none' ? 'sleep' : fed ? 'camp' : 'walk';
+  const low = lowScene(s), doing = !home ? 'away' : low === 'N10' ? 'sleep' : low ?? (fed ? 'camp' : 'walk');
   const hero = Math.round(height * 0.52), y = useRef(new Animated.Value(0)).current, scroll = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null), [listY, setListY] = useState(0);
 
   // Coming here for something in particular, such as her memorial.
   const was = useRef(spot);
   useEffect(() => { if (was.current !== spot) { was.current = spot; if (active) scroll.current?.scrollTo({ y: Math.max(0, listY - 14), animated: true }); } }, [spot]);
 
-  const title = !home ? (care.place === 'gone' ? 'The trail is quiet' : 'The trail is waiting') : doing === 'sleep' ? `${cat.name} is asleep at camp` : doing === 'camp' ? `${cat.name} has made camp` : 'Exploring';
-  const line = care.place === 'gone' ? 'Everything you found together is still here.' : !home ? `${cat.name} comes back to this spot when she’s home.` : doing === 'sleep' ? 'She sets out again when you choose a plan.' : doing === 'camp' ? `${n} beats walked today. There’s always more path.` : n ? `${goal - n} more ${goal - n === 1 ? 'beat' : 'beats'} to tonight’s camp.` : `Tonight’s camp is ${goal} beats away.`;
+  const title = !home ? (care.place === 'gone' ? 'The trail is quiet' : 'The trail is waiting') : doing === 'sleep' ? `${cat.name} is asleep at camp` : doing === 'camp' ? `${cat.name} has made camp` : doing === 'walk' ? 'Exploring' : doing === 'W10' ? `${cat.name} has a cold` : `${cat.name} is too hungry to walk`;
+  const line = care.place === 'gone' ? 'Everything you found together is still here.' : !home ? `${cat.name} comes back to this spot when she’s home.` : doing === 'sleep' ? 'She sets out again when you choose a plan.' : low ? `She’s waiting by the path. ${RULES.safeBeats - n} ${RULES.safeBeats - n === 1 ? 'beat gets' : 'beats get'} her going again.` : doing === 'camp' ? `${n} beats walked today. There’s always more path.` : n ? `${goal - n} more ${goal - n === 1 ? 'beat' : 'beats'} to tonight’s camp.` : `Tonight’s camp is ${goal} beats away.`;
   const p = s.books[book.id], share = shareOf(book, p), again = !!p?.finished, left = Math.max(0, lengthOf(book) - Math.round(share * lengthOf(book))), chapter = Math.min((p?.chapter ?? 0) + 1, book.chapterSizes.length), next = !again && done.length < MEMORIES.length;
   const mine = kept.filter((k) => k.book === book.id), of = (k: string) => mine.filter((x) => x.kind === k).length;
   const found: [StickerName, number, string, Spot][] = ([['mark', of('quote'), 'quotes', 'keepsakes'], ['note', of('note'), 'notes', 'keepsakes'], ['heart', of('like'), 'likes', 'keepsakes'], ['pin', of('pin'), 'pins', 'keepsakes'], ['words', words.filter((w) => w.book === book.id).length, 'words', 'words']] as [StickerName, number, string, Spot][]).filter((f) => f[1] > 0);

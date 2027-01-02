@@ -7,7 +7,7 @@ import { GENRES, type BookMeta } from '../../books/types';
 import { GENRE_NAME } from '../../care/lore';
 import { LANDS } from '../../cat/lands';
 import { removeText } from '../../services/files';
-import { booksLeft, makeBook, pickBook, useJob } from '../../state/jobs';
+import { booksLeft, jobLine, makeBook, pickBook, useJob } from '../../state/jobs';
 import { useNav } from '../../state/nav';
 import { lengthOf, startOf, useBilli } from '../../state/store';
 import type { Progress } from '../../state/types';
@@ -84,7 +84,7 @@ export function JobSheet() {
     <View style={{ gap: 12 }}>
       <View style={{ borderRadius: 22, overflow: 'hidden' }}><Stage director={director} set="ROOM" look={{ weather: 'clear', night: false }} cast={cast} width={w} height={210} floor={34} zoom={1.1} clear={8} /></View>
       <T k="title" center>{job.state === 'working' ? 'Getting your book ready' : job.state === 'ready' ? `${job.title} is ready` : 'This one didn’t work'}</T>
-      {job.state === 'working' && <><Track share={share} text={job.total ? `${job.done} / ${job.total}` : 'Opening'} label={`${job.done} of ${job.total} chapters ready`} /><T c={soft} center>{job.total ? `Chapter ${Math.min(job.total, job.done + 1)} of ${job.total}. You can close this and carry on reading.` : 'Opening the file'}</T></>}
+      {job.state === 'working' && <><Track share={share} text={job.total ? `${job.done} / ${job.total}` : 'Opening'} label={`${job.done} of ${job.total} chapters ready`} /><T c={soft} center>{jobLine(job)}.{job.total ? ' You can close this and carry on reading.' : ''}</T></>}
       {job.why && <T center>{job.why}</T>}
       {job.state === 'ready' && <Btn label="Start reading" onPress={() => { const b = findBook(job.id, useBilli.getState().uploads); useJob.setState({ job: null }); if (b) openBook(b); }} />}
       {job.state === 'failed' && <Btn label="Try another file" onPress={() => { useJob.setState({ job: null }); closeSheet(); void addBook(); }} />}

@@ -4,7 +4,7 @@ import { LIBRARY, findBook } from '../books/library';
 import type { BookMeta } from '../books/types';
 import { GIFTS } from '../care/lore';
 import type { Item as Wearable } from '../cat/puppet';
-import { useJob } from '../state/jobs';
+import { jobLine, useJob } from '../state/jobs';
 import { useNav } from '../state/nav';
 import { ITEM_NAME, LIMITS, SLOT, useBilli } from '../state/store';
 import type { Progress } from '../state/types';
@@ -12,6 +12,7 @@ import { C, F, R, WORLD } from '../theme';
 import { useCast, useDirector, useLook } from '../ui/cast';
 import { Cover } from '../ui/Cover';
 import { useBox } from '../ui/frame';
+import { useBedtime, useLow } from '../ui/Her';
 import { Icon } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
 import { Board, Card, CheckBtn, Chip, Edge, Field, IconBtn, Item, Line, Place, Plate, Progress as Track, Row, Side, StickerBtn, Strip, T, Tile } from '../ui/kit';
@@ -32,7 +33,9 @@ export function Inventory({ active }: { active: boolean }) {
   const { width, top, bottom, side } = useBox(), look = useLook(), cast = useCast({ night: look.night }), director = useDirector();
   const books = useBilli((s) => s.books), uploads = useBilli((s) => s.uploads), current = useBilli((s) => s.current), name = useBilli((s) => s.cat.name), away = useBilli((s) => s.care.place !== 'home'), job = useJob((s) => s.job);
   const [part, setPart] = useState<Part>('books');
-  useEffect(() => { if (active) director.play('T3'); }, [active, director]);
+  const low = useLow(director, 50);
+  useEffect(() => { if (active && !low) director.play('T3'); }, [active, low, director]);
+  useBedtime(director, active && !away, 20);
 
   const now = findBook(current, uploads) ?? LIBRARY[0], p = books[now.id], share = shareOf(now, p), pad = R.side + side, high = top + 268;
   return (
@@ -62,7 +65,7 @@ export function Inventory({ active }: { active: boolean }) {
               <View style={{ marginTop: 12, borderRadius: 14, backgroundColor: '#F3E6C8', padding: 1.5 }}><Track share={share} text={`${Math.round(share * 100)}%`} label={`${Math.round(share * 100)}% read`} /></View>
               <View pointerEvents="none" style={{ position: 'absolute', right: 2, top: -24 }}><Sticker name="mark" size={50} edge={5} /></View>
             </Card>
-            {job && <Item sticker={job.state === 'failed' ? 'help' : 'clock'} title={job.title} note={job.state === 'working' ? (job.total ? `Sorting chapter ${Math.min(job.total, job.done + 1)} of ${job.total}` : 'Opening the file') : job.state === 'ready' ? 'Ready to read' : job.state === 'asking' ? 'Waiting for your answer' : 'It didn’t work. Tap to see why.'} label={`${job.title}, see progress`} onPress={openJob} />}
+            {job && <Item sticker={job.state === 'failed' ? 'help' : 'clock'} title={job.title} note={job.state === 'working' ? jobLine(job) : job.state === 'ready' ? 'Ready to read' : job.state === 'asking' ? 'Waiting for your answer' : 'It didn’t work. Tap to see why.'} label={`${job.title}, see progress`} onPress={openJob} />}
           </View>
 
           <Strip items={[...PARTS]} at={part} onPick={setPart} bg={W.tile} style={{ marginHorizontal: pad, marginTop: 14, marginBottom: 14, borderRadius: 20 }} />

@@ -6,19 +6,38 @@ export type Cam = { x: number; y: number; s: number };
 export type Key = { t: number; cat: Pose; pal: Pose | null; cam: Cam; props: Record<string, PropState> };
 export type Cue = [number, string];
 export type Scene = {
-  id: SceneId; set: SetId; length: number; keys: Key[];
+  id: SceneId; set: SetId; length: number;
+  /** The six drawings of the spec. */
+  keys: Key[];
+  /** The same, and for a loop the first one again at the end, so it closes without a jump. */
+  path: Key[];
   /** What happens after the last frame: back home, hold frames 5 and 6, or start again. */
   then: 'home' | 'hold' | 'loop';
   sound: Cue[]; buzz: Cue[];
+  /** Its sound and touch belong to every round of a loop, and not only to the first. */
+  again: boolean;
 };
 
 type Change = Partial<Pose>;
 type Things = { cam?: Partial<Cam>; pal?: Change; [prop: string]: Partial<PropState> | Partial<Cam> | Change | null | undefined };
 type Row = [number, Change, Things?];
-type Options = { then?: Scene['then']; sound?: Cue[]; buzz?: Cue[] };
+type Options = {
+  then?: Scene['then']; sound?: Cue[]; buzz?: Cue[]; again?: boolean;
+  /** The drawing a loop passes through on its way back to the first. */
+  back?: number;
+};
 
 /** Props that stand behind her unless a scene says otherwise. */
 const BEHIND = new Set(['cushion', 'page', 'upright', 'stack', 'pool', 'beam', 'sunpatch', 'ring', 'puddle', 'prints', 'shade', 'carrier', 'doorframe', 'crack', 'bars', 'sepia', 'basketBack', 'catShadow', 'hook', 'heap', 'cards', 'blanketFlat', 'badge', 'wrinkle']);
+
+const DOWN = new Set<Pose['body']>(['lie', 'back', 'curl']);
+/** A loop ends on the drawing it starts with. From the floor she gets up in two moves, not one. */
+function round(keys: Key[], length: number, via?: number): Key[] {
+  const first = keys[0], last = keys[keys.length - 1], t = (last.t + length) / 2, a = last.cat, b = first.cat;
+  const way = via !== undefined ? { ...keys[via], t }
+    : DOWN.has(a.body) && !DOWN.has(b.body) ? { ...first, t, cat: { ...b, ...sit, flip: a.flip, x: a.x + (b.x - a.x) * 0.4, y: a.y + (b.y - a.y) * 0.4, h: 0.6, hy: 12, nod: 4, turn: 0.1, eye: 0.5, joy: 0, paw: 0 } } : null;
+  return [...keys, ...(way ? [way] : []), { ...first, t: length }];
+}
 
 /** Rows list only what changes; everything else carries on from the frame before. */
 function build(id: SceneId, set: SetId, length: number, rows: Row[], o: Options = {}): Scene {
@@ -39,7 +58,7 @@ function build(id: SceneId, set: SetId, length: number, rows: Row[], o: Options 
     }
     return { t, cat, pal, cam, props };
   });
-  return { id, set, length, keys, then: o.then ?? 'home', sound: o.sound ?? [], buzz: o.buzz ?? [] };
+  return { id, set, length, keys, path: o.then === 'loop' ? round(keys, length, o.back) : keys, then: o.then ?? 'home', sound: o.sound ?? [], buzz: o.buzz ?? [], again: !!o.again };
 }
 
 // Faces.
@@ -82,7 +101,6 @@ const table = {
     [1.3, { x: 100, lean: 27, step: 0.8, ...TAIL.stiff }],
     [2.2, { lean: 8, step: 0, ...keen, earL: 0, earR: 40 }, { hand: { x: -130 } }],
     [2.7, { ...shut, ...up }],
-    [3, { eye: 1, pupil: 0.8 }],
   ], { then: 'hold', sound: [[0, 'rainSoft']] }],
   O3: ['CANAL', 4, [
     [0, { x: 70, turn: -0.5, px: -0.6, py: 0.3 }, { cam: { s: 1, x: 0 }, hand: { x: -52, y: 30 }, bowl: { x: -28, v: 0, w: 1 }, rain: { v: 0.15 } }],
@@ -139,7 +157,7 @@ const table = {
     [0.7, { h: 1, ...TAIL.ess }],
     [1, { h: 1.05, eye: 0.75, pupil: 1.1, ...TAIL.hook }],
     [1.3, { ...TAIL.hookBack }],
-  ], { then: 'hold', sound: [[0.3, 'chirp']] }],
+  ], { then: 'hold' }],
   O10: ['CANAL', 4, [
     [0, { x: 30, ...up, turn: -0.1, nod: -2 }, { cam: { s: 1.05, x: 0 }, book: { x: 0, v: 1, s: 1.35, z: -1 } }],
     [0.6, { nod: 6, py: 1, step: 0.7, turn: -0.4 }],
@@ -230,7 +248,7 @@ const table = {
     [1.2, { y: 24, rot: 0, lean: 0, tilt: 0, step: 0, h: 1.12, ...glad, ...up }],
     [1.7, { y: 0, h: 1.05, ...level, ...TAIL.flag }],
     [2.1, { t3: 50 }],
-  ], { then: 'hold', sound: [[1.1, 'chirp']] }],
+  ], { then: 'hold' }],
   M4: ['PAGE', 4, [
     [0, { x: 96, ...out }],
     [0.8, { h: 0.8, hy: 9, nod: 4, ...flat, earL: 72, earR: 72, ...soft, ...TAIL.flat }],
@@ -296,7 +314,7 @@ const table = {
     [1, {}, { constellation: { v: 0.6 } }],
     [1.4, { lit: 1 }, { constellation: { v: 1 } }],
     [1.7, { lit: 0.6, eye: 0.8, pupil: 1, earR: 18 }, { constellation: { o: 0.25 } }],
-  ], { sound: [[1.1, 'note']] }],
+  ]],
   G4: ['PAGE', 2.4, [
     [0, { x: 96, turn: 0, h: 1.02 }],
     [0.6, { wet: 0.6 }],
@@ -312,7 +330,7 @@ const table = {
     [0.9, { ...onBack, x: 84, ...wide, ...TAIL.rest }],
     [1.5, { paw: 1, pawX: -66, pawY: -62, ...rest }, { page: { v: 0.25 } }],
     [2, { pawX: -88, pawY: -34, ...glad, step: 0.5 }, { page: { v: 0.5 } }],
-  ], { then: 'hold', sound: [[0.5, 'chirp']] }],
+  ], { then: 'hold' }],
   G6: ['PAGE', 4, [
     [0, { ...lie, x: 146, ...soft }, { hand: { x: -28, y: 16, v: 2 }, book: { x: -56, v: 1, s: 1.15, z: -1 } }],
     [0.7, { hy: -20, ...rest, px: -0.8 }],
@@ -344,7 +362,7 @@ const table = {
     [0.9, { ...walk, x: 112, y: 32, rot: 14, step: 0.6, ...TAIL.flag }],
     [1.4, { ...walk, rot: 0, step: 0, earL: 30, earR: 26, nod: -4, ...rest, t0: 30, t1: 10, t2: 6, t3: 14 }],
     [1.8, { paw: 1, pawX: 66, pawY: -96 }],
-  ], { sound: [[0.5, 'rustle']] }],
+  ]],
   G10: ['PAGE', 3, [
     [0, { x: 84, turn: -0.5, py: 0.5 }, { book: { x: -40, v: 1 }, star: { x: -36, y: 46, s: 1.4 } }],
     [0.5, { nod: -6, py: -1, turn: -0.2 }, { star: { x: -56, y: 66, h: 1 } }],
@@ -368,7 +386,7 @@ const table = {
     [1.7, { h: 1.05, step: 0, tilt: -6, ...keen, pupil: 0.8, ...up, py: -0.8 }, { stack: { v: 0.8 } }],
     [2.6, { x: 100, y: 133, turn: 0, tilt: 0, rot: 2, h: 1.04, ...rest, ...TAIL.flag }, { stack: { v: 0.3 }, cam: { s: 0.9, x: 24 } }],
     [3.1, { ...glad, edge: 0.6, rot: 0 }],
-  ], { then: 'hold', sound: [[0.5, 'rustle'], [2.4, 'chime']] }],
+  ], { then: 'hold' }],
 
   /* ------------------------------------------------------------ 4. her days */
   S1: ['ROOM', 6, [
@@ -386,7 +404,7 @@ const table = {
     [2.3, { h: 0.78, hy: 14, lean: -14, eye: 0.5, tilt: -6 }],
     [3, { turn: 0, tilt: 0, nod: 3, ...wide, px: 0, py: -0.6, mouth: 0.5 }],
     [3.6, { mouth: 0, earR: -4, earL: 26 }],
-  ], { then: 'hold', sound: [[2.9, 'mew']], buzz: [[2.9, 'mew']] }],
+  ], { then: 'loop', sound: [[2.9, 'mew']], buzz: [[2.9, 'mew']] }],
   S3: ['ROOM', 6, [
     [0, { ...walk, flip: -1, x: 60, hy: 22, pale: 1, eye: 0.5, ...out, ...TAIL.flat }, { book: { x: -96, v: 0, s: 1.3, c: 1 }, blanketFlat: { x: 50, s: 1.1 } }],
     [0.8, { ...sit, flip: 1, h: 0.62, hy: 10, nod: 4, turn: -0.3 }],
@@ -394,7 +412,7 @@ const table = {
     [3, { h: 1.07 }],
     [4.6, { h: 1, eye: 0.18, earL: -6 }],
     [5.4, { ...shut }],
-  ], { then: 'hold' }],
+  ], { then: 'loop', back: 1 }],
   S4: ['SHELTER', 5, [
     [0, { o: 0 }, { cushion: { x: -40, v: 1, s: 1.2, c: 1 }, hook: { x: 110, y: 250 }, collar: { x: 110, y: 244, r: 42 } }],
     [0.7, {}, { collar: { r: -38 } }],
@@ -410,7 +428,7 @@ const table = {
     [2.2, { x: 4, hx: 14, hy: 24, paw: 0, earL: 20, earR: 20, ...soft }],
     [3, { x: -26, rot: -6, hy: 30, tilt: 14, ...glad }],
     [3.6, { ...sit, flip: 1, x: -44, h: 0.92, lean: -8, tilt: -9, turn: -0.3, ...soft, ...TAIL.wrap }],
-  ], { then: 'hold', sound: [[2.2, 'trill'], [3, 'purr']], buzz: [[3, 'purr']] }],
+  ], { then: 'hold', sound: [[2.2, 'trill'], [3, 'purr']] }],
   S6: ['ROOM', 5, [
     [0, { x: 10, nod: -5, py: -1, turn: 0 }, { bowl: { x: 6, y: -18, v: 0, s: 1.35 }, scraps: { x: 6, v: 1 } }],
     [0.8, { nod: 3, ...wide, py: 1, ...TAIL.flag }, { bowl: { v: 1 } }],
@@ -451,7 +469,7 @@ const table = {
     [1.3, { fill: 0, edge: 1.4, h: 1.1 }, { ring: { x: 96, y: 110, v: 0.5 } }],
     [2.4, { ...lie, w: 1.2, h: 0.9, x: 26, y: 8, ...glad, edge: 1, lit: 0 }, { ring: { v: 1, o: 0 } }],
     [3.4, { ...loaf, x: 20, y: 8, edge: 0.45, ...glad }],
-  ], { then: 'hold', sound: [[0.3, 'chime']], buzz: [[0.9, 'glow']] }],
+  ], { then: 'hold', sound: [[0.3, 'chime']] }],
   D3: ['DOORWAY', 3.5, [
     [0, { x: 60, s: 0.8, behind: 1, ...TAIL.flag }, { door: { v: 1 } }],
     [0.6, { x: 150, s: 0.7, o: 0 }],
@@ -467,7 +485,7 @@ const table = {
     [3, { t0: -40, t1: -78, t2: -86, t3: -60 }],
     [3.8, { ...TAIL.wrap }, { disc: { x: -156, y: 186, s: 0.3, z: -1 } }],
     [4.5, { earR: 28 }],
-  ], { then: 'hold', sound: [[0, 'wind']] }],
+  ], { then: 'loop', back: 1, sound: [[0, 'wind']] }],
   D5: ['PAGE', 1.8, [
     [0, { x: 96, h: 0.94, ...out }],
     [0.3, { glow: 0.3 }],
@@ -517,7 +535,7 @@ const table = {
     [1.6, { lean: 12 }],
     [2.6, { x: -126, lean: 0, h: 0.66, hy: 8, turn: 0.8, ...rest, px: 1, ...vee, ...TAIL.wrap }, { drops: { x: -116, y: 206, h: 0, v: 0.5, s: 0.9 } }],
     [3.4, { turn: 0.1, px: 0 }],
-  ], { then: 'hold', sound: [[0, 'rain'], [1.2, 'whimper']] }],
+  ], { then: 'loop', sound: [[0, 'rain'], [1.2, 'whimper']] }],
   W6: ['YARD', 5, [
     [0, { x: 20, h: 0.9, eye: 0.4, ...out }],
     [1, { rot: 9, tilt: 6, eye: 0.15 }],
@@ -525,7 +543,7 @@ const table = {
     [2.4, { h: 0.52, rot: 0, hy: 8, step: 0.4, ...shut }],
     [3.4, { ...lie, h: 0.82, w: 1.25, ...out, earL: 50, earR: 50, ...TAIL.flat }],
     [4.4, { h: 0.9 }, { butterfly: { x: 44, y: 40, c: 1 } }],
-  ], { then: 'hold', sound: [[0, 'insects']] }],
+  ], { then: 'loop', back: 3, sound: [[0, 'insects']] }],
   W7: ['DOORWAY', 2.5, [
     [0, { ...walk, flip: -1, x: 106, wet: 1, h: 0.94, ...out }, { door: { v: 0.35 }, rain: { v: 0.1, x: 260, o: 0 } }],
     [0.4, { x: 40, step: 1, ...soft }, { door: { v: 1 }, prints: { x: 110, y: -10, v: 3, c: 1 } }],
@@ -549,7 +567,7 @@ const table = {
     [1.1, { ...walk, x: 136, y: 0, rot: -14, step: 0.9 }, { fan: { x: 150, v: 0.7 } }],
     [1.6, { ...run, flip: 1, x: 10, y: 118, step: 1, rot: -6, ...glad }, { fan: null, drift: { x: -20, y: -8, s: 1.3 } }],
     [2.4, { ...sit, flip: 1, y: -96, turn: 0, ...wide, x: -20, ...up, ...TAIL.rest }],
-  ], { then: 'loop', sound: [[0.3, 'snow'], [0.6, 'snow'], [1.5, 'chirp']] }],
+  ], { then: 'loop', back: 4, sound: [[0.3, 'snow'], [0.6, 'snow'], [1.5, 'chirp']] }],
   W10: ['ROOM', 4, [
     [0, { x: 24, y: 24, h: 0.84, blanket: 1, flush: 1, ...soft, ...vee }, { cushion: { x: 24 }, book: { x: -118, v: 0, c: 1 } }],
     [0.8, { nod: -9, mouth: 0.8, ...shut }],
@@ -557,7 +575,7 @@ const table = {
     [1.8, { nod: 2, hy: 14, h: 0.8, ...vee, ...soft }, { dust: null }],
     [2.8, { turn: -0.9, px: -1, py: 0.6 }],
     [3.5, { paw: 1, pawX: -86, pawY: 8 }],
-  ], { then: 'hold', sound: [[0.9, 'sneeze']] }],
+  ], { then: 'loop', sound: [[0.9, 'sneeze']] }],
   W11: ['ROOM', 4, [
     [0, { x: 24, y: 24, h: 0.84, blanket: 1, flush: 1, ...soft, ...vee }, { cushion: { x: 24 }, book: { x: -118, v: 1 } }],
     [0.7, { glow: 0.5, ...out }],
@@ -581,7 +599,7 @@ const table = {
     [1.7, { ...walk, flip: -1, x: 24, step: 0.7, nod: 0 }],
     [2.4, { ...lie, flip: 1, x: 14, ...soft, ...TAIL.flat }],
     [3.1, { ...shut, joy: 1, w: 1.06 }],
-  ], { then: 'hold', sound: [[0.5, 'cloth']] }],
+  ], { then: 'hold' }],
 
   /* ------------------------------------------------- 6. friends, child mode */
   P1: ['DOORWAY', 3, [
@@ -615,7 +633,7 @@ const table = {
     [2.1, { hy: -4 }, { pal: { h: 0.8, ...shut } }],
     [3, { hy: 2, tilt: -8, turn: -0.6 }, { pal: { h: 0.62, hx: -14, x: 62, tilt: -14, ...glad } }],
     [3.6, { ...glad }],
-  ], { then: 'hold', sound: [[1.5, 'purr']] }],
+  ], { then: 'loop', sound: [[1.5, 'purr']] }],
   P5: ['DOORWAY', 5, [
     [0, { x: 20, turn: 0.2, ...soft }, { door: { v: 0 }, ball: { x: -40 } }],
     [1, { paw: 1, pawX: -46, pawY: -14, turn: -0.5, py: 1 }, { ball: { x: -78, r: -120 } }],
@@ -623,15 +641,15 @@ const table = {
     [2.3, { ...walk, x: 66, ...TAIL.ess, hy: 8 }],
     [3.3, { ...sit, x: 54, h: 0.9, hy: 6, turn: 0.9, ...rest, ...out, ...TAIL.rest }],
     [4.3, { ...lie, flip: -1, x: 16, ...soft, px: 0.5, ...TAIL.flat }, { ball: { x: -62 } }],
-  ], { then: 'hold' }],
+  ], { then: 'loop' }],
   P6: ['ROOM', 6, [
-    [0, { ...curl, x: -6, ...soft }, { dim: { z: -1, o: 0.5 }, blanketFlat: { x: 6, s: 1.5 }, pal: { o: 0, ...walk, x: 130, flip: -1 } }],
-    [1, {}, { pal: { o: 1, x: 84, y: 14, step: 0.6, hy: 14 } }],
+    [0, { ...curl, x: -6, ...soft }, { dim: { z: -1, o: 0.5 }, blanketFlat: { x: 6, s: 1.5 }, pal: { o: 0, ...walk, x: 130, flip: 1 } }],
+    [1, {}, { pal: { o: 1, flip: -1, x: 84, y: 14, step: 0.6, hy: 14 } }],
     [1.8, { eye: 0.3 }, { pal: { ...lie, flip: 1, x: 62, y: 20, ...soft, ...TAIL.flat } }],
     [2.8, { ...shut }, { pal: { ...curl, flip: -1, x: 44, y: 12, ...shut } }],
     [4, { h: 1.06 }, { pal: { h: 0.97 } }],
     [5.2, { h: 0.97 }, { pal: { h: 1.06 } }],
-  ], { then: 'hold', sound: [[2.6, 'purr']] }],
+  ], { then: 'loop', back: 2, sound: [[2.6, 'purr']] }],
   K1: ['ROOM', 5, [
     [0, { ...walk, flip: -1, x: 160, step: 0.8, ...TAIL.ess }, { basketBack: { x: -20 }, basketFront: { x: -20 } }],
     [0.9, { ...sit, flip: 1, x: 40, h: 1.04, y: 10, turn: -0.6, nod: 5, py: 1 }],
@@ -647,7 +665,7 @@ const table = {
     [1, { ...onBack, x: 6, y: 0, s: 1, step: 1, ...glad }],
     [1.5, { ...sit, x: -6, s: 1.28, earL: 26, earR: -3, ...glad, ...TAIL.ess, turn: 0 }, { hearts: { x: 0, y: 54, h: 1, v: 1, s: 1.1 } }],
     [2.1, { paw: 1, pawX: -44, pawY: -84 }],
-  ], { then: 'hold', sound: [[0.1, 'trill'], [1.5, 'purr']], buzz: [[0.2, 'skip']] }],
+  ], { then: 'hold', sound: [[0.1, 'trill'], [1.5, 'purr']] }],
 
   /* ------------------------------------------- 7. app, milestones and touch */
   N1: ['ROOM', 3, [
@@ -689,7 +707,7 @@ const table = {
     [1.6, { step: 0.9 }],
     [2.2, { x: 70, s: 0.94, step: 0, ...vee, ...rest }, { shadowCat: { v: 0 } }],
     [2.7, { x: 52, s: 1 }],
-  ], { then: 'hold', sound: [[0.5, 'bell']], buzz: [[2.2, 'firm']] }],
+  ], { then: 'hold', buzz: [[2.2, 'firm']] }],
   N6: ['PLAIN', 3, [
     [0, { x: 0, ...TAIL.flat }],
     [0.5, { t2: 30, t3: 70 }],
@@ -721,7 +739,7 @@ const table = {
     [1.4, { lean: 5 }, { wraps: { v: 1 }, heap: { x: -44, v: 0.25, z: 1, y: -8 } }],
     [1.8, { lean: 0, paw: 1, pawX: 92, pawY: -12 }, { wraps: null }],
     [2.2, { tilt: 5 }, { strip: { x: 44, y: -60, r: 60, o: 0 } }],
-  ], { then: 'hold', sound: [[0, 'rustle']] }],
+  ], { then: 'hold' }],
   N10: ['ROOM', 5, [
     [0, { ...curl, x: 20, y: 24, ...soft }, { dim: { z: -2, o: 0.8 }, moon: { x: -176, y: 250, s: 1.3, z: -1 }, cushion: { x: 20 }, lamp: { x: -110, v: 0 } }],
     [0.8, { blanket: 0.9, eye: 0.3 }],
@@ -729,7 +747,7 @@ const table = {
     [2.8, { h: 1.06 }],
     [3.8, { h: 1 }, { book: { x: 138, v: 0 }, leaf: { x: 168, y: 10, s: 0.5, r: 80 } }],
     [4.6, { earL: 22 }],
-  ], { then: 'hold' }],
+  ], { then: 'loop' }],
 
   E1: ['ROOM', 3.5, [
     [0, { x: 60, paw: 1, pawX: -50, pawY: -12, turn: -0.5, py: 1 }, { book: { x: -14, v: 1, c: 2, s: 1.5, z: -1 } }],
@@ -771,7 +789,8 @@ const table = {
     [1.6, { turn: 0.1, lean: 0, h: 1.05, pawX: 82, pawY: -70, ...soft }, { badge: { x: 92, r: 360, v: 1 } }],
     [2.1, { ...glad }, { badge: { v: 2 } }],
   ], { then: 'hold', sound: [[1.5, 'tinkle']] }],
-  E6: ['SHOP', 6, [[0, { o: 0 }], [6, {}]], { then: 'loop' }],
+  /** Five cats at once, so their poses are in shelf.ts. */
+  E6: ['SHOP', 6, [[0, { o: 0 }], [1.2, {}], [2.2, {}], [3.2, {}], [4.2, {}], [5.2, {}]], { then: 'loop' }],
   H1: ['PAGE', 1.2, [
     [0, { x: 96, earR: 26, w: 0.96 }, { finger: { x: 138, y: 78, r: 180 } }],
     [0.15, { turn: 1.1, ...wide, px: 0.8, py: 0.8 }],
@@ -779,7 +798,7 @@ const table = {
     [0.55, { rot: -46, step: 1, x: 84, paw: 0 }],
     [0.8, { ...onBack, x: 90, step: 0.5, ...glad, ...out, ...TAIL.rest }, { finger: { x: 104, y: 84, r: 220 } }],
     [1.05, { step: -0.4, paw: 1, pawX: 6, pawY: -74 }, { finger: { x: 100, y: 78 } }],
-  ], { then: 'home', sound: [[0, 'meow'], [0.45, 'trill']], buzz: [[0, 'tap'], [0.5, 'tickle']] }],
+  ], { then: 'home', sound: [[0, 'meow'], [0.4, 'chirp'], [0.75, 'trill']], buzz: [[0, 'tap'], [0.4, 'tickle']] }],
   H2: ['PAGE', 3, [
     [0, { ...loaf, x: 90, ...soft, glow: 0.5 }],
     [0.6, { w: 1.04, glow: 1.6 }],
@@ -787,7 +806,7 @@ const table = {
     [1.8, { w: 1.04, glow: 1.6 }],
     [2.3, { w: 1, glow: 0.5 }],
     [2.8, { t3: 104 }],
-  ], { then: 'loop', sound: [[0, 'purr']], buzz: [[0.3, 'purr']] }],
+  ], { then: 'loop', again: true, sound: [[0, 'purr']], buzz: [[0.3, 'purr']] }],
   /* ------------------------------------------------ 12. play, from the Cat tab */
   X1: ['ROOM', 5.2, [
     [0, { x: 74, turn: -0.5, ...wide, ...up, py: 1 }, { ball: { x: -34, s: 1.5 } }],
@@ -817,6 +836,15 @@ const table = {
     [3.3, { ...curl, y: 10, ...shut, joy: 1 }],
     [4.1, { h: 1.02 }],
   ], { then: 'hold', sound: [[2.4, 'purr']], buzz: [[3.3, 'purr']] }],
+  /** She hears her name, or her reader comes at their usual hour. */
+  X4: ['ROOM', 2.2, [
+    [0, { turn: -0.5, ...rest, earR: 34 }],
+    [0.25, { turn: 0.1, ...wide, ...up, h: 1.06, nod: -4 }],
+    [0.6, { tilt: 11, mouth: 0.6, ...TAIL.flag }],
+    [0.95, { tilt: -6, mouth: 0, h: 1.02, ...rest }],
+    [1.35, { ...glad, tilt: 0, nod: 2 }],
+    [1.9, { ...soft, nod: 0, h: 1, ...TAIL.hook }],
+  ]],
 } satisfies Record<string, [SetId, number, Row[], Options?]>;
 
 export type SceneId = keyof typeof table;

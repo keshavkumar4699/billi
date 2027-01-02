@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { minutes } from '../../books/pace';
 import { RULES, addDays, goalShare } from '../../care/engine';
@@ -6,10 +6,10 @@ import { SKY_WORDS } from '../../care/sky';
 import { HOME } from '../../cat/pose';
 import { group, paw, silhouette, type Art } from '../../cat/draw';
 import { drawCat } from '../../cat/puppet';
+import type { PlayOptions } from '../../cat/director';
 import type { SceneId } from '../../cat/scenes';
-import { buzz } from '../../services/buzz';
-import { play } from '../../services/sound';
 import { askForWeather } from '../../services/weather';
+import { WARM, heartsOf } from '../../state/her';
 import { useNav } from '../../state/nav';
 import { ITEM_NAME, skyOf, useBilli } from '../../state/store';
 import { C, F, R } from '../../theme';
@@ -20,7 +20,7 @@ import { openSheet, say } from '../../ui/sheet';
 import { Picture } from '../../ui/Stage';
 import { Face, Sticker } from '../../ui/Sticker';
 import { plain } from '../inventory/Sheets';
-import { AGE, SKY, WARM, heartsOf } from './state';
+import { AGE, SKY } from './state';
 
 const SOFT = C.soft;
 const read = () => useNav.getState().go('reading');
@@ -79,7 +79,7 @@ export function WeatherCard({ after, night }: { after: (id: SceneId) => void; ni
     }
   } else if (sky.weather === 'summer') {
     if (cat.shade === care.day) line = 'She has the shade to herself.';
-    else if (!night) acts = [['Put up a parasol', () => { if (!owned.includes('parasol')) s.take('parasol'); s.set({ cat: { ...cat, shade: care.day } }); play('cloth'); }]];
+    else if (!night) acts = [['Put up a parasol', () => { if (!owned.includes('parasol')) s.take('parasol'); s.set({ cat: { ...cat, shade: care.day } }); }]];
   } else if (sky.weather === 'winter') {
     const have = WARM.find((w) => owned.includes(w));
     if (warm) line = `${name} is warm in her ${plain(ITEM_NAME[warm]).toLowerCase()}, and has far too much energy.`;
@@ -92,7 +92,7 @@ export function WeatherCard({ after, night }: { after: (id: SceneId) => void; ni
         <View style={styles.blob}><Sticker name={SKY[sky.weather]} size={42} /></View>
         <View style={{ flex: 1 }}><T k="lead">{words.name}{sky.temp !== undefined ? `, ${Math.round(sky.temp)}°`.replace('-', '−') : ''}</T><T k="small" c={SOFT}>{line}</T></View>
       </Row>
-      {acts.length > 0 && <Row gap={8} style={{ marginTop: 11 }}>{acts.map(([l, go]) => <Btn key={l} small kind="soft" label={l} onPress={() => { buzz('tap'); go(); }} style={{ flex: 1 }} />)}</Row>}
+      {acts.length > 0 && <Row gap={8} style={{ marginTop: 11 }}>{acts.map(([l, go]) => <Btn key={l} small kind="soft" label={l} onPress={go} style={{ flex: 1 }} />)}</Row>}
       {!asked && (
         <View style={styles.ask}>
           <T k="small">Her weather can follow the weather where you are. billi uses a rough area, about 11 km wide, and doesn’t keep it.</T>
@@ -137,14 +137,14 @@ export function Growing({ stage, ms }: { stage: number; ms: number }) {
 
 /** Someone who reads to her when the reader can't. Only for a cat without a companion. */
 export function Sitter() {
-  const { days, extra, on } = useBilli((s) => s.care.sitter), name = useBilli((s) => s.cat.name), none = useBilli((s) => s.plan.kind === 'none');
+  const { days, extra, on, used = 0 } = useBilli((s) => s.care.sitter), name = useBilli((s) => s.cat.name), none = useBilli((s) => s.plan.kind === 'none' || !!s.friend);
   if (none) return null;
   return (
     <Card pad={11}>
       <Row gap={12}>
         <View style={styles.blob}><Sticker name="sitter" size={42} /></View>
         <View style={{ flex: 1 }}><T k="lead">{days ? `${days} sitter ${days === 1 ? 'day' : 'days'} saved` : 'No sitter days saved'}</T><T k="small" c={SOFT}>{on ? `The sitter reads to ${name} on any day you can’t. Each one uses a saved day.` : 'Going away, or need a rest? Someone reads to her while you’re gone.'}</T></View>
-        <Toggle label="Sitter" on={on} onPress={() => { if (!days) { say('Read past your goal to save a sitter day'); return; } useBilli.getState().sitter(!on); buzz('tap'); }} />
+        <Toggle label="Sitter" on={on} onPress={() => { if (!days) { say('Read past your goal to save a sitter day'); return; } useBilli.getState().sitter(!on); }} />
       </Row>
       <Row gap={7} style={{ marginTop: 11 }}>{Array.from({ length: RULES.sitterMax }, (_, i) => (
         <View key={i} style={[styles.pip, i < days && { backgroundColor: C.amber[1] }]}>
@@ -152,30 +152,33 @@ export function Sitter() {
           <Picture art={[paw(0, 0, 1, i < days ? '#8A5A08' : '#D8C69E')]} view="-14 -14 28 28" width={26} height={26} />
         </View>
       ))}</Row>
-      <T k="small" c={SOFT} style={{ marginTop: 8 }}>{days >= RULES.sitterMax ? 'That’s as many as she can save.' : `${RULES.sitterBeats - extra} beats past your goal save the next one.`}</T>
+      <T k="small" c={SOFT} style={{ marginTop: 8 }}>{days >= RULES.sitterMax ? 'That’s as many as she can save.' : `${RULES.sitterBeats - extra} beats past your goal save the next one.`}{used ? ` ${used} used so far.` : ''}</T>
     </Card>
   );
 }
 
-/** Plays a visit in her room, if she is up to it. */
-export function useVisit(show: (id: SceneId, hold: number) => void, can: boolean) {
-  const friend = useBilli((s) => s.friend), name = useBilli((s) => s.cat.name), set = useBilli((s) => s.set), [turn, setTurn] = useState(0);
+type Show = (id: SceneId, o: PlayOptions) => void;
+/** Plays a visit, if she is up to it: the front door, their first meeting, a game, and then a wash for the two of them. */
+export function useVisit(show: Show, can: boolean) {
+  const friend = useBilli((s) => s.friend), name = useBilli((s) => s.cat.name), set = useBilli((s) => s.set);
   return () => {
     if (!friend) { openSheet(<Pairing />, { sticker: 'friends' }); return; }
     if (!can) { say(`${name} isn’t up to visitors right now`); return; }
-    if (!friend.met) { set({ friend: { ...friend, met: true } }); show('P2', 1.5); } else { show(turn % 2 ? 'P4' : 'P3', 2.2); setTurn(turn + 1); }
+    const game: PlayOptions['next'] = { id: 'P3', hold: 0.6, next: { id: 'P4', hold: 0 } };
+    show('P1', { hold: 0, next: friend.met ? game : { id: 'P2', hold: 0.8, next: game } });
+    if (!friend.met) set({ friend: { ...friend, met: true } });
   };
 }
-export function Companion({ visit, show, can }: { visit: () => void; show: (id: SceneId, hold: number) => void; can: boolean }) {
+export function Companion({ visit, show, can }: { visit: () => void; show: Show; can: boolean }) {
   const friend = useBilli((s) => s.friend), name = useBilli((s) => s.cat.name), child = useBilli((s) => s.reader.child), set = useBilli((s) => s.set);
   if (!friend) return <Item sticker="friends" title="Two readers, two cats" note={`Pair with someone you know, and each of you looks after the other’s cat.${child ? ' A parent approves it first.' : ''}`} onPress={() => openSheet(<Pairing />, { sticker: 'friends' })} />;
   return (
     <Card pad={11}>
       <Row gap={12}>
         <View style={styles.blob}><Face id={friend.cat} size={46} /></View>
-        <View style={{ flex: 1 }}><T k="lead">{friend.name}</T><T k="small" c={SOFT}>A practice friend who lives on this phone. {friend.met ? `${name} saves a place for them.` : `${name} hasn’t met them yet.`}</T></View>
+        <View style={{ flex: 1 }}><T k="lead">{friend.name}</T><T k="small" c={SOFT}>A practice friend who lives on this phone. {!friend.met ? `${name} hasn’t met them yet.` : friend.reads ? `Their reader reads every day, so ${name} is safe on days you can’t.` : `Their reader has stopped, so ${name} only has you.`}</T></View>
       </Row>
-      <Row gap={8} style={{ marginTop: 11 }}><Btn small kind="soft" label={friend.met ? 'Invite them over' : 'Let them meet'} onPress={visit} style={{ flex: 1 }} /><Btn small kind="plain" label="Say goodbye" onPress={() => { if (can) show('P5', 1.5); set({ friend: null }); }} style={{ flex: 1 }} /></Row>
+      <Row gap={8} style={{ marginTop: 11 }}><Btn small kind="soft" label={friend.met ? 'Invite them over' : 'Let them meet'} onPress={visit} style={{ flex: 1 }} /><Btn small kind="plain" label="Say goodbye" onPress={() => { if (can) show('P5', { hold: 0 }); set({ friend: null }); }} style={{ flex: 1 }} /></Row>
     </Card>
   );
 }
@@ -187,11 +190,13 @@ function Pairing() {
     <View style={{ gap: 13 }}>
       <T k="title" center>Reading with a companion</T>
       {rows.map(([n, l]) => <Row key={n} gap={13}><Sticker name={n} size={42} /><T style={{ flex: 1 }}>{l}</T></Row>)}
-      <View style={styles.aside}><T k="small">Pairing two phones needs billi’s server, which isn’t connected in this version. A practice friend shows what it looks like, and changes nothing about how she’s cared for.</T></View>
-      <Btn label="Meet a practice friend" onPress={() => forParent(() => { useBilli.getState().set({ friend: { name: 'Toffee', cat: id === 'C4' ? 'C1' : 'C4', met: false } }); openSheet(<Met />, { rise: 62, top: <Face id={id === 'C4' ? 'C1' : 'C4'} size={124} /> }); }, 'Pairing connects two readers.')} />
+      <View style={styles.aside}><T k="small">Pairing two phones needs billi’s server, which isn’t connected in this version. A practice friend shows what it’s like: their reader never misses a day, so both cats are safe.</T></View>
+      <Btn label="Meet a practice friend" onPress={() => forParent(() => { pair(id === 'C4' ? 'C1' : 'C4'); openSheet(<Met />, { rise: 62, top: <Face id={id === 'C4' ? 'C1' : 'C4'} size={124} /> }); }, 'Pairing connects two readers.')} />
     </View>
   );
 }
+/** Two readers look after both cats from today, so the sitter goes home. */
+const pair = (cat: 'C1' | 'C4') => { const s = useBilli.getState(); s.set({ friend: { name: 'Toffee', cat, met: false, since: s.care.day, reads: true }, care: { ...s.care, sitter: { ...s.care.sitter, on: false } } }); };
 function Met() {
   const name = useBilli((s) => s.cat.name);
   return <View style={{ gap: 8, alignItems: 'center', paddingTop: 10, paddingBottom: 8 }}><T k="title" center>This is Toffee</T><T center>They’re at your door. Choose “Let them meet” in the Cat tab when {name} is ready.</T></View>;

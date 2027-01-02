@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { StickerName } from '../cat/stickers';
 import { TABS, touch, useNav } from '../state/nav';
-import { buzz } from '../services/buzz';
 import { finger, quicker } from './finger';
 import { useBox } from './frame';
 import { Badge, Edge } from './kit';
@@ -10,6 +9,9 @@ import { Face, Sticker } from './Sticker';
 import { useBilli } from '../state/store';
 
 export const BAR = 64;
+/** A change of tabs takes this long, by a tap or by a slide. */
+export const TAB_MS = 400;
+const slide = (x: Animated.Value, toValue: number) => Animated.timing(x, { toValue, duration: TAB_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
 /** Her own face is the third. */
 const ICONS: [StickerName | null, string][] = [['read', 'Reading'], ['bag', 'Inventory'], [null, 'Your cat'], ['map', 'Memory'], ['card', 'Profile']];
 
@@ -26,7 +28,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     const t = setTimeout(() => setReady(ready + 1), 220);
     return () => clearTimeout(t);
   }, [ready]);
-  useEffect(() => { Animated.spring(x, { toValue: -tab * width, useNativeDriver: true, speed: 20, bounciness: 2 }).start(); }, [tab, width, x]);
+  useEffect(() => slide(x, -tab * width), [tab, width, x]);
 
   const pan = useMemo(() => {
     const settle = (dx: number, vx: number) => {
@@ -34,7 +36,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
       const to = dx < -w * 0.24 || vx < -0.45 ? from + 1 : dx > w * 0.24 || vx > 0.45 ? from - 1 : from;
       const next = Math.max(0, Math.min(TABS.length - 1, to));
       if (next !== from) useNav.setState({ tab: next });
-      else Animated.spring(x, { toValue: -from * w, useNativeDriver: true, speed: 20, bounciness: 2 }).start();
+      else slide(x, -from * w);
     };
     const f = finger();
     return PanResponder.create({
@@ -81,7 +83,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
       <View style={[styles.bar, { height: BAR + bottom, paddingBottom: bottom, paddingHorizontal: side }]} accessibilityRole="tablist" pointerEvents="box-none">
         <Animated.View pointerEvents="none" style={[styles.open, { left: side + (step - mark) / 2, width: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }]} />
         {ICONS.map(([icon, name], i) => (
-          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} aria-selected={i === tab} onPress={() => { if (i !== tab) buzz('tap'); useNav.setState({ tab: i }); }} style={styles.tab}>
+          <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} aria-selected={i === tab} onPress={() => { if (i !== tab) useNav.setState({ tab: i }); }} style={styles.tab}>
             <View>{icon ? <Sticker name={icon} size={38} tilt={[-5, 4, 0, -4, 5][i]} /> : <Face id={cat} size={40} />}{alerts[i] && i !== tab && <Badge />}</View>
           </Pressable>
         ))}

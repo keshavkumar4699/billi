@@ -6,11 +6,19 @@ import { ZOOM } from '../care/stage';
 import type { CatId } from '../cat/cats';
 import { group, type Art } from '../cat/draw';
 import { LANDS, TILE, atNight } from '../cat/lands';
+import { compose, idle, sample } from '../cat/player';
 import { drawCat, type Item } from '../cat/puppet';
+import { SCENES } from '../cat/scenes';
 import { camp, camping, walking } from '../cat/walk';
 import { Grain } from './Grain';
 import { Paper } from './Paper';
 import { Picture, STAGE_W, useKept, useTicks } from './Stage';
+
+/** Too hungry or too poorly to walk on, she waits by the path just as she waits in her room. */
+function low(id: 'S2' | 'S3' | 'W10', t: number, cast: { cat: CatId; stage: number; wear: Item[] }): Art {
+  const { frame } = sample(SCENES[id], t % SCENES[id].length);
+  return compose({ ...frame, cat: idle(frame.cat, t, 0) }, cast, t, id).art;
+}
 
 /** How far the path moves under her in a second, in drawing units. It matches her stride. */
 const PACE = 76;
@@ -52,7 +60,7 @@ type Props = {
   floor?: number;
   cat: { id: CatId; stage: number; wear: Item[] };
   /** What she is doing. Nobody is there while she is at the shelter. */
-  doing: 'walk' | 'camp' | 'sleep' | 'away';
+  doing: 'walk' | 'camp' | 'sleep' | 'away' | 'S2' | 'S3' | 'W10';
   active: boolean; still: boolean; night: boolean;
 };
 
@@ -63,6 +71,7 @@ export function LandView({ genre, width, height, floor = 78, cat, doing, active,
   const run = active && !still && doing === 'walk', view = `${-wide / 2} ${-(height - floor) / scale} ${wide} ${height / scale}`, z = ZOOM[cat.stage];
   const look = { stage: cat.stage, wear: doing === 'walk' ? [...cat.wear, 'pack' as const] : cat.wear };
   const her = useKept(doing === 'away' ? [] : doing === 'walk' ? [group(drawCat(cat.id, walking(still ? 0.25 : t), look), `translate(-34 16) scale(${z})`)]
+    : doing !== 'camp' && doing !== 'sleep' ? [group(low(doing, still ? SCENES[doing].keys[4].t : t, { cat: cat.id, stage: cat.stage, wear: cat.wear }), `translate(-6 18) scale(${z * 0.96})`)]
     : [group([...camp(still ? 0 : t, cat.id), ...drawCat(cat.id, doing === 'sleep' ? { ...camping(t), eye: 0, joy: 0 } : camping(t), look)], `translate(-10 18) scale(${0.5 + z * 0.5})`)]);
   return (
     <View pointerEvents="none" style={{ width, height, overflow: 'hidden', backgroundColor: land.sky }}>

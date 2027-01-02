@@ -2,7 +2,7 @@ import { C } from '../theme.ts';
 import { CATS, type CatId, type CatSpec } from './cats.ts';
 import { bend, bendCurve, fill, line, poly, straight, toD, type Art, type Curve, type Pt } from './draw.ts';
 import { floorShade, grain, GRAIN } from './grain.ts';
-import type { Pose } from './pose.ts';
+import { widthOf, type Pose } from './pose.ts';
 import { tailWay } from './tail.ts';
 import { TRACED } from './traced.ts';
 
@@ -46,7 +46,7 @@ const FRONT: Partial<Record<CatId, number[]>> = { C2: [0], C5: [0], C6: [0, 1, 2
 const HEART: Pt = [-11.4, -133];
 
 function sitting(cat: CatSpec, p: Pose, stage: number): Torso {
-  const t = TRACED[cat.id], H = bodyTall(stage) * p.h, wide = (p.w || 1 / Math.sqrt(Math.max(0.3, p.h))) * between(WIDE, stage), top = 0.5 + wide / 2;
+  const t = TRACED[cat.id], H = bodyTall(stage) * p.h, wide = widthOf(p) * between(WIDE, stage), top = 0.5 + wide / 2;
   // Every point of the artwork goes through this. At rest it gives back exactly the artwork.
   const f = (x: number, y: number): Pt => { const v = Math.max(0, -y / cat.h); return [x * (wide + (top - wide) * Math.min(1.1, v)) + p.lean * v ** 1.5, y * H]; };
   const [l, r] = t.neck, neck = f(cat.nx, -cat.h), hide = p.behind ? FRONT[cat.id] ?? [] : [], lit = p.lit > 0.5;
@@ -142,7 +142,7 @@ function strip(x: number, y: number, a: number, len: number, color: string, top 
 }
 
 function low(cat: CatSpec, p: Pose, stage: number): Torso {
-  const b = LOW[p.body as keyof typeof LOW], g = bodySize(stage), wide = p.w || 1 / Math.sqrt(Math.max(0.3, p.h)), sx = g * wide, sy = g * p.h;
+  const b = LOW[p.body as keyof typeof LOW], g = bodySize(stage), wide = widthOf(p), sx = g * wide, sy = g * p.h;
   const f = (x: number, y: number): Pt => [x * sx, y * sy], curve: Curve = { m: b.m, c: b.c };
   const back: Art = [], front: Art = [], own = CATS[cat.id];
   if (p.body === 'walk') {

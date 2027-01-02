@@ -11,9 +11,7 @@ import { paw } from '../cat/draw';
 import { SCENES, type SceneId } from '../cat/scenes';
 import type { SetLook } from '../cat/sets';
 import type { StickerName } from '../cat/stickers';
-import { buzz } from '../services/buzz';
 import { today } from '../services/clock';
-import { play } from '../services/sound';
 import { giftName, useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import type { Data, Moment } from '../state/types';
@@ -185,7 +183,7 @@ function Shown({ m, more }: { m: Moment; more: boolean }) {
   const acts = (
     <View style={{ gap: 6 }}>
       {m.kind === 'badge' && <Btn kind="soft" sticker="share" label="Share the picture" onPress={() => void sharePoster(art, `billi ${m.days} days.png`, badgeWords(m.days, name))} />}
-      <Btn kind={party ? 'plain' : 'main'} label={page.main[0]} onPress={() => { buzz('tap'); close(page.main[1]); }} />
+      <Btn kind={party ? 'plain' : 'main'} label={page.main[0]} onPress={() => { close(page.main[1]); }} />
       {page.other && <Btn kind="quiet" small color={ink} label={page.other[0]} onPress={() => close(page.other![1])} />}
     </View>
   );
@@ -240,7 +238,6 @@ function Offer({ m, gone }: { m: Moment; gone: () => void }) {
   const { top, side } = useBox(), s = useBilli.getState(), y = useRef(new Animated.Value(0)).current, name = s.cat.name, out = useRef(gone);
   out.current = gone;
   useEffect(() => {
-    play('note');
     Animated.timing(y, { toValue: 1, duration: 260, useNativeDriver: true }).start();
     const t = setTimeout(() => Animated.timing(y, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => out.current()), 8000);
     return () => clearTimeout(t);
@@ -248,7 +245,7 @@ function Offer({ m, gone }: { m: Moment; gone: () => void }) {
   const line = m.kind === 'streak' ? `${name} brought you something` : m.kind === 'badge' ? `${m.days} days in a row` : m.kind === 'grew' ? `${name} looks bigger today` : m.kind === 'memory' ? `${name} remembered something` : m.kind === 'healed' ? `${name} is well again` : m.kind === 'home' ? `${name} is home` : `${name} has something to show you`;
   return (
     <Animated.View style={[styles.offer, { left: 12 + side, right: 12 + side, top: top + 2, opacity: y, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-70, 0] }) }] }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${line}. Open it.`} onPress={() => { buzz('tap'); closeSheet(); useNav.setState({ moment: true }); }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${line}. Open it.`} onPress={() => { closeSheet(); useNav.setState({ moment: true }); }}>
         {({ pressed }) => (
           <View style={{ borderRadius: 20, backgroundColor: '#D9A648', paddingBottom: pressed ? 0 : 4, marginTop: pressed ? 4 : 0 }}>
             <Row gap={12} style={styles.card}>

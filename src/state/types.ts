@@ -73,7 +73,12 @@ export type Data = {
   counted: { day: string; keys: string[] };
   log: Record<string, { beats: number; ms: number }>;
   live: { at: number; sky: Sky } | null;
-  friend: { name: string; cat: CatId; met: boolean } | null;
+  /** Her companion. Until pairing has a server, a practice friend on this phone whose reader can be told to stop. */
+  friend: { name: string; cat: CatId; met: boolean; since: string; reads: boolean } | null;
+  /** Messages handed to the phone, and the day each kind last went out. */
+  pushes: { planned: { key: string; at: number; day: string }[]; sent: Record<string, string> };
+  /** The last day on which she greeted them at their usual hour. */
+  greeted: string;
   /** First-time notes already seen. */
   seen: string[];
   /** Preview tools only. */

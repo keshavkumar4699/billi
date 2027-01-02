@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { dayKey } from '../care/engine';
 import { awake, planNotices } from '../care/notices';
-import { usualHour, useBilli } from '../state/store';
-import { now } from './clock';
+import { contextOf, usualHour, useBilli } from '../state/store';
+import { now, today } from './clock';
 
 const CHANNEL = 'care';
 Notifications.setNotificationHandler({
@@ -18,24 +19,35 @@ export async function askToNotify(): Promise<boolean> {
   } catch { return false; }
 }
 
+/** What has gone out by now: everything that was planned for a time that has passed. */
+const gone = () => { const { planned, sent } = useBilli.getState().pushes; return { ...sent, ...Object.fromEntries(planned.filter((p) => p.at <= Date.now()).map((p) => [p.key, p.day])) }; };
+
 /** Replaces everything that is waiting with what would happen from this moment on. */
 export async function planAhead() {
-  const s = useBilli.getState();
+  const s = useBilli.getState(), sent = gone();
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (s.step !== 'home' || !s.prefs.push) return;
+    const on = s.step === 'home' && s.prefs.push;
     // Days skipped with the preview tools are only in the app. The phone keeps real time.
     const ahead = now() - Date.now();
-    const list = planNotices({ cat: s.cat.name, child: s.reader.child, goal: s.reader.goal, care: s.care, hour: usualHour(s), quiet: s.prefs.quiet, plan: s.plan }, new Date(now()));
-    for (const n of list.slice(0, 40)) {
-      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { body: n.body, title: s.cat.name }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(+n.at - ahead), channelId: CHANNEL } });
+    const list = on ? planNotices({ cat: s.cat.name, care: s.care, ctx: contextOf(s), hour: usualHour(s), quiet: s.prefs.quiet, plan: s.plan, sent }, new Date(now())).slice(0, 40).map((n) => ({ ...n, real: +n.at - ahead })) : [];
+    // The loss warning comes on top of the day's one message, so it isn't counted as one.
+    s.set({ pushes: { sent, planned: list.filter((n) => !n.always).map((n) => ({ key: n.key, at: n.real, day: dayKey(n.at) })) } });
+    for (const n of list) {
+      await Notifications.scheduleNotificationAsync({ identifier: n.key, content: { body: n.body, title: s.cat.name }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(n.real), channelId: CHANNEL } });
     }
   } catch { /* the phone refused; nothing else depends on it */ }
 }
 
-/** For something that has just finished or failed while the app was in the background. */
-export async function tell(body: string) {
-  const s = useBilli.getState(), h = new Date().getHours();
+/** For a book that finished while the app was in the background. "Ready" is the day's one message. A failure is always told. */
+export async function tell(what: 'ready' | 'failed', body: string) {
+  const s = useBilli.getState(), h = new Date().getHours(), day = today();
   if (!s.prefs.push || awake(h, s.prefs.quiet) !== h) return;
+  if (what === 'ready') {
+    const sent = gone();
+    if (Object.values(sent).includes(day)) return;
+    s.set({ pushes: { ...s.pushes, sent: { ...sent, ready: day } } });
+  }
   try { await Notifications.scheduleNotificationAsync({ content: { title: s.cat.name, body }, trigger: null }); } catch { /* as above */ }
+  if (what === 'ready') await planAhead();
 }
