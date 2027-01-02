@@ -7,6 +7,7 @@ import type { BookMeta } from '../../books/types';
 import { GENRE_NAME, MEMORIES } from '../../care/lore';
 import type { CatId } from '../../cat/cats';
 import { group, type Art } from '../../cat/draw';
+import { flat } from '../../cat/flat';
 import { LANDS, type Land } from '../../cat/lands';
 import { HOME } from '../../cat/pose';
 import { pawPrint } from '../../cat/props';
@@ -58,7 +59,7 @@ const Path_ = memo(function Path_({ w, h, side, to, bend, walked, ink }: { w: nu
       const a = Math.atan2(ay - by, ax - bx), k = 5.4 * left;
       out.push(group([pawPrint(0, 0, 0.62, ink)], `translate(${(bx - Math.sin(a) * k).toFixed(1)} ${(by + Math.cos(a) * k).toFixed(1)}) rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`));
     }
-    return out;
+    return flat(out);
   }, [w, h, side, to, bend, walked, ink]);
   const d = walked ? '' : course(x(side), x(to), h, bend).map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join('');
   return <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">{walked ? <Paper art={art} id={`p${side}${h}`} /> : <Path d={d} stroke={ink} strokeWidth={6} strokeLinecap="round" strokeDasharray="0.1 15" fill="none" />}</Svg>;

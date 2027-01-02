@@ -5,6 +5,7 @@ import type { Genre } from '../books/types';
 import { ZOOM } from '../care/stage';
 import type { CatId } from '../cat/cats';
 import { group, type Art } from '../cat/draw';
+import { flat } from '../cat/flat';
 import { LANDS, TILE, atNight } from '../cat/lands';
 import { compose, idle, sample } from '../cat/player';
 import { drawCat, type Item } from '../cat/puppet';
@@ -28,7 +29,7 @@ const SPEED = { far: 0.22, mid: 0.5, near: 1, front: 1.35 } as const;
 const Layer = memo(function Layer({ art: one, speed, run, scale, height, floor, view }: { art: Art; speed: number; run: boolean; scale: number; height: number; floor: number; view: number }) {
   const x = useRef(new Animated.Value(0)).current, at = useRef(0), id = useId().replace(/[^a-zA-Z0-9]/g, ''), wide = TILE + view;
   // One drawing reaches past a phone. A wider screen gets it again, a tile further on.
-  const art = useMemo<Art>(() => (view > 740 ? [group(one), ...Array.from({ length: Math.ceil((view - 740) / TILE) }, (_, i) => group(one, `translate(${TILE * (i + 1)} 0)`))] : one), [one, view]);
+  const art = useMemo<Art>(() => flat(view > 740 ? [group(one), ...Array.from({ length: Math.ceil((view - 740) / TILE) }, (_, i) => group(one, `translate(${TILE * (i + 1)} 0)`))] : one), [one, view]);
   useEffect(() => {
     if (!run) return;
     let on = true;
