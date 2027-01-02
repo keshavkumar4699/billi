@@ -18,6 +18,8 @@ const INSTRUCTION = `You prepare books for a reading app, where a cat sits besid
 
 Group these numbered sentences into beats of 1 to 3 sentences, each a complete thought. Keep a memorable quote in one beat, even if it runs longer. For each beat, give the cat's mood: calm, curious, happy, sad, tense, scared, inspired or sleepy. Judge only from the text so far, to avoid spoilers. Return sentence numbers, never rewritten text.
 
+A beat fills one phone screen in large type. Keep it under about 35 words, so longer sentences stand alone. Only a quote may hold more.
+
 Every number you are asked to group appears exactly once, in order. An empty line in the text is a new paragraph, and a new paragraph usually starts a new beat, except in quick back-and-forth speech. Set "quote" to true only for a line a reader might want to keep. Most beats aren't one.
 
 Sentences under "Already grouped" are there so you can follow the story. Leave their numbers out.

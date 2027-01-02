@@ -31,8 +31,16 @@ const blake = read('blake-poems');
 const innocence = blake.slice(blake.indexOf(' INTRODUCTION'), blake.indexOf(' SONGS OF EXPERIENCE'));
 const thursday = read('chesterton-thursday');
 
+/** Folk tales with short sentences. Six of these come from India. */
+const TALES = ['The Talkative Tortoise', 'The Little Yellow Tulip', 'The Little Jackals and the Lion', 'The Little Red Hen', 'The Little Jackal and the Alligator', 'The Sun and the Wind', 'The Brahmin, the Tiger, and the Jackal', 'The Gingerbread Man', 'The Little Jackal and the Camel', 'The Little Half-Chick', 'The Diamond and the Dewdrop', 'The Country Mouse and the City Mouse', 'The Elves and the Shoemaker', 'The Castle of Fortune'];
+const bryant = byHeading(read('bryant-stories'), /^\n\n([A-Z][A-Z' ,-]{5,})(?=\n\n)/gm, (m) => tidy(m[1].trim()));
+
 const sources: Source[] = [
   { id: 'alice', title: 'Alice’s Adventures in Wonderland', author: 'Lewis Carroll', genre: 'fantasy', note: '1865', chapters: alice },
+  {
+    id: 'tales', title: 'Stories to Tell to Children', author: 'Sara Cone Bryant', genre: 'fantasy', note: 'Fourteen folk tales, 1918',
+    chapters: TALES.map((t) => bryant.find((c) => c.title === t) ?? (() => { throw new Error(`No tale called ${t}`); })()),
+  },
   {
     id: 'glass', title: 'The Absence of Mr Glass', author: 'G. K. Chesterton', genre: 'mystery', note: 'A Father Brown story, 1914',
     chapters: [{ title: 'The Absence of Mr Glass', paragraphs: paragraphs(glass.replace(/^.*\n/, '')) }],
@@ -62,7 +70,7 @@ const sources: Source[] = [
  * first chapter a new reader meets should not depend on a word list.
  */
 const BY_HAND: Record<string, Record<number, string>> = {
-  alice: { 0: '71111451102211122203174141313263101442121163333131402' },
+  alice: { 0: '7117111111445111002211101222121321777411413311312633110011045441212451633333021311241002' },
 };
 
 const index = sources.map((s) => {

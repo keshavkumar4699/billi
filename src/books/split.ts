@@ -1,12 +1,19 @@
 import { guessMood } from './mood.ts';
 import type { Beat, Chapter, Mood, RawChapter } from './types.ts';
 
-/** About what fits on a phone, in large type, without scrolling. */
-const TARGET = 230;
-/** A quotation may run longer than a normal beat to stay whole. */
-const QUOTE_MAX = 420;
-/** Sentences longer than this may break at a semicolon. */
-const LONG = 300;
+/** What one screen holds. The words stay large, so this is little on purpose. */
+export const SCREEN = {
+  /** At most this many sentences, unless they are one quote. */
+  sentences: 3,
+  /** Sentences share a screen while they fit in this many letters, which is about 30 words. */
+  letters: 175,
+  /** A longer sentence pauses where its author did, and goes on over the next screen. */
+  long: 190,
+  /** One whole quote may run on to this, and to twice as many sentences. */
+  quote: 320,
+  /** What a screen looks best with. */
+  ideal: 115,
+} as const;
 
 const ABBREVIATIONS = new Set(
   'mr mrs ms dr st sr jr prof rev hon capt col gen lt sgt vs etc no vol fig messrs mme mlle esq viz e.g i.e a.m p.m'.split(' '),
@@ -48,7 +55,7 @@ export function sentences(paragraph: string): string[] {
     while (end < text.length && '.!?…।॥”’)]'.includes(text[end])) end++;
     if (end < text.length && text[end] !== ' ') continue;
     const next = text.slice(end + 1);
-    if (next && isLowerCase(next.replace(/^[“‘(\[—]+/, '')[0])) { i = end - 1; continue; }
+    if (next && next[0] !== '(' && isLowerCase(next.replace(/^[“‘(\[—]+/, '')[0])) { i = end - 1; continue; }
     if (text[i] === '.') {
       const word = text.slice(start, i).split(/[\s(“‘—]/).pop()!.toLowerCase();
       if (ABBREVIATIONS.has(word) || /^[a-z]$/.test(word)) { if (word !== 'i') { i = end - 1; continue; } }
@@ -63,48 +70,71 @@ export function sentences(paragraph: string): string[] {
   return out.flatMap(breakLong);
 }
 
-/** Very long sentences break at a semicolon or colon, for readers who lose the thread. */
+/** A comma before one of these is a place to breathe. Any other comma may be part of a list. */
+const BREATHE = /^(?:[“‘(]|(?:and|but|or|nor|for|so|yet|when|whenever|while|which|who|whom|whose|as|if|because|since|until|till|though|although|where|wherever|that|with|without|then|not|before|after|unless|whether|like|just|even)\b)/i;
+const uneven = (letters: number) => ((letters - SCREEN.ideal) / SCREEN.ideal) ** 2;
+
+/** A very long sentence becomes phrases of about one screen each. The pauses are the author's own: a dash, a semicolon, a comma. */
 function breakLong(s: string): string[] {
-  if (s.length <= LONG) return [s];
-  const parts: string[] = [];
-  let rest = s;
-  while (rest.length > LONG) {
-    const cuts = [...rest.matchAll(/[;:]—?[”’]? /g)].map((m) => m.index + m[0].length)
-      .filter((i) => i > 70 && rest.length - i > 50);
-    if (!cuts.length) break;
-    const cut = cuts.filter((i) => i <= TARGET + 30).pop() ?? cuts[0];
-    parts.push(rest.slice(0, cut).trim());
-    rest = rest.slice(cut);
+  if (s.length <= SCREEN.long) return [s];
+  const cuts: [at: number, cost: number][] = [[0, 0]];
+  for (const m of s.matchAll(/[;:,)][”’]? +|—(?=[^\s”’])|[.!?][”’] +(?=\()/g)) {
+    const at = m.index + m[0].length;
+    cuts.push([at, m[0][0] !== ',' ? 0 : BREATHE.test(s.slice(at)) ? 0.3 : 0.9]);
   }
-  parts.push(rest);
+  cuts.push([s.length, 0]);
+  const best = [0], from = [0];
+  for (let j = 1; j < cuts.length; j++) {
+    best[j] = Infinity;
+    for (let i = j - 1; i >= 0; i--) {
+      const len = cuts[j][0] - cuts[i][0], cost = best[i] + cuts[j][1] + uneven(len) + (len > SCREEN.long ? 2 : 0) + (len < 40 && !/[.!?][”’]? $/.test(s.slice(0, cuts[j][0])) ? 1.5 : 0);
+      if (cost < best[j]) { best[j] = cost; from[j] = i; }
+    }
+  }
+  const parts: string[] = [];
+  for (let j = cuts.length - 1; j > 0; j = from[j]) parts.unshift(s.slice(cuts[from[j]][0], cuts[j][0]).trim());
   return parts;
 }
+
+/** What goes back between two parts of a paragraph. A dash has no space after it. */
+export const gap = (before: string) => (/[^\s]—$/.test(before) ? '' : ' ');
 
 /** Speech still open at the end of the text. A bare ’ may be an apostrophe, so only count it after punctuation. */
 const openQuotes = (s: string) =>
   (s.match(/“/g) ?? []).length - (s.match(/”/g) ?? []).length +
   Math.max(0, (s.match(/‘/g) ?? []).length - (s.match(/[,.!?;:—…)]’/g) ?? []).length);
 
-/** Groups sentences into beats of 1 to 3, paragraph by paragraph. They are counted from 0 through the whole text. */
-export function groupProse(paragraphs: string[][]): number[][] {
-  const out: number[][] = [];
-  let current = '', held: number[] = [], n = 0;
-  const flush = () => { if (held.length) out.push(held); current = ''; held = []; };
+/** One person speaking, from the first mark to the last. */
+const wholeSpeech = (s: string) => /^“[^“”]*”$/.test(s) || /^‘[^‘”“]*[,.!?…—]’$/.test(s);
 
-  for (const list of paragraphs) {
-    const long = list.join(' ').length, short = long < 90;
-    // Quick back-and-forth speech can share a beat. Anything else starts afresh.
-    if (held.length && !(short && current.length + long < 170 && held.length + list.length <= 3)) flush();
-    list.forEach((s, i) => {
-      const joined = current ? current + (i === 0 ? '\n' : ' ') + s : s;
-      const insideQuote = openQuotes(current) > 0;
-      const fits = joined.length <= (insideQuote ? QUOTE_MAX : TARGET) && (held.length < 3 || insideQuote);
-      if (held.length && !fits) { flush(); current = s; } else current = joined;
-      held.push(n++);
-    });
-    if (!short) flush();
+/**
+ * Groups sentences into beats of 1 to 3, counted from 0 through the whole text. Of all the ways to do it, this takes the one
+ * with the most even screens: no speech is cut in half without need, and no word or two is left on a screen of its own.
+ */
+export function groupProse(paragraphs: string[][]): number[][] {
+  const all: { s: string; p: number; first: boolean; last: boolean; open: boolean; short: boolean }[] = [];
+  paragraphs.forEach((list, p) => {
+    const short = list.join(' ').length < 95;
+    let said = '';
+    list.forEach((s, i) => { all.push({ s, p, first: i === 0, last: i === list.length - 1, open: openQuotes(said) > 0, short }); said += s; });
+  });
+  const unfinished = (s: string) => !/[.!?…।॥][”’)\]]*$/.test(s), best = [0], from = [0];
+  for (let end = 1; end <= all.length; end++) {
+    best[end] = Infinity;
+    let text = '', short = true;
+    for (let start = end - 1; start >= 0 && end - start <= SCREEN.sentences * 2; start--) {
+      const a = all[start], b = all[end - 1], n = end - start, mixed = a.p !== b.p;
+      text = text ? a.s + (a.last ? '\n' : gap(a.s)) + text : a.s; short &&= a.short;
+      const speech = n > 1 && !mixed && text.length <= SCREEN.quote && wholeSpeech(text);
+      const fits = n === 1 || speech || (n <= SCREEN.sentences && text.length <= SCREEN.letters);
+      // Quick back-and-forth speech can share a screen. Anything else starts afresh with its paragraph.
+      if (!fits || (mixed && !(short && a.first && b.last && text.length <= 150))) continue;
+      const cost = best[start] + (speech ? 0.15 : uneven(text.length)) + (a.open ? 0.5 : 0) + (n > 1 && unfinished(b.s) ? 0.6 : 0) + (mixed ? 0.15 * (b.p - a.p) : 0);
+      if (cost < best[end]) { best[end] = cost; from[end] = start; }
+    }
   }
-  flush();
+  const out: number[][] = [];
+  for (let end = all.length; end > 0; end = from[end]) out.unshift(Array.from({ length: end - from[end] }, (_, i) => from[end] + i));
   return out;
 }
 
@@ -112,24 +142,20 @@ function proseBeats(paragraphs: string[]): string[] {
   const lists = paragraphs.map(sentences), all = lists.flat(), first = new Set<number>();
   let n = 0;
   for (const l of lists) { first.add(n); n += l.length; }
-  return groupProse(lists).map((g) => g.reduce((t, k, i) => (i ? t + (first.has(k) ? '\n' : ' ') + all[k] : all[k]), ''));
+  return groupProse(lists).map((g) => g.reduce((t, k, i) => (i ? t + (first.has(k) ? '\n' : gap(all[k - 1])) + all[k] : all[k]), ''));
 }
 
-/** Verse keeps its lines. A stanza is a beat, and a long stanza breaks at punctuation. */
+/** Verse keeps its lines, four to a screen at most. A longer stanza breaks where a sentence or a line of thought ends. */
 function verseBeats(stanzas: string[]): string[] {
   return stanzas.flatMap((st) => {
-    const lines = st.split('\n');
-    if (lines.length <= 5) return [st];
-    const out: string[] = [];
+    const lines = st.split('\n'), out: string[] = [];
     let cur: string[] = [];
     lines.forEach((line, i) => {
       cur.push(line);
       const left = lines.length - i - 1;
-      if (left >= 2 && ((cur.length >= 3 && /[.!?;:]”?$/.test(line)) || cur.length >= 6)) {
-        out.push(cur.join('\n')); cur = [];
-      }
+      if (left && (cur.length === 4 || (cur.length >= 2 && left % 4 === 0 && /[.!?;:]”?$/.test(line)) || (cur.length === 3 && left >= 2 && /[.!?;:]”?$/.test(line)))) { out.push(cur.join('\n')); cur = []; }
     });
-    if (cur.length) out.push(cur.join('\n'));
+    out.push(cur.join('\n'));
     return out;
   });
 }

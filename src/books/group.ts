@@ -1,5 +1,5 @@
 import { guessMood } from './mood.ts';
-import { chapterToBeats, groupProse, isQuote, sentences, typography } from './split.ts';
+import { SCREEN, chapterToBeats, gap, groupProse, isQuote, sentences, typography } from './split.ts';
 import { MOODS, type Beat, type Chapter, type Mood, type RawChapter } from './types.ts';
 
 /**
@@ -30,21 +30,34 @@ export function problemWith(groups: Group[], count: number): string | null {
   return next - 1 === count ? null : `stopped at sentence ${next - 1} of ${count}`;
 }
 
-export function groupsToBeats(list: Numbered[], groups: Group[]): Beat[] {
-  return groups.map((g) => {
-    const parts = g.sentences.map((n) => list[n - 1]);
-    const text = parts.reduce((t, s, i) => (i ? t + (s.para === parts[i - 1].para ? ' ' : '\n') + s.text : s.text), '');
-    return { text, mood: g.mood, ...(g.quote ? { quote: true } : {}) };
+const textOf = (parts: Numbered[]) => parts.reduce((t, s, i) => (i ? t + (s.para === parts[i - 1].para ? gap(parts[i - 1].text) : '\n') + s.text : s.text), '');
+const byPara = (parts: Numbered[]) => {
+  const paras: string[][] = [];
+  parts.forEach((s, i) => { if (!i || s.para !== parts[i - 1].para) paras.push([]); paras[paras.length - 1].push(s.text); });
+  return paras;
+};
+
+/**
+ * One screen never holds more than 1 to 3 sentences of a comfortable length, whatever the model answers. Only a quote may
+ * be longer, and not without end. A beat that holds too much is cut by the splitter and keeps its mood.
+ */
+export function fitScreens(list: Numbered[], groups: Group[]): Group[] {
+  return groups.flatMap((g) => {
+    const parts = g.sentences.map((n) => list[n - 1]), size = textOf(parts).length, k = g.quote ? 2 : 1;
+    if (parts.length === 1 || (parts.length <= SCREEN.sentences * k && size <= (g.quote ? SCREEN.quote * 1.3 : SCREEN.letters * 1.15))) return [g];
+    return groupProse(byPara(parts)).map((x) => ({ sentences: x.map((i) => parts[i].n), mood: g.mood, quote: false }));
   });
+}
+
+export function groupsToBeats(list: Numbered[], groups: Group[]): Beat[] {
+  return fitScreens(list, groups).map((g) => ({ text: textOf(g.sentences.map((n) => list[n - 1])), mood: g.mood, ...(g.quote ? { quote: true } : {}) }));
 }
 
 /** What the splitter makes of the same sentences, for when the model has no good answer. */
 export function groupHere(list: Numbered[]): Group[] {
-  const paras: string[][] = [];
-  list.forEach((s, i) => { if (!i || s.para !== list[i - 1].para) paras.push([]); paras[paras.length - 1].push(s.text); });
   let mood: Mood = 'calm';
-  return groupProse(paras).map((g) => {
-    const text = g.map((i) => list[i].text).join(' ');
+  return groupProse(byPara(list)).map((g) => {
+    const text = textOf(g.map((i) => list[i]));
     mood = guessMood(text, mood);
     return { sentences: g.map((i) => i + 1), mood, quote: isQuote(text) };
   });

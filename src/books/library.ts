@@ -8,6 +8,7 @@ export const LIBRARY = index as BookMeta[];
 /** Each book is its own piece of the app, loaded when it is opened. */
 const LOAD: Record<string, () => Promise<unknown>> = {
   alice: () => import('../../assets/library/alice.json'),
+  tales: () => import('../../assets/library/tales.json'),
   glass: () => import('../../assets/library/glass.json'),
   innocence: () => import('../../assets/library/innocence.json'),
   persuasion: () => import('../../assets/library/persuasion.json'),
