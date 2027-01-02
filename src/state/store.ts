@@ -105,7 +105,7 @@ export type Billi = Data & Actions;
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { return ''; } };
 export const southern = () => isSouthern(zone());
 
-/** Today's weather for her. A live reading is good for six hours. */
+/** Today's weather for her. A live reading counts for its own day, and a newer one is asked for when the app opens. */
 export function skyOf(s: Data, day = today()): Sky {
   if (s.force) return { weather: s.force };
   if (s.prefs.weather === 'live' && s.live && dayKey(new Date(s.live.at)) === day) return s.live.sky;

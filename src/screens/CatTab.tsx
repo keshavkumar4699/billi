@@ -218,7 +218,7 @@ function WeatherCard({ after, night }: { after: (id: SceneId) => void; night: bo
     <Card edge={W.edge} style={{ marginTop: 12 }}>
       <Row gap={14}>
         <View style={styles.sky}><Icon name={SKY_ICON[sky.weather]} size={28} /></View>
-        <View style={{ flex: 1 }}><T k="lead">{words.name}{sky.temp !== undefined ? `, ${Math.round(sky.temp)}°` : ''}</T><T k="small" c={SOFT}>{line}</T></View>
+        <View style={{ flex: 1 }}><T k="lead">{words.name}{sky.temp !== undefined ? `, ${Math.round(sky.temp)}°`.replace('-', '−') : ''}</T><T k="small" c={SOFT}>{line}</T></View>
       </Row>
       {acts.length > 0 && <Row gap={8} style={{ marginTop: 12 }}>{acts.map(([l, go]) => <Btn key={l} small kind="soft" label={l} onPress={() => { buzz('tap'); go(); }} style={{ flex: 1 }} />)}</Row>}
       {!asked && (

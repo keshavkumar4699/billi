@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
+import { dayKey } from '../care/engine';
 import { liveSky } from '../care/sky';
 import { southern, useBilli } from '../state/store';
-import { now } from './clock';
+import { now, today } from './clock';
 
 /**
  * Live weather from Open-Meteo, asked for only after the reader agrees.
@@ -17,7 +18,7 @@ export async function askForWeather(): Promise<'ok' | 'refused' | 'failed'> {
 export async function refreshWeather(): Promise<boolean> {
   const s = useBilli.getState();
   if (s.prefs.weather !== 'live' || s.reader.child) return false;
-  if (s.live && now() - s.live.at < 3 * 3600_000) return true;
+  if (s.live && now() - s.live.at < 3 * 3600_000 && dayKey(new Date(s.live.at)) === today()) return true;
   try {
     const at = (await Location.getLastKnownPositionAsync({ maxAge: 6 * 3600_000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Lowest }));
     const lat = at.coords.latitude.toFixed(1), lon = at.coords.longitude.toFixed(1);
