@@ -2,7 +2,7 @@ import { C } from '../../../theme.ts';
 import { dot, fill, group, line, move, oval, type Art, type Pt } from '../../draw.ts';
 import { Heap, at, blob, block, bows, courses, dashes, dice, grass, leaf, mix, rough, s1, shape, smooth, steps, stroke, ticks, type Dice } from '../craft.ts';
 import { Books } from '../home.ts';
-import { TILE, bands, boulder, bush, fir, fringe, grain, ground, lantern, pebbles, road, round, spot, stack, stars, type Layers, type Tones } from '../wayside.ts';
+import { TILE, bands, boulder, bush, fir, fringe, grain, ground, lanterns, pebbles, road, round, spot, stack, stars, type Layers, type Tones } from '../wayside.ts';
 
 /** Star Hill, for science: domes that look up, dishes that listen, and one apple on its way down. */
 const LIT = C.amber[1], GLOW = C.amber[2], MOON = '#F5E3BC', PINE: Tones = ['#33474D', '#435A5F', '#5C7476'], BRASS: Tones = ['#9C6F22', '#C9973F', '#F3D08A'];
@@ -73,9 +73,9 @@ export const starhill: Layers = {
     const T: Pt = [716, 4]; q.cut('#6B4A30', `M${at(T[0] - 9, T[1] - 2)}Q${at(T[0] - 3, T[1] + 30)} ${at(T[0] - 6, T[1] + 66)}L${at(T[0] + 6, T[1] + 66)}Q${at(T[0] + 3, T[1] + 30)} ${at(T[0] + 11, T[1] - 2)}Z`); q.ink('#6B4A30', 4.4, stroke([T[0], T[1] + 48], [T[0] - 20, T[1] + 74]) + stroke([T[0] + 1, T[1] + 52], [T[0] + 22, T[1] + 80])); bush(q, r, T[0] + 2, T[1] + 62, 46, 36, ['#4C6B5A', '#64846B', '#86A384'], fine);
     for (const [x, y] of [[-26, 96], [-8, 122], [16, 90], [30, 110], [-36, 76], [6, 104], [38, 84], [26, 46]]) { q.cut('#D2502A', blob(r, T[0] + x, T[1] + y, 4.6, 4.4, 7, 0.03)); if (fine) { q.ink('#F3B08A', 1.5, spot(T[0] + x - 1.5, T[1] + y + 1.4)); q.ink('#4A3526', 1.2, stroke([T[0] + x, T[1] + y + 4], [T[0] + x + 1.4, T[1] + y + 7])); } } if (fine) q.ink('#D5DEDA', 1.3, stroke([T[0] + 22, T[1] + 54], [T[0] + 22, T[1] + 62]) + stroke([T[0] + 30, T[1] + 54], [T[0] + 30, T[1] + 60]));
     const B = new Books(725); B.pile(786, 3, 44, [8, 7, 9], ['#3E5A5E', C.mustard, '#8E3F23']); boulder(q, r, 300, 2, 27, 20, ['#6F8583', '#8DA29E', '#B5C4BE'], fine); boulder(q, r, 334, 1, 15, 11, ['#6F8583', '#8DA29E', '#B5C4BE'], fine); if (fine) q.ink('#C6D2CC', 1.9, `M${at(300, 9)}a3 3 0 1 1 3.4 3.2a6 6 0 1 1 3.4 -6.4`); boulder(q, r, 916, 2, 22, 15, ['#6F8583', '#8DA29E', '#B5C4BE'], fine);
-    d.cut('#AEBDB6', Array.from({ length: fine ? 20 : 8 }, () => blob(r, r.in(0, TILE), r.in(-40, -8), r.in(16, 40), r.in(1.4, 3), 8, 0.2)).join('')); pebbles(d, r, fine ? 34 : 14, -41, -6, ['#9BADA7', '#C3CFC9', '#DFE7E1'], 6.4); d.cut('#95AAA3', fringe(r, (x) => low.y(x) - 1, 3, 9, 11, 4));
+    d.cut('#AEBDB6', Array.from({ length: fine ? 20 : 8 }, () => blob(r, r.in(0, TILE), r.in(-40, -8), r.in(16, 40), r.in(1.4, 3), 5, 0.2)).join('')); pebbles(d, r, fine ? 34 : 14, -41, -6, ['#9BADA7', '#C3CFC9', '#DFE7E1'], 6.4); d.cut('#95AAA3', fringe(r, (x) => low.y(x) - 1, 3, 9, 11, 4));
     grain(e, r, '#8FA59E', fine ? 42 : 16, -160, -60, 8, 1.9); if (fine) for (let i = 0; i < 15; i++) { const x = ((i + r()) / 15) * TILE, y = r.in(-112, -62); e.ink('#7F968F', 1.5, stroke([x, y - 8], [x, y])); e.cut(i % 3 ? '#F3EDD8' : '#C9DCE0', shape([[x, y + 5], [x + 1.4, y + 1.4], [x + 5, y], [x + 1.4, y - 1.4], [x, y - 5], [x - 1.4, y - 1.4], [x - 5, y], [x - 1.4, y + 1.4]])); }
-    const low2 = [250, 606, 870].flatMap((x) => lantern(x, 2, 0.72, { frame: '#2F3E46', far: 40 }));
+    const low2 = lanterns([[250, 2, 0.72], [606, 2, 0.72], [870, 2, 0.72]], { frame: '#2F3E46', far: 40 });
     return [g.cut('#98ADA6'), ...round(...back.art(), ...q.art(), ...h.art(), ...rings, ...rings2, ...B.spine.art(), ...B.mark.art()), road(up, low, '#C0CCC6'), low.cut('#A8B9B4', -340), ...round(...d.art(), ...e.art(), ...low2)];
   },
   front: (fine) => {
