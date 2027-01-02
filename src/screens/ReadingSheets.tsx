@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { minutes, readMs } from '../books/pace';
 import type { BookMeta, BookText } from '../books/types';
 import { RULES } from '../care/engine';
@@ -7,13 +7,14 @@ import { lookUp, type Meaning as Entry } from '../services/dictionary';
 import { startOf, useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import type { Span } from '../state/types';
-import { C, F, WORLD } from '../theme';
+import { C, F } from '../theme';
 import { Icon } from '../ui/icons';
-import { Bar, Belly, Btn, Field, Line, Row, T } from '../ui/kit';
+import { Bar, Btn, Field, Line, Progress, Row, T, Tick } from '../ui/kit';
 import { closeSheet, openSheet, say } from '../ui/sheet';
+import { Sticker } from '../ui/Sticker';
 import { wordsOf } from '../ui/Words';
 
-const soft = WORLD.reading.soft;
+const soft = C.soft;
 type At = { book: string; chapter: number; beat: number };
 const bare = (w: string) => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
 
@@ -34,18 +35,18 @@ export function Meaning({ raw, at, name: isOne }: { raw: string; at: At; name?: 
     return () => { on = false; };
   }, [raw]);
   return (
-    <View style={{ gap: 12, paddingTop: 2 }}>
-      <T k="title">{word}</T>
-      {got === undefined ? <T c={soft}>Looking it up</T> : got === null ? <T>It isn’t in my dictionary. It may be a name, or a word this author made up.</T> : got.senses.slice(0, 4).map((s, i) => (
-        <Row key={i} gap={10} style={{ alignItems: 'flex-start' }}>
-          <T k="small" c="#9A5B0A" style={{ width: 76, fontFamily: F.bold, paddingTop: 2 }}>{s.kind}</T>
-          <T k="read" style={{ flex: 1, lineHeight: 25 }}>{s.text}</T>
-        </Row>
+    <View style={{ gap: 12 }}>
+      <T k="title" center style={{ fontSize: 30, lineHeight: 36 }}>{word}</T>
+      {got === undefined ? <T center c={soft}>Looking it up</T> : got === null ? <T center>It isn’t in my dictionary. It may be a name, or a word this author made up.</T> : got.senses.slice(0, 4).map((s, i) => (
+        <View key={i} style={styles.sense}>
+          <View style={styles.kind}><T k="tiny" c="#6A4312" style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1.15}>{s.kind}</T></View>
+          <T k="read" style={{ lineHeight: 25 }}>{s.text}</T>
+        </View>
       ))}
       {got && (
-        <Row style={{ marginTop: 4, backgroundColor: '#F6E8C6', borderRadius: 16, paddingLeft: 14, paddingRight: 6, minHeight: 50 }}>
-          <Icon name={kept ? 'check' : 'words'} size={20} />
-          <T k="small" style={{ flex: 1 }}>{kept ? `${name} keeps this word in Memory` : 'Not kept'}</T>
+        <Row style={{ backgroundColor: '#F6E8C6', borderRadius: 18, paddingLeft: 10, paddingRight: 6, minHeight: 54 }}>
+          <Sticker name={kept ? 'map' : 'words'} size={34} faint={!kept} />
+          <T k="small" style={{ flex: 1, fontFamily: F.semi }}>{kept ? `${name} keeps this word in Memory` : 'Not kept'}</T>
           <Btn small kind="quiet" label={kept ? 'Remove' : 'Keep it'} onPress={() => (kept ? useBilli.getState().forget(word) : useBilli.getState().learn({ word, meaning: got.senses[0].text, ...at }))} />
         </Row>
       )}
@@ -62,8 +63,8 @@ export function NoteSheet({ text, at, span, id, was = '', done }: { text: string
   };
   return (
     <View style={{ gap: 14 }}>
-      <T k="head">{id ? 'Change your note' : 'Write a note'}</T>
-      <View style={{ borderLeftWidth: 4, borderLeftColor: C.mustard, paddingLeft: 12 }}><T k="read" c={soft} numberOfLines={4} style={{ fontSize: 15, lineHeight: 22 }}>{text}</T></View>
+      <T k="title" center>{id ? 'Change your note' : 'Write a note'}</T>
+      <View style={{ borderLeftWidth: 5, borderLeftColor: C.mustard, backgroundColor: '#FBF1D8', borderTopRightRadius: 14, borderBottomRightRadius: 14, paddingHorizontal: 12, paddingVertical: 9 }}><T k="read" c={soft} numberOfLines={4} style={{ fontSize: 15, lineHeight: 22 }}>{text}</T></View>
       <Field label="Your note" placeholder="What did it make you think?" value={note} onChangeText={setNote} multiline autoFocus style={{ minHeight: 110, textAlignVertical: 'top', paddingTop: 14 }} />
       <Btn label="Keep this note" disabled={!note.trim()} onPress={save} />
     </View>
@@ -76,15 +77,17 @@ export function MoreOptions({ book, text, chapter, beat }: { book: BookMeta; tex
   const pinned = useBilli((s) => s.kept.some((k) => k.kind === 'pin' && k.book === book.id && k.chapter === chapter && k.beat === beat));
   return (
     <View>
-      {here && <Line icon="pin" title={pinned ? 'Take the pin out' : 'Pin this beat'} note={pinned ? undefined : 'A flag on the trail, so you can find it again'} onPress={() => { useBilli.getState().keep('pin', at, here.text); closeSheet(); say(pinned ? 'Pin taken out' : 'Pinned to the trail'); }} />}
-      <Line icon="page" title="Read as a full page" note="The whole chapter, with the same words" onPress={() => { closeSheet(); useNav.getState().show({ id: 'full' }); }} />
-      <Line icon="trail" title="Chapters" onPress={() => openSheet(<ChapterList book={book} text={text} />)} />
-      <View style={{ paddingVertical: 14, gap: 10 }}>
-        <Row gap={12}><Icon name="text" size={22} color={C.slate} /><T k="lead" style={{ fontSize: 16.5 }}>Text size</T></Row>
-        <Row gap={8}>
+      <T k="title" center style={{ marginBottom: 4 }}>This beat</T>
+      {here && <Line sticker="pin" title={pinned ? 'Take the pin out' : 'Pin this beat'} note={pinned ? undefined : 'A flag on the trail, so you can find it again'} onPress={() => { useBilli.getState().keep('pin', at, here.text); closeSheet(); say(pinned ? 'Pin taken out' : 'Pinned to the trail'); }} />}
+      <Line sticker="page" title="Read as a full page" note="One printed page at a time, in the author’s paragraphs" onPress={() => { closeSheet(); useNav.getState().show({ id: 'full' }); }} />
+      <Line sticker="marker" title="Chapters" note={text.chapters[chapter].title} onPress={() => openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' })} />
+      <View style={{ paddingTop: 12, gap: 10 }}>
+        <T k="lead" style={{ fontFamily: F.semi, fontSize: 16.5 }}>Text size</T>
+        <Row gap={9}>
           {SIZES.map((name, i) => (
-            <Pressable key={name} accessibilityRole="radio" accessibilityLabel={`${name} text`} aria-checked={big === i} onPress={() => useBilli.getState().prefs_({ text: i })} style={{ flex: 1, height: 56, borderRadius: 16, backgroundColor: big === i ? C.amber[1] : C.white, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable key={name} accessibilityRole="radio" accessibilityLabel={`${name} text`} aria-checked={big === i} onPress={() => useBilli.getState().prefs_({ text: i })} style={{ flex: 1, height: 60, borderRadius: 18, borderWidth: 3, borderColor: big === i ? C.orange : '#EADFC4', backgroundColor: big === i ? '#FFF3DC' : C.white, alignItems: 'center', justifyContent: 'center' }}>
               <T style={{ fontFamily: F.read, fontSize: 15 + i * 5, lineHeight: 24 + i * 5 }} maxFontSizeMultiplier={1}>Aa</T>
+              {big === i && <Tick />}
             </Pressable>
           ))}
         </Row>
@@ -93,21 +96,20 @@ export function MoreOptions({ book, text, chapter, beat }: { book: BookMeta; tex
   );
 }
 
-export function ChapterList({ book, text }: { book: BookMeta; text: BookText }) {
+export function ChapterList({ book, text, then }: { book: BookMeta; text: BookText; /** Called with the place that was chosen. */ then?: (chapter: number, beat: number) => void }) {
   const p = useBilli((s) => s.books[book.id]), now = p?.chapter ?? 0;
-  const jump = (c: number) => { useBilli.getState().go(book, c, c === now ? p?.beat ?? 0 : 0); closeSheet(); };
+  const jump = (c: number) => { const b = c === now ? p?.beat ?? 0 : 0; useBilli.getState().go(book, c, b); closeSheet(); then?.(c, b); };
   return (
     <View>
-      <T k="head">{book.title}</T>
-      <T k="small" c={soft} style={{ marginBottom: 8 }}>{[book.author, book.note].filter(Boolean).join('. ')}</T>
+      <T k="title" center>{book.title}</T>
+      <T k="small" center c={soft} style={{ marginBottom: 10 }}>{[book.author, book.note].filter(Boolean).join('. ')}</T>
       {text.chapters.map((c, i) => {
         const from = startOf(book, i), been = Math.max(0, Math.min(c.beats.length, (p?.top ?? 0) - from + (i <= now ? 1 : 0))), share = i === now ? (p?.beat ?? 0) / c.beats.length : been >= c.beats.length ? 1 : been / c.beats.length;
         const ms = c.beats.reduce((n, b) => n + readMs(b.text), 0);
         return (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${c.title}, ${i === now ? 'you are here' : share >= 1 ? 'read' : 'not read yet'}`} onPress={() => jump(i)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderTopWidth: i ? 1.5 : 0, borderTopColor: '#F0E6CF' }}>
-            <Belly share={i === now ? Math.max(0.12, share) : share} size={34}>{share >= 1 && i !== now ? <Icon name="check" size={17} width={2.8} /> : <T k="tiny" maxFontSizeMultiplier={1}>{i + 1}</T>}</Belly>
-            <View style={{ flex: 1 }}><T k="lead" numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 21 }}>{c.title}</T><T k="tiny" c={soft}>{c.beats.length} beats, {minutes(ms)}</T></View>
-            {i === now && <T k="small" c="#9A5B0A" style={{ fontFamily: F.bold }}>You’re here</T>}
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${c.title}, ${i === now ? 'you are here' : share >= 1 ? 'read' : 'not read yet'}`} onPress={() => jump(i)} style={({ pressed }) => [styles.chapter, i === now && { borderColor: C.orange, backgroundColor: '#FFF3DC' }, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
+            <View style={[styles.stone, i === now ? { backgroundColor: C.orange } : share >= 1 && { backgroundColor: C.done }]}>{share >= 1 && i !== now ? <Icon name="check" size={19} width={3.6} color={C.white} /> : <T k="lead" c={i === now ? C.ink : '#6A5631'} style={{ fontFamily: F.title }} maxFontSizeMultiplier={1}>{i + 1}</T>}</View>
+            <View style={{ flex: 1, gap: 2 }}><T k="lead" numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 21 }}>{c.title}</T><T k="tiny" c={soft}>{i === now ? 'You’re here. ' : ''}{c.beats.length} beats, {minutes(ms)}</T>{share > 0 && share < 1 && <View style={{ marginTop: 3 }}><Bar share={share} h={7} /></View>}</View>
           </Pressable>
         );
       })}
@@ -122,16 +124,21 @@ export function TodaySheet() {
       : n >= RULES.safeBeats ? `${name} has eaten. ${goal - n} more and she’s full.` : `${RULES.safeBeats - n} more and ${name} has eaten today. That’s about a minute.`;
   return (
     <View style={{ gap: 14 }}>
-      <Row gap={16}>
-        <Belly share={n / goal} size={84}><T k="title" maxFontSizeMultiplier={1}>{n}</T></Belly>
-        <View style={{ flex: 1 }}><T k="head">{n} of {goal} beats today</T><T c={soft}>{line}</T></View>
-      </Row>
-      <View style={{ backgroundColor: C.white, borderRadius: 18, padding: 16, gap: 10 }}>
-        <Row><Icon name="spark" size={20} /><T style={{ flex: 1 }}>{streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row with a full belly` : 'A full belly today starts a streak'}</T></Row>
-        {missed > 0 && place === 'home' && <Row><Icon name="heart" size={20} /><T style={{ flex: 1 }}>The whole {goal} beats clears {missed === 1 ? 'her missed day' : missed === 2 ? 'both missed days' : `all ${missed} missed days`}</T></Row>}
-        {n > goal && <View style={{ gap: 6 }}><Row><Icon name="friends" size={20} /><T style={{ flex: 1 }}>{RULES.sitterBeats - s.care.sitter.extra} beats to the next sitter day</T></Row><Bar share={s.care.sitter.extra / RULES.sitterBeats} /></View>}
+      <View><T k="title" center>{n} of {goal} beats today</T><T center c={soft}>{line}</T></View>
+      <View style={{ borderRadius: 20, backgroundColor: '#B9782A', padding: 12 }}><Progress share={n / goal} text={`${n} / ${goal}`} h={28} label={`${n} of ${goal} beats`} /></View>
+      <View style={{ backgroundColor: C.white, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 }}>
+        <Line sticker={streak ? 'sun' : 'sunOff'} title={streak ? `${streak} ${streak === 1 ? 'day' : 'days'} in a row` : 'No streak yet'} note={streak ? 'With a full belly' : 'A full belly today starts one'} last={!(missed > 0 && place === 'home') && n <= goal} />
+        {missed > 0 && place === 'home' && <Line sticker="heart" title={missed === 1 ? 'One missed day' : `${missed} missed days`} note={`The whole ${goal} beats clears ${missed === 1 ? 'it' : 'all of them'}`} last={n <= goal} />}
+        {n > goal && <Line sticker="sitter" title="A sitter day" note={`${RULES.sitterBeats - s.care.sitter.extra} beats to the next one`} last />}
       </View>
-      <Btn kind="plain" label="Change my daily goal" onPress={() => { closeSheet(); useNav.getState().go('profile'); }} />
+      <Btn kind="plain" sticker="bowl" label="Change my daily goal" onPress={() => { closeSheet(); useNav.getState().go('profile'); }} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  sense: { backgroundColor: C.white, borderRadius: 18, padding: 13, gap: 7 },
+  kind: { alignSelf: 'flex-start', backgroundColor: C.amber[2], borderRadius: 9, paddingHorizontal: 9, paddingVertical: 2 },
+  chapter: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, borderRadius: 20, borderWidth: 3, borderColor: '#F0E6CF', backgroundColor: C.white, paddingHorizontal: 11, paddingVertical: 9, marginBottom: 8 },
+  stone: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0E2C0', alignItems: 'center', justifyContent: 'center' },
+});

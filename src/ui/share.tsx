@@ -14,8 +14,8 @@ export async function shareText(message: string) {
   try { await n.clipboard.writeText(message); say('Copied. Paste it anywhere.'); return; } catch { /* show it instead */ }
   openSheet(
     <View style={{ gap: 12 }}>
-      <T k="head">Copy this to share it</T>
+      <T k="title" center>Copy this to share it</T>
       <View style={{ backgroundColor: C.white, borderRadius: 16, padding: 16 }}><T k="read" selectable>{message}</T></View>
-    </View>,
+    </View>, { sticker: 'share' },
   );
 }

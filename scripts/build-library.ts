@@ -4,6 +4,7 @@
  * The texts come from the Project Gutenberg selections in NLTK's corpora.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pack } from '../src/books/packed.ts';
 import { chapterToBeats, sameWords } from '../src/books/split.ts';
 import { MOODS, type Genre, type RawChapter } from '../src/books/types.ts';
 
@@ -85,12 +86,7 @@ const index = sources.map((s) => {
     return ch;
   });
   if (!chapters.length) throw new Error(`No chapters found in ${s.id}`);
-  // Compact form: [text, mood number, 1 when it is a quote]
-  const packed = chapters.map((c) => ({
-    title: c.title,
-    beats: c.beats.map((b) => (b.quote ? [b.text, MOODS.indexOf(b.mood), 1] : [b.text, MOODS.indexOf(b.mood)])),
-  }));
-  writeFileSync(`assets/library/${s.id}.json`, JSON.stringify(packed));
+  writeFileSync(`assets/library/${s.id}.json`, JSON.stringify(pack({ chapters })));
   const sizes = chapters.map((c) => c.beats.length);
   const lens = chapters.flatMap((c) => c.beats.map((b) => b.text.length)).sort((a, b) => a - b);
   console.log(s.id.padEnd(11), 'chapters', String(sizes.length).padEnd(3), 'beats', String(sizes.reduce((a, b) => a + b)).padEnd(5),

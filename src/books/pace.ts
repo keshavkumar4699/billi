@@ -4,7 +4,8 @@ import type { Chapter, Mood } from './types.ts';
 export const needMs = (text: string) => Math.max(1200, text.trim().split(/\s+/).length * 130);
 /** What a calm reader needs, for "about 6 minutes". */
 export const readMs = (text: string) => Math.max(2600, text.trim().split(/\s+/).length * 290);
-export const AVERAGE_BEAT_MS = 11_000;
+/** One beat with its swipe, for a book that isn't open. Most take 6 or 7 seconds to read. */
+export const AVERAGE_BEAT_MS = 8_000;
 export const minutes = (ms: number) => { const m = Math.round(ms / 60_000); return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
 
 const PULL: Record<Mood, number> = { sad: 3, inspired: 3, scared: 2.4, tense: 2, happy: 1.4, curious: 0.5, calm: 0, sleepy: 0 };

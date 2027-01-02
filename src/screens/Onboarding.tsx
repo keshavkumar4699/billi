@@ -6,6 +6,7 @@ import { GENRES, type Beat, type BookMeta, type Genre } from '../books/types';
 import { RULES, type Goal } from '../care/engine';
 import { GENRE_NAME } from '../care/lore';
 import type { SceneId } from '../cat/scenes';
+import type { StickerName } from '../cat/stickers';
 import { PLANS } from '../services/billing';
 import { buzz } from '../services/buzz';
 import { askToNotify } from '../services/notify';
@@ -17,22 +18,27 @@ import { useDirector, useStill } from '../ui/cast';
 import { Cover } from '../ui/Cover';
 import { finger, quicker } from '../ui/finger';
 import { useBox } from '../ui/frame';
+import { Grain } from '../ui/Grain';
 import { Icon } from '../ui/icons';
-import { Btn, Chip, Field, IconBtn, Row, Side, T } from '../ui/kit';
+import { Btn, Chip, Edge, Field, IconBtn, Pill, Row, Side, T, Tick } from '../ui/kit';
+import { Postcard } from '../ui/LandView';
 import { Logo } from '../ui/Logo';
 import { Stage } from '../ui/Stage';
+import { Sticker } from '../ui/Sticker';
 import { Words } from '../ui/Words';
 import { bringBack } from './profile/Sheets';
 import { afterGuide } from './Guide';
-import { addBook } from './Inventory';
+import { addBook } from './inventory/Sheets';
 
-type Step = 'age' | 'canal' | 'near' | 'food' | 'read' | 'glow' | 'tag' | 'name' | 'named' | 'taste' | 'goal' | 'ask' | 'terms';
+type Step = 'age' | 'canal' | 'near' | 'food' | 'read' | 'glow' | 'tag' | 'name' | 'named' | 'taste' | 'book' | 'goal' | 'ask' | 'terms';
+/** After the story there are six short questions. */
+const ASKS: Step[] = ['name', 'taste', 'book', 'goal', 'ask', 'terms'];
 const STORY: Step[] = ['canal', 'near', 'food', 'read', 'glow', 'tag'];
 const ALICE = LIBRARY.find((b) => b.id === 'alice')!;
-/** Four beats in the story. The fifth, the one that keeps her well today, is the first one in the app. */
-const BEATS = 4;
+/** Three beats in the story. They end on a question worth keeping, and two more in the app keep her well today. */
+const BEATS = 3;
 const NAMES = ['Billi', 'Miso', 'Kajal', 'Mishti'];
-const PROMISE: Record<Goal, string> = { 20: 'A short visit', 40: 'A good sit-down', 80: 'A long evening' };
+const PROMISE: Record<Goal, [string, StickerName]> = { 20: ['A short visit', 'clock'], 40: ['A good sit-down', 'bowl'], 80: ['A long evening', 'moon'] };
 
 /** She is thin, wet and not interested in food. Three minutes later she has a name. */
 export function Onboarding() {
@@ -84,7 +90,7 @@ export function Onboarding() {
 
   // ---------------------------------------------------------------- the page under the picture
   const [pageH, setPageH] = useState(260), floor = useEased(pageH + Math.min(64, height * 0.06), still);
-  const least = Math.round(height * (step === 'read' ? 0.43 : 0.31)), most = Math.round(height * (step === 'taste' ? 0.68 : 0.72));
+  const asks = ASKS.indexOf(step === 'named' ? 'name' : step), least = Math.round(height * (step === 'read' ? 0.43 : 0.31)), most = Math.round(height * (step === 'taste' ? 0.66 : 0.7));
   const size = beats[n] ? fitSize(beats[n].text, width - 48 - side * 2, least - 96 - bottom, 21) : 20;
   const say = (...lines: string[]) => lines.map((l) => <T key={l} k="read" style={{ fontSize: 19, lineHeight: 30 }}>{l}</T>);
 
@@ -95,7 +101,7 @@ export function Onboarding() {
   else if (step === 'read') page = (
     <>
       <View style={{ flex: 1 }}>{beats[n] && <Rise key={n} far={still ? 0 : 46}><Words text={beats[n].text} size={size} /></Rise>}</View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next beat" onPress={turn} style={{ alignSelf: 'center' }}><Row gap={6} style={styles.hint}><Icon name="up" size={17} width={2.6} /><T k="small" style={{ fontFamily: F.semi }}>{n === 0 ? 'Swipe up when you’ve read it' : n === 1 ? 'She’s listening. Swipe up' : n === 2 ? 'She has moved closer' : 'One more'}</T></Row></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Next beat" onPress={turn} style={{ alignSelf: 'center' }}><Row gap={6} style={styles.hint}><Icon name="up" size={17} width={2.6} /><T k="small" style={{ fontFamily: F.semi }}>{n === 0 ? 'Swipe up when you’ve read it' : n === 1 ? 'She’s listening. Swipe up' : 'She has moved closer. One more'}</T></Row></Pressable>
     </>
   );
   else if (step === 'glow') page = <>{say('Her belly is glowing. So that’s what she lives on.')}<Gap /><Btn label="Look closer" onPress={() => go('tag')} /></>;
@@ -104,69 +110,70 @@ export function Onboarding() {
     const ok = () => { if (!she) return; go('named'); show('O8'); };
     page = (
       <>
-        <T k="title">What will you call her?</T>
+        <T k="title" center>What will you call her?</T>
         <Field label="Her name" placeholder="Her name" value={name} onChangeText={setName} maxLength={16} autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={ok} />
-        <Row gap={8} style={{ flexWrap: 'wrap' }}>{NAMES.map((x) => <Chip key={x} label={x} bg="#F6EBD0" on={she === x} onPress={() => setName(x)} />)}</Row>
-        <T k="small" c={SOFT}>Billi is Hindi for cat.</T>
+        <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>{NAMES.map((x) => <Chip key={x} label={x} bg="#F6EBD0" on={she === x} onPress={() => setName(x)} />)}</Row>
+        <T k="small" center c={SOFT}>Billi is Hindi for cat.</T>
         <Btn label={she ? `Call her ${she}` : 'Call her that'} disabled={!she} onPress={ok} />
       </>
     );
-  } else if (step === 'named') page = <><T k="title">{she}</T>{say('Nobody has ever called her anything.')}<Gap /><Btn label={`Hello, ${she}`} onPress={() => { go('taste'); }} /></>;
+  } else if (step === 'named') page = <><T k="huge">{she}</T>{say('Nobody has ever called her anything.')}<Gap /><Btn label={`Hello, ${she}`} onPress={() => { go('taste'); }} /></>;
   else if (step === 'taste') {
-    const match = genre ? LIBRARY.find((b) => b.genre === genre) : undefined;
+    const wide = Math.floor((width - 2 * (20 + side) - 10) / 2);
     page = (
       <>
-        <T k="title">What do you like to read?</T>
-        <Row gap={8} style={{ flexWrap: 'wrap' }}>{GENRES.map((g) => <Chip key={g} label={GENRE_NAME[g]} bg="#F6EBD0" on={genre === g} onPress={() => { setGenre(g); setBook(LIBRARY.find((b) => b.genre === g) ?? ALICE); show('O9'); buzz('tap'); }} />)}</Row>
-        {genre && (
-          <Rise>
-            <View style={{ gap: 12 }}>
-              <T k="small" c={SOFT}>{match ? 'There’s one on the shelf for you. You can pick another, too.' : `There’s no ${GENRE_NAME[genre].toLowerCase()} on the shared shelf yet. Start with one of these, and add your own when you like.`}</T>
-              <Side pad={0} gap={12} style={{ marginHorizontal: -24 }}>
-                <View style={{ width: 12 }} />
-                {[book, ...LIBRARY.filter((b) => b !== book)].map((b) => (
-                  <Pressable key={b.id} accessibilityRole="radio" aria-checked={b === book} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); buzz('tap'); }} style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={84} /></Pressable>
-                ))}
-                <View style={{ width: 12 }} />
-              </Side>
-              <Chip icon={own ? 'check' : 'plus'} label="I’ll add a book of my own after this" bg="#F6EBD0" on={own} onPress={() => setOwn(!own)} />
-              <Btn label={`Start with ${short(book.title)}`} onPress={() => go('goal')} />
-            </View>
-          </Rise>
-        )}
+        <T k="title" center>What do you like to read?</T>
+        <T c={SOFT} center style={{ marginTop: -8 }}>Every kind of book is a land {she} can walk into.</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {GENRES.map((g) => (
+            <Pressable key={g} accessibilityRole="radio" aria-checked={genre === g} accessibilityLabel={GENRE_NAME[g]} onPress={() => { setGenre(g); setBook(LIBRARY.find((b) => b.genre === g) ?? ALICE); show('O9'); buzz('tap'); }} style={({ pressed }) => ({ width: wide, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <View style={[styles.land, { borderColor: genre === g ? C.orange : C.white }]}><Postcard genre={g} width={wide - 6} height={74} from={120} /><View style={styles.landName}><T k="small" style={{ fontFamily: F.bold }} center numberOfLines={1} maxFontSizeMultiplier={1.15}>{GENRE_NAME[g]}</T></View></View>
+              {genre === g && <Tick />}
+            </Pressable>
+          ))}
+        </View>
+      </>
+    );
+  } else if (step === 'book') {
+    const match = book.genre === genre;
+    page = (
+      <>
+        <T k="title" center>A first book for {she}</T>
+        <T c={SOFT} center style={{ marginTop: -8 }}>{match ? 'One of these is on the shared shelf for you. Pick any you like.' : `There’s no ${GENRE_NAME[genre!].toLowerCase()} on the shared shelf yet. Start with one of these, and add your own when you like.`}</T>
+        <Side pad={20 + side} gap={10} style={{ marginHorizontal: -(20 + side) }}>
+          {[LIBRARY.find((b) => b.genre === genre) ?? ALICE, ...LIBRARY.filter((b) => b !== (LIBRARY.find((x) => x.genre === genre) ?? ALICE))].map((b) => (
+            <Pressable key={b.id} accessibilityRole="radio" aria-checked={b === book} accessibilityLabel={`${b.title}, ${b.author}`} onPress={() => { setBook(b); buzz('tap'); }} style={{ paddingTop: 6 }}><View style={[styles.pick, b === book && { borderColor: C.orange }]}><Cover book={b} width={100} /></View>{b === book && <Tick style={{ top: 0 }} />}</Pressable>
+          ))}
+        </Side>
+        <Pressable accessibilityRole="checkbox" aria-checked={own} accessibilityLabel="I’ll add a book of my own after this" onPress={() => { setOwn(!own); buzz('tap'); }} style={[styles.own, own && { borderColor: C.orange, backgroundColor: '#FFF3DC' }]}><Sticker name="add" size={38} /><T k="lead" style={{ flex: 1 }}>I’ll add a book of my own after this</T>{own && <Tick />}</Pressable>
       </>
     );
   } else if (step === 'goal') page = (
     <>
-      <T k="title">How much will you read each day?</T>
-      <T>{RULES.safeBeats} beats a day keep {she} well. Your goal fills her belly.</T>
-      {RULES.goals.map((g) => (
-        <Pressable key={g} accessibilityRole="radio" aria-checked={goal === g} accessibilityLabel={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} onPress={() => { const first = goal === null; setGoal(g); buzz('tap'); if (first) show('O10'); }}>
-          <Row style={[styles.goal, goal === g && { borderColor: C.mustard, backgroundColor: C.amber[2] }]}><View style={{ flex: 1 }}><T k="lead">{PROMISE[g]}</T><T k="small" c={goal === g ? '#6A4A12' : SOFT}>About {minutes(g * AVERAGE_BEAT_MS)}</T></View><T k="head">{g} beats</T></Row>
-        </Pressable>
-      ))}
-      <Btn label="Promise her" disabled={!goal} onPress={() => go('ask')} />
+      <T k="title" center>How much will you read each day?</T>
+      <T c={SOFT} center style={{ marginTop: -6 }}>{RULES.safeBeats} beats a day keep {she} well. Your goal fills her belly.</T>
+      {RULES.goals.map((g) => <Pill key={g} sticker={PROMISE[g][1]} title={PROMISE[g][0]} note={`About ${minutes(g * AVERAGE_BEAT_MS)}`} label={`${g} beats, about ${minutes(g * AVERAGE_BEAT_MS)}`} on={goal === g} right={<T k="head">{g} beats</T>} onPress={() => { const first = goal === null; setGoal(g); buzz('tap'); if (first) show('O10'); }} />)}
     </>
   );
   else if (step === 'ask') page = (
     <>
-      <T k="title">Can she call you?</T>
-      <T>{she} will let you know when she’s waiting, when a book is ready, and when something needs you. She’s quiet from 10 at night until 8 in the morning.</T>
-      <Gap />
-      <Btn icon="bell" label="Allow notifications" onPress={async () => { push.current = await askToNotify(); go('terms'); }} />
-      <Btn kind="quiet" small label="Not now" onPress={() => go('terms')} />
+      <View style={{ alignItems: 'center' }}><Sticker name="bell" size={84} tilt={-8} /></View>
+      <T k="title" center>Can she call you?</T>
+      <T center>{she} will let you know when she’s waiting, when a book is ready, and when something needs you. She’s quiet from 10 at night until 8 in the morning.</T>
     </>
   );
   else if (step === 'terms') page = (
     <>
-      <T k="title">Your first {RULES.trialDays} days are free</T>
-      <Term icon="book">The whole shared shelf is open, and you can add one book of your own.</Term>
-      <Term icon="moon">After that, a plan costs {PLANS.reader.month} or {PLANS.plus.month} a month and renews until you cancel. You aren’t charged unless you choose one. Without a plan, {she} sleeps, and nothing can happen to her.</Term>
-      <Term icon="door">{child ? `If nobody reads for ${RULES.shelterOn} days, she rests at a shelter. It costs nothing, and she always comes home.` : `If nobody reads for ${RULES.shelterOn} days, she goes to a shelter. Bringing her home costs from $0.29 to $5.99. After ${RULES.shelterDaysMax} days there, she’s gone for good.`}</Term>
-      {child && <Term icon="child">You’re 14 or under, so child mode is on. Anything that costs money asks a grown-up first.</Term>}
-      <Btn label={`Take ${she} home`} onPress={finish} style={{ marginTop: 6 }} />
+      <T k="title" center>Your first {RULES.trialDays} days are free</T>
+      <Term sticker="gift" title="Today">The whole shared shelf is open, and you can add one book of your own.</Term>
+      <Term sticker="plan" title={`After ${RULES.trialDays} days`}>A plan costs {PLANS.reader.month} or {PLANS.plus.month} a month and renews until you cancel. You aren’t charged unless you choose one. Without a plan, {she} sleeps, and nothing can happen to her.</Term>
+      <Term sticker="door" title={`If nobody reads for ${RULES.shelterOn} days`}>{child ? 'She rests at a shelter. It costs nothing, and she always comes home.' : `She goes to a shelter. Bringing her home costs from $0.29 to $5.99. After ${RULES.shelterDaysMax} days there, she’s gone for good.`}</Term>
+      {child && <Term sticker="child" title="Child mode is on">You’re 14 or under. Anything that costs money asks a grown-up first.</Term>}
     </>
   );
+  // The button stays in reach while the choices above it scroll.
+  const act = step === 'taste' ? <Btn label="Next" disabled={!genre} onPress={() => go('book')} /> : step === 'book' ? <Btn label={`Start with ${short(book.title)}`} onPress={() => go('goal')} /> : step === 'goal' ? <Btn label={`Promise ${she}`} disabled={!goal} onPress={() => go('ask')} />
+    : step === 'ask' ? <><Btn label="Allow notifications" onPress={async () => { push.current = await askToNotify(); go('terms'); }} /><Btn kind="quiet" small label="Not now" onPress={() => go('terms')} /></> : step === 'terms' ? <Btn label={`Take ${she} home`} onPress={finish} /> : null;
 
   // ---------------------------------------------------------------- turning a page by hand
   const host = useRef<ComponentRef<typeof View>>(null), api = useRef({ turn, go, step });
@@ -187,30 +194,34 @@ export function Onboarding() {
   }, [step]);
 
   if (step === 'age') return <First age={age} set={setAge} go={() => go('canal')} />;
-  const back: Partial<Record<Step, Step>> = { taste: 'name', goal: 'taste', ask: 'goal', terms: 'goal' }, story = STORY.includes(step);
+  const back: Partial<Record<Step, Step>> = { taste: 'name', book: 'taste', goal: 'book', ask: 'goal', terms: 'goal' }, story = STORY.includes(step);
   return (
     <View ref={host} style={[{ flex: 1, backgroundColor: '#8C9BA0' }, Platform.OS === 'web' && step === 'read' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
       <Stage director={director} set="CANAL" look={{ weather: 'clear', night: false }} cast={CAST} width={width} height={height} floor={floor} zoom={1} />
       {step === 'canal' && <Pressable accessible={false} onPress={() => go('near')} style={StyleSheet.absoluteFill} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.low} pointerEvents="box-none">
-        <View style={[styles.page, { maxHeight: most }]} onLayout={(e) => setPageH(e.nativeEvent.layout.height)}>
-          <ScrollView key={step} scrollEnabled={step !== 'read'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ minHeight: least, paddingHorizontal: 24 + side, paddingTop: 22, paddingBottom: bottom + 16, gap: 12 }}>{page}</ScrollView>
+        <View onLayout={(e) => setPageH(e.nativeEvent.layout.height)}>
+          <Edge width={width} to={C.paper} h={20} kind="cut" style={{ marginBottom: -1 }} />
+          <View style={[styles.page, { maxHeight: most }]}>
+            <ScrollView key={step} scrollEnabled={step !== 'read'} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ minHeight: act ? 0 : least, paddingHorizontal: (act ? 20 : 24) + side, paddingTop: 10, paddingBottom: act ? 14 : bottom + 16, gap: 12 }}>{page}</ScrollView>
+            {act && <View style={{ paddingHorizontal: 20 + side, paddingTop: 8, paddingBottom: bottom + 12, gap: 4 }}>{act}</View>}
+          </View>
         </View>
       </KeyboardAvoidingView>
-      <Row style={{ position: 'absolute', top: top + 4, left: 14, right: 14 }}>
-        {back[step] && <IconBtn name="back" label="Back" bg="rgba(255,254,248,0.86)" onPress={() => go(back[step]!)} />}
-        <View style={{ flex: 1 }} />
-        {story && <Pressable accessibilityRole="button" onPress={() => { go('name'); show('O8'); }} hitSlop={8} style={styles.skip}><T k="small" style={{ fontFamily: F.semi }}>Skip the story</T></Pressable>}
+      <Row style={{ position: 'absolute', top: top + 4, left: 14 + side, right: 14 + side, minHeight: 44 }}>
+        {back[step] ? <IconBtn name="back" label="Back" bg={C.white} onPress={() => go(back[step]!)} /> : null}
+        {asks >= 0 && <Row gap={5} style={{ flex: 1, paddingHorizontal: 6 }}>{ASKS.map((k, i) => <View key={k} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i <= asks ? C.amber[1] : 'rgba(255,254,248,0.55)' }} />)}</Row>}
+        {story && <><View style={{ flex: 1 }} /><Pressable accessibilityRole="button" onPress={() => { go('name'); show('O8'); }} hitSlop={8} style={styles.skip}><T k="small" style={{ fontFamily: F.semi }}>Skip the story</T></Pressable></>}
       </Row>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: C.paper, opacity: veil }]} />
     </View>
   );
 }
 
-const SOFT = '#6B655A', CAST = { cat: 'C2' as const, stage: 0, wear: [] };
+const SOFT = C.soft, CAST = { cat: 'C2' as const, stage: 0, wear: [] };
 const short = (t: string) => t.split(/[’']s Adventures/)[0].replace(/^The Adventures of /, '');
 const Gap = () => <View style={{ flex: 1, minHeight: 4 }} />;
-const Term = ({ icon, children }: { icon: 'book' | 'moon' | 'door' | 'child'; children: ReactNode }) => <Row gap={14} style={{ alignItems: 'flex-start' }}><View style={{ paddingTop: 1 }}><Icon name={icon} size={23} color={C.slate} /></View><T style={{ flex: 1 }}>{children}</T></Row>;
+const Term = ({ sticker, title, children }: { sticker: StickerName; title: string; children: ReactNode }) => <Row gap={12} style={{ alignItems: 'flex-start' }}><Sticker name={sticker} size={40} /><View style={{ flex: 1 }}><T k="lead">{title}</T><T k="small" c={SOFT}>{children}</T></View></Row>;
 
 /** Rises into place the first time it is drawn. */
 function Rise({ children, far = 10 }: { children: ReactNode; far?: number }) {
@@ -238,13 +249,15 @@ function First({ age, set, go }: { age: string; set: (v: string) => void; go: ()
     <View style={{ flex: 1, backgroundColor: C.amber[0] }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {ring(1, C.amber[1])}{ring(0.74, C.amber[2])}
-        <Logo width={Math.min(230, width * 0.56)} /><T k="lead" style={{ marginTop: 14, fontSize: 18 }} c="#4A3510">A cat who lives on books</T>
+        <Logo width={Math.min(250, width * 0.62)} /><T k="head" style={{ marginTop: 16 }} c="#4A3510">A cat who lives on books</T>
+        <Grain />
+        <Edge width={width} to={C.paper} h={22} kind="cut" style={{ position: 'absolute', left: 0, bottom: -1 }} />
       </View>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.page, { paddingHorizontal: 24 + side, paddingTop: 22, paddingBottom: bottom + 14, gap: 12 }]}>
-          <T k="title">How old are you?</T>
-          <T k="small" c={SOFT}>It decides which rules she lives by. It never leaves this phone.</T>
-          <Field label="Your age" placeholder="Age" value={age} onChangeText={(v) => set(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" inputMode="numeric" returnKeyType="done" onSubmitEditing={() => ok && go()} style={{ fontFamily: F.bold, fontSize: 24 }} />
+        <View style={[styles.page, { paddingHorizontal: 24 + side, paddingTop: 10, paddingBottom: bottom + 14, gap: 12 }]}>
+          <T k="title" center>How old are you?</T>
+          <T k="small" center c={SOFT} style={{ marginTop: -6 }}>It decides which rules she lives by. It never leaves this phone.</T>
+          <Field label="Your age" placeholder="Age" value={age} onChangeText={(v) => set(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" inputMode="numeric" returnKeyType="done" onSubmitEditing={() => ok && go()} style={{ fontFamily: F.title, fontSize: 26, textAlign: 'center' }} />
           <Btn label="Begin" disabled={!ok} onPress={go} />
           <Btn kind="quiet" small label="I have a backup" onPress={() => void bringBack()} />
         </View>
@@ -255,9 +268,10 @@ function First({ age, set, go }: { age: string; set: (v: string) => void; go: ()
 
 const styles = StyleSheet.create({
   low: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  page: { backgroundColor: C.paper, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
+  page: { backgroundColor: C.paper },
   hint: { backgroundColor: C.amber[2], borderRadius: 18, paddingHorizontal: 15, paddingVertical: 8 },
+  land: { borderRadius: 18, borderWidth: 3, overflow: 'hidden', backgroundColor: C.white }, landName: { backgroundColor: C.white, paddingVertical: 6, paddingHorizontal: 4 },
   pick: { borderWidth: 3, borderColor: 'transparent', borderRadius: 11, padding: 3 },
-  goal: { borderRadius: 18, borderWidth: 3, borderColor: '#EADFC4', backgroundColor: C.white, paddingHorizontal: 16, paddingVertical: 10 },
-  skip: { backgroundColor: 'rgba(255,254,248,0.86)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  own: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderRadius: 20, borderWidth: 3, borderColor: '#EADFC4', backgroundColor: C.white, paddingHorizontal: 13, paddingVertical: 8 },
+  skip: { backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
 });

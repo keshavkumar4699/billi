@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import type { StickerName } from '../cat/stickers';
 import { TABS, touch, useNav } from '../state/nav';
-import { C } from '../theme';
 import { buzz } from '../services/buzz';
 import { finger, quicker } from './finger';
 import { useBox } from './frame';
-import { Icon, type IconName } from './icons';
+import { Badge, Edge } from './kit';
+import { Face, Sticker } from './Sticker';
+import { useBilli } from '../state/store';
 
-export const BAR = 62;
-const ICONS: [IconName, string][] = [['book', 'Reading'], ['basket', 'Inventory'], ['cat', 'Your cat'], ['trail', 'Memory'], ['person', 'Profile']];
+export const BAR = 64;
+/** Her own face is the third. */
+const ICONS: [StickerName | null, string][] = [['read', 'Reading'], ['bag', 'Inventory'], [null, 'Your cat'], ['map', 'Memory'], ['card', 'Profile']];
 
 /** Five places side by side. Slide left or right, or tap an icon. */
 export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNode)[]; alerts: boolean[] }) {
@@ -65,7 +68,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     [...el.children[0].children].forEach((page, i) => { (page as HTMLElement).inert = i !== tab; });
   }, [tab, covered]);
 
-  const step = (width - side * 2) / TABS.length, mark = 46;
+  const step = (width - side * 2) / TABS.length, mark = Math.min(62, step - 8), cat = useBilli((s) => s.cat.id);
   return (
     <View ref={host} style={[{ width, height, overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', overflow: 'clip' } as object)]} {...pan.panHandlers} aria-hidden={covered}>
       <Animated.View style={{ flexDirection: 'row', width: width * TABS.length, height, transform: [{ translateX: x }] }}>
@@ -76,13 +79,10 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
         ))}
       </Animated.View>
       <View style={[styles.bar, { height: BAR + bottom, paddingBottom: bottom, paddingHorizontal: side }]} accessibilityRole="tablist" pointerEvents="box-none">
-        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: side + (step - mark) / 2, top: (BAR - mark) / 2, width: mark, height: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }}>
-          <View style={[styles.glow, { backgroundColor: C.amber[2] }]}><View style={[styles.glow, { margin: 4, backgroundColor: C.amber[1] }]} /></View>
-        </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.open, { left: side + (step - mark) / 2, width: mark, transform: [{ translateX: x.interpolate({ inputRange: [-width * (TABS.length - 1), 0], outputRange: [step * (TABS.length - 1), 0] }) }] }]} />
         {ICONS.map(([icon, name], i) => (
           <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} aria-selected={i === tab} onPress={() => { if (i !== tab) buzz('tap'); useNav.setState({ tab: i }); }} style={styles.tab}>
-            <Icon name={icon} size={27} width={i === tab ? 2.3 : 2} color={C.ink} />
-            {alerts[i] && i !== tab && <View style={styles.dot} />}
+            <View>{icon ? <Sticker name={icon} size={38} tilt={[-5, 4, 0, -4, 5][i]} /> : <Face id={cat} size={40} />}{alerts[i] && i !== tab && <Badge />}</View>
           </Pressable>
         ))}
       </View>
@@ -92,12 +92,12 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row' },
   tab: { flex: 1, height: BAR, alignItems: 'center', justifyContent: 'center' },
-  glow: { flex: 1, borderRadius: 30 },
-  dot: { position: 'absolute', top: 13, left: '50%', marginLeft: 9, width: 11, height: 11, borderRadius: 6, backgroundColor: C.orange, borderWidth: 2, borderColor: C.white },
+  /** The square behind the open tab. Pale, so it takes the colour of every page it slides over. */
+  open: { position: 'absolute', top: 5, height: BAR - 10, borderRadius: 16, backgroundColor: 'rgba(255,254,248,0.42)' },
 });
 
-/** The strip under the icons. It belongs to the page, so its colour slides with the page. */
-export function BarStrip({ color, edge }: { color: string; edge: string }) {
-  const { bottom } = useBox();
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom, backgroundColor: color, borderTopWidth: 2, borderTopColor: edge }} />;
+/** The strip under the icons. It belongs to the page, so its colour slides with the page. Its top is cut by hand. */
+export function BarStrip({ color }: { color: string }) {
+  const { bottom, width } = useBox();
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR + bottom + 5 }}><Edge width={width} h={7} kind="cut" to={color} /><View style={{ flex: 1, backgroundColor: color, marginTop: -1 }} /></View>;
 }

@@ -8,9 +8,10 @@ import { useBilli } from './src/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Baloo 2 and Literata, with each letter drawn as one piece. See scripts/make-fonts.py. */
+/** Each letter is drawn as one piece. See scripts/make-fonts.py. */
 const FONTS = {
-  Baloo2_500Medium: require('./assets/fonts/Baloo2_500Medium.ttf'), Baloo2_600SemiBold: require('./assets/fonts/Baloo2_600SemiBold.ttf'), Baloo2_700Bold: require('./assets/fonts/Baloo2_700Bold.ttf'),
+  Rubik_400Regular: require('./assets/fonts/Rubik_400Regular.ttf'), Rubik_500Medium: require('./assets/fonts/Rubik_500Medium.ttf'), Rubik_600SemiBold: require('./assets/fonts/Rubik_600SemiBold.ttf'), Rubik_700Bold: require('./assets/fonts/Rubik_700Bold.ttf'),
+  FrauncesSoft_700Bold: require('./assets/fonts/FrauncesSoft_700Bold.ttf'),
   Literata_400Regular: require('./assets/fonts/Literata_400Regular.ttf'), Literata_400Regular_Italic: require('./assets/fonts/Literata_400Regular_Italic.ttf'), Literata_600SemiBold: require('./assets/fonts/Literata_600SemiBold.ttf'),
 };
 

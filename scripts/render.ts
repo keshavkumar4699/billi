@@ -14,7 +14,7 @@ export function toSvg(art: Art): string {
       case 'e':
         return `<ellipse cx="${n.x}" cy="${n.y}" rx="${n.rx}" ry="${n.ry}" fill="${n.f ?? 'none'}"${o}/>`;
       case 't':
-        return `<text x="${n.x}" y="${n.y}" font-size="${n.size}" font-weight="700" font-family="'Baloo 2', sans-serif" text-anchor="middle" fill="${n.f}">${n.text}</text>`;
+        return `<text x="${n.x}" y="${n.y}" font-size="${n.size}" font-weight="700" font-family="Rubik, sans-serif" text-anchor="middle" fill="${n.f}">${n.text}</text>`;
       case 'g': {
         const inner = toSvg(n.c);
         const attrs = `${n.t ? ` transform="${n.t}"` : ''}${n.o !== undefined ? ` opacity="${n.o}"` : ''}`;

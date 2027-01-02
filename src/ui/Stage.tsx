@@ -7,6 +7,7 @@ import { compose, windowRain, type Cast } from '../cat/player';
 import { standingHeight } from '../cat/puppet';
 import { setArt, setSky, type SetLook } from '../cat/sets';
 import { SCENES, type Cam, type SetId } from '../cat/scenes';
+import { Grain } from './Grain';
 import { Paper } from './Paper';
 
 /** The picture is this many units wide at rest. A grown cat is about 230 tall. */
@@ -30,10 +31,18 @@ type Props = {
   zoom?: number;
   /** Points to keep free above her. The camera steps back when she is too tall for that. */
   clear?: number;
+  /** Where the eye rests, in units from the middle. Only she moves; the place stays. */
+  aim?: number;
   /** False stops the clock, for a tab nobody is looking at. */
   active?: boolean;
   /** Lets a scene take her to its own set, such as the front door. */
   follow?: boolean;
+  /** The place without her in it. */
+  hidden?: boolean;
+  /** How far away she keeps, from 0 to 1. She is smaller, and a little to one side. */
+  far?: number;
+  /** How clearly she shows, for when words have to lie over her. */
+  faint?: number;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -46,14 +55,14 @@ const Backdrop = memo(function Backdrop({ art, id, view, cam, width, height }: {
 });
 
 /** Everything that moves. */
-const Moving = memo(function Moving({ rain, art, front, top, id, view, cam, width, height }: { rain: Art; art: Art; front: Art; top: Art; id: string; view: string; cam: string; width: number; height: number }) {
+const Moving = memo(function Moving({ rain, art, front, top, id, view, cam, away, width, height }: { rain: Art; art: Art; front: Art; top: Art; id: string; view: string; cam: string; away?: string; width: number; height: number }) {
   return (
     <Svg width={width} height={height} viewBox={view} style={StyleSheet.absoluteFill}>
       <G transform={cam}>
         {rain.length > 0 && <Paper art={rain} id={`${id}r`} />}
-        <Paper art={art} id={id} />
+        <G transform={away}><Paper art={art} id={id} /></G>
         <Paper art={front} id={`${id}f`} />
-        {top.length > 0 && <Paper art={top} id={`${id}t`} />}
+        {top.length > 0 && <G transform={away}><Paper art={top} id={`${id}t`} /></G>}
       </G>
     </Svg>
   );
@@ -62,19 +71,19 @@ const Moving = memo(function Moving({ rain, art, front, top, id, view, cam, widt
 const camera = (c: Cam) => `scale(${c.s.toFixed(3)}) translate(${(-c.x).toFixed(1)} ${c.y.toFixed(1)})`;
 
 /** A set with her in it, drawn on twos: 12 pictures a second. */
-export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, active = true, follow, style }: Props) {
+export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, aim = 0, active = true, follow, hidden, far = 0, faint = 1, style }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const still = director.still, t = useTicks(active, still ? CALM.fps : FPS), at = still ? CALM.at : t;
 
   const close = STAGE_W / zoom / Math.max(1, width);
   const unit = clear === undefined ? close : Math.max(close, (standingHeight(cast.cat, cast.stage) + HAT) / Math.max(1, height - floor - clear)), wide = unit * width;
   const view = `${(-wide / 2).toFixed(1)} ${(-(height - floor) * unit).toFixed(1)} ${wide.toFixed(1)} ${(height * unit).toFixed(1)}`;
-  const frame = director.frame(t);
+  const shown = aim ? `${(aim - wide / 2).toFixed(1)}${view.slice(view.indexOf(' '))}` : view, frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
   const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night, look.plain]);
   const now = compose(frame, cast, at, director.scene ?? undefined), art = useKept(now.art), top = useKept(now.top);
-  const cam = camera(frame.cam);
+  const cam = camera(frame.cam), away = far > 0 && place === set ? `translate(${((place === 'PAGE' ? -34 : 84) * far).toFixed(1)} ${(place === 'PAGE' ? 0 : -15 * far).toFixed(1)}) scale(${(1 - 0.17 * far).toFixed(3)})` : undefined;
   const rain = useKept(place === 'ROOM' && look.weather === 'rain' && !look.night && !look.plain ? windowRain(at) : NONE);
   // A change of place is a short fade, not a jump.
   const cut = useRef({ place, at: -9 });
@@ -84,7 +93,9 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   return (
     <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none">
       {scenery.back.length > 0 && <Backdrop art={scenery.back} id={`${id}b`} view={view} cam={cam} width={width} height={height} />}
-      <Moving rain={rain} art={art} front={scenery.front} top={top} id={id} view={view} cam={cam} width={width} height={height} />
+      {hidden && scenery.front.length > 0 && <Backdrop art={scenery.front} id={`${id}n`} view={view} cam="" width={width} height={height} />}
+      {!hidden && <View style={[StyleSheet.absoluteFill, faint < 1 && { opacity: faint }]}><Moving rain={rain} art={art} front={scenery.front} top={top} id={id} view={shown} cam={cam} away={away} width={width} height={height} /></View>}
+      {place !== 'PAGE' && <Grain />}
       {veil > 0 && place !== 'PAGE' && <View style={[StyleSheet.absoluteFill, { backgroundColor: setSky(place, look), opacity: veil }]} />}
     </View>
   );

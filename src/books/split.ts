@@ -138,15 +138,16 @@ export function groupProse(paragraphs: string[][]): number[][] {
   return out;
 }
 
-function proseBeats(paragraphs: string[]): string[] {
+type Cut = { text: string; para: boolean };
+function proseBeats(paragraphs: string[]): Cut[] {
   const lists = paragraphs.map(sentences), all = lists.flat(), first = new Set<number>();
   let n = 0;
   for (const l of lists) { first.add(n); n += l.length; }
-  return groupProse(lists).map((g) => g.reduce((t, k, i) => (i ? t + (first.has(k) ? '\n' : gap(all[k - 1])) + all[k] : all[k]), ''));
+  return groupProse(lists).map((g) => ({ text: g.reduce((t, k, i) => (i ? t + (first.has(k) ? '\n' : gap(all[k - 1])) + all[k] : all[k]), ''), para: first.has(g[0]) }));
 }
 
 /** Verse keeps its lines, four to a screen at most. A longer stanza breaks where a sentence or a line of thought ends. */
-function verseBeats(stanzas: string[]): string[] {
+function verseBeats(stanzas: string[]): Cut[] {
   return stanzas.flatMap((st) => {
     const lines = st.split('\n'), out: string[] = [];
     let cur: string[] = [];
@@ -156,7 +157,7 @@ function verseBeats(stanzas: string[]): string[] {
       if (left && (cur.length === 4 || (cur.length >= 2 && left % 4 === 0 && /[.!?;:]”?$/.test(line)) || (cur.length === 3 && left >= 2 && /[.!?;:]”?$/.test(line)))) { out.push(cur.join('\n')); cur = []; }
     });
     out.push(cur.join('\n'));
-    return out;
+    return out.map((text, i) => ({ text, para: i === 0 }));
   });
 }
 
@@ -167,13 +168,14 @@ export function chapterToBeats(raw: RawChapter): Chapter {
     .map((p) => (raw.verse ? p.split('\n').map(typography).join('\n').trim() : typography(p.replace(/\n/g, ' '))))
     .filter(Boolean);
   let mood: Mood = 'calm';
-  const beats: Beat[] = (raw.verse ? verseBeats(paras) : proseBeats(paras)).map((text) => {
+  const beats: Beat[] = (raw.verse ? verseBeats(paras) : proseBeats(paras)).map(({ text, para }) => {
     mood = guessMood(text, mood);
     const beat: Beat = { text, mood };
     if (isQuote(text)) beat.quote = true;
+    if (para) beat.para = true;
     return beat;
   });
-  return { title: raw.title, beats };
+  return { title: raw.title, beats, ...(raw.verse ? { verse: true } : {}) };
 }
 
 /** The product spec's check: every word appears once, in order, and none is added. */

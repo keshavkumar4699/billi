@@ -1,29 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fitScreens, groupsToBeats, numberSentences, problemWith, toChapter, type Group } from './group';
+import { unpack } from './packed';
 import { SCREEN, chapterToBeats, groupProse, sentences } from './split';
 import type { BookMeta } from './types';
 
 /* "Beat: 1 to 3 sentences that complete a thought. A memorable quote stays whole, even if it runs longer." */
-type Packed = { title: string; beats: [string, number, number?][] }[];
-const book = (id: string) => (JSON.parse(readFileSync(new URL(`../../assets/library/${id}.json`, import.meta.url), 'utf8')) as Packed).flatMap((c) => c.beats);
+const book = (id: string) => unpack(JSON.parse(readFileSync(new URL(`../../assets/library/${id}.json`, import.meta.url), 'utf8'))).chapters.flatMap((c) => c.beats);
 const LIBRARY = JSON.parse(readFileSync(new URL('../../assets/library/index.json', import.meta.url), 'utf8')) as BookMeta[];
 const words = (s: string) => s.split(/\s+/).length;
 const s = (n: number, text = 'This is a short sentence.') => Array.from({ length: n }, () => text);
 
 describe('one screen of a book', () => {
   it.each(LIBRARY.filter((b) => b.genre !== 'poetry').map((b) => b.id))('%s never shows more than 3 sentences, unless it is a quote', (id) => {
-    for (const [text, , quote] of book(id)) {
+    for (const { text, quote } of book(id)) {
       if (!quote) expect(sentences(text.replace(/\n/g, ' ')).length, text).toBeLessThanOrEqual(SCREEN.sentences);
       expect(text.length, text).toBeLessThanOrEqual(quote ? SCREEN.quote : 260);
     }
   });
   it.each(LIBRARY.map((b) => b.id))('%s has about 20 words on a usual screen, and rarely more than 40', (id) => {
-    const n = book(id).map(([t]) => words(t)).sort((a, b) => a - b);
+    const n = book(id).map((b) => words(b.text)).sort((a, b) => a - b);
     expect(n[n.length >> 1]).toBeLessThanOrEqual(25);
     expect(n[Math.floor(n.length * 0.97)]).toBeLessThanOrEqual(42);
   });
-  it('shows a poem four lines at a time at most', () => { for (const [t] of book('innocence')) expect(t.split('\n').length).toBeLessThanOrEqual(5); });
+  it('shows a poem four lines at a time at most', () => { for (const { text } of book('innocence')) expect(text.split('\n').length).toBeLessThanOrEqual(5); });
 });
 
 describe('how sentences share screens', () => {
@@ -62,7 +62,7 @@ describe('the converter’s answer', () => {
   it('can’t put a whole page on one screen by calling it a quote', () => { expect(fitScreens(list, all(true)).length).toBeGreaterThan(1); });
   it('keeps a real quote of four sentences whole', () => {
     const q = numberSentences({ title: '', paragraphs: ['“One can wait. One can hope. One can read. And one can sleep.”'] });
-    expect(groupsToBeats(q, [{ sentences: [1, 2, 3, 4], mood: 'inspired', quote: true }])).toEqual([{ text: '“One can wait. One can hope. One can read. And one can sleep.”', mood: 'inspired', quote: true }]);
+    expect(groupsToBeats(q, [{ sentences: [1, 2, 3, 4], mood: 'inspired', quote: true }])).toEqual([{ text: '“One can wait. One can hope. One can read. And one can sleep.”', mood: 'inspired', quote: true, para: true }]);
   });
   it('falls back to the splitter when a sentence is missing', () => { expect(toChapter(raw, [{ sentences: [1, 3], mood: 'sad', quote: false }]).beats.length).toBeGreaterThan(2); });
 });

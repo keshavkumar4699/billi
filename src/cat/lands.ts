@@ -1,6 +1,6 @@
 import type { Genre } from '../books/types.ts';
 import { C } from '../theme.ts';
-import { dot, fill, group, line, move, oval, poly, seeded, spline, type Art, type Node, type Pt } from './draw.ts';
+import { dot, fill, group, line, move, oval, poly, recolor, seeded, spline, type Art, type Node, type Pt } from './draw.ts';
 
 /**
  * The lands she walks through in Memory, one for each kind of book.
@@ -197,3 +197,30 @@ export const LANDS: Record<Genre, Land> = {
     front: () => put([[170, -104, [grass(12, 42, '#8DA062', 3)]], [620, -106, bloom(54, '#F7C254')], [660, -114, bloom(44, C.white)], [970, -104, [grass(10, 44, '#8DA062', 7)]]]),
   },
 };
+
+/* ----------------------------------------------------------------- night */
+
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const hex = (v: number[]) => `#${v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')}`;
+const MOON = '#F5E3BC', LIT = new Set<string>([C.amber[1], C.amber[2], MOON]), DEEP = rgb('#2F4C5E'), TINT = [0.38, 0.5, 0.64];
+/** A colour by moonlight. `k` is how deep the night is. Lamps, windows and glow-worms stay lit. */
+export const dark = (c: string, k = 1): string => (LIT.has(c) || c[0] !== '#' ? c : hex(rgb(c).map((v, i) => { const lit = v * TINT[i]; return v + (lit + (DEEP[i] - lit) * 0.34 - v) * k; })));
+
+/** The far parts sink into the night. The path she walks on stays pale enough to see her. */
+const night = (art: Art, k: number): Art => recolor(art, (c) => dark(c, k));
+function nightSky(art: Art): Art {
+  const suns = art.filter((n): n is Extract<Node, { k: 'c' }> => !!n && n.k === 'c' && n.r >= 30), small = suns.reduce((a, b) => (b.r < a.r ? b : a), suns[0]);
+  const moon = small && (small.r > 90 ? dot(small.x, small.y, 46, MOON) : { ...small, f: MOON });
+  const halo = (n: Art[number]): Art[number] => (n && n.k === 'c' && n.r >= 30 ? { ...n, f: '#56748A', o: 0.55 } : n);
+  return [starsAt(31, 46, 210, 660), ...night(art.filter((n) => n !== small), 1).map(halo), small && small.r > 90 && halo(small), moon];
+}
+const after = new Map<Land, Land>();
+/** The same land after eight in the evening. Three of them are always dark. */
+export function atNight(land: Land): Land {
+  if (land.dark) return land;
+  const held = after.get(land);
+  if (held) return held;
+  const made: Land = { ...land, dark: true, sky: dark(land.sky), still: () => nightSky(land.still()), far: () => night(land.far(), 0.9), mid: () => night(land.mid(), 0.76), near: () => night(land.near(), 0.5), front: () => night(land.front(), 0.55) };
+  after.set(land, made);
+  return made;
+}

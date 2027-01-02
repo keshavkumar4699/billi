@@ -5,9 +5,10 @@ import type { Genre } from '../books/types';
 import { ZOOM } from '../care/stage';
 import type { CatId } from '../cat/cats';
 import { group, type Art } from '../cat/draw';
-import { LANDS, TILE } from '../cat/lands';
+import { LANDS, TILE, atNight } from '../cat/lands';
 import { drawCat, type Item } from '../cat/puppet';
 import { camp, camping, walking } from '../cat/walk';
+import { Grain } from './Grain';
 import { Paper } from './Paper';
 import { Picture, STAGE_W, useKept, useTicks } from './Stage';
 
@@ -57,22 +58,21 @@ type Props = {
 
 /** A land, with her somewhere along the path. */
 export function LandView({ genre, width, height, floor = 78, cat, doing, active, still, night }: Props) {
-  const land = LANDS[genre], scale = Math.min(width / STAGE_W, (height - floor) / HEAD_ROOM), wide = width / scale, id = useId().replace(/[^a-zA-Z0-9]/g, ''), t = useTicks(active && !still && doing !== 'away');
+  const land = night ? atNight(LANDS[genre]) : LANDS[genre], scale = Math.min(width / STAGE_W, (height - floor) / HEAD_ROOM), wide = width / scale, id = useId().replace(/[^a-zA-Z0-9]/g, ''), t = useTicks(active && !still && doing !== 'away');
   const art = useMemo(() => ({ still: land.still(), far: land.far(), mid: land.mid(), near: land.near(), front: land.front() }), [land]);
   const run = active && !still && doing === 'walk', view = `${-wide / 2} ${-(height - floor) / scale} ${wide} ${height / scale}`, z = ZOOM[cat.stage];
   const look = { stage: cat.stage, wear: doing === 'walk' ? [...cat.wear, 'pack' as const] : cat.wear };
   const her = useKept(doing === 'away' ? [] : doing === 'walk' ? [group(drawCat(cat.id, walking(still ? 0.25 : t), look), `translate(-34 16) scale(${z})`)]
     : [group([...camp(still ? 0 : t, cat.id), ...drawCat(cat.id, doing === 'sleep' ? { ...camping(t), eye: 0, joy: 0 } : camping(t), look)], `translate(-10 18) scale(${0.5 + z * 0.5})`)]);
-  const dim = night && !land.dark;
   return (
     <View pointerEvents="none" style={{ width, height, overflow: 'hidden', backgroundColor: land.sky }}>
       <View style={StyleSheet.absoluteFill}><Picture art={art.still} view={view} width={width} height={height} /></View>
       <Layer key={`${genre}f`} art={art.far} speed={SPEED.far} run={run} scale={scale} height={height} floor={floor} view={wide} />
       <Layer key={`${genre}m`} art={art.mid} speed={SPEED.mid} run={run} scale={scale} height={height} floor={floor} view={wide} />
       <Layer key={`${genre}n`} art={art.near} speed={SPEED.near} run={run} scale={scale} height={height} floor={floor} view={wide} />
-      {dim && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#26323A', opacity: 0.36 }]} />}
       <Her art={her} id={id} view={view} width={width} height={height} />
       <Layer key={`${genre}x`} art={art.front} speed={SPEED.front} run={run} scale={scale} height={height} floor={floor} view={wide} />
+      <Grain />
     </View>
   );
 }

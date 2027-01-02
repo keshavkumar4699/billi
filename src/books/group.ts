@@ -50,7 +50,7 @@ export function fitScreens(list: Numbered[], groups: Group[]): Group[] {
 }
 
 export function groupsToBeats(list: Numbered[], groups: Group[]): Beat[] {
-  return fitScreens(list, groups).map((g) => ({ text: textOf(g.sentences.map((n) => list[n - 1])), mood: g.mood, ...(g.quote ? { quote: true } : {}) }));
+  return fitScreens(list, groups).map((g) => ({ text: textOf(g.sentences.map((n) => list[n - 1])), mood: g.mood, ...(g.quote ? { quote: true } : {}), ...(list[g.sentences[0] - 2]?.para !== list[g.sentences[0] - 1].para ? { para: true } : {}) }));
 }
 
 /** What the splitter makes of the same sentences, for when the model has no good answer. */

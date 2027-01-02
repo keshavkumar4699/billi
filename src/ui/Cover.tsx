@@ -19,12 +19,14 @@ export const Cover = memo(function Cover({ book, width, style }: { book: BookMet
     return [group(land.still(), 'translate(0 60)'), group(land.far(), `translate(${at} 0)`), group(land.mid(), `translate(${at} 0)`), group(land.near(), `translate(${at} 0)`)];
   }, [book.id, land]);
   // On a thumbnail the words would be dust. The title is always written beside it.
-  const tiny = width < 64, size = Math.max(9, width * (short(book.title).length > 26 ? 0.108 : short(book.title).length > 14 ? 0.128 : 0.15));
+  const tiny = width < 80, name = short(book.title), longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  // A word is never broken in two: the longest one sets how big the letters can be.
+  const size = Math.max(9, width * Math.min(name.length > 26 ? 0.112 : name.length > 14 ? 0.134 : 0.16, 1.27 / longest));
   return (
     <View style={[{ width, height, borderRadius: Math.max(5, width * 0.055), backgroundColor: land.sky, overflow: 'hidden' }, style]} accessible accessibilityLabel={`${book.title}, by ${book.author || 'an unknown author'}`}>
       <View style={StyleSheet.absoluteFill}><Picture art={art} view="-170 -392 340 496" width={width} height={height} /></View>
       {!tiny && <View style={{ paddingHorizontal: width * 0.1, paddingLeft: width * 0.13, paddingTop: width * 0.09 }}>
-        <T style={{ fontFamily: F.bold, fontSize: size, lineHeight: size * 1.14 }} c={ink} numberOfLines={4} maxFontSizeMultiplier={1}>{short(book.title)}</T>
+        <T style={{ fontFamily: F.title, fontSize: size, lineHeight: size * 1.16 }} c={ink} numberOfLines={4} maxFontSizeMultiplier={1}>{name}</T>
       </View>}
       {book.author && !tiny ? (
         <View style={{ position: 'absolute', left: width * 0.13, right: width * 0.07, bottom: width * 0.06 }}>

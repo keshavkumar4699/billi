@@ -9,7 +9,7 @@ import { useNav } from '../state/nav';
 import type { Moment } from '../state/types';
 import { C, WORLD } from '../theme';
 import { useBox } from '../ui/frame';
-import { Btn, Card, Chip, IconBtn, Row, Section, T } from '../ui/kit';
+import { Btn, Card, Chip, IconBtn, Place, Row, Section, T } from '../ui/kit';
 import { say } from '../ui/sheet';
 
 const W = WORLD.profile, SKIES: [Weather | null, string][] = [[null, 'Her own'], ['clear', 'Clear'], ['rain', 'Rain'], ['summer', 'Hot'], ['winter', 'Snow'], ['spring', 'Spring']];
@@ -29,7 +29,7 @@ const MOMENTS: [string, Moment][] = [
 
 const B = ({ label, onPress, off }: { label: string; onPress: () => void; off?: boolean }) => <Btn small kind="soft" label={label} onPress={onPress} disabled={off} />;
 const Part = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => (
-  <><Section title={title} /><Card edge={W.edge}><T k="small" c="#6B655A" style={{ marginBottom: 12 }}>{note}</T><Row gap={8} style={{ flexWrap: 'wrap' }}>{children}</Row></Card></>
+  <><Section title={title} /><Card><T k="small" c={C.soft} style={{ marginBottom: 12 }}>{note}</T><Row gap={8} style={{ flexWrap: 'wrap' }}>{children}</Row></Card></>
 );
 
 /** Only in test versions: weeks of care in a minute. */
@@ -37,7 +37,7 @@ export function Tools() {
   const s = useBilli(), { top, bottom, side } = useBox(), { care, cat, reader } = s, name = cat.name, [sure, setSure] = useState(false), home = care.place === 'home';
   const skip = (n: number) => { s.skip(n); look(); say(n === 1 ? 'The next day' : `${n} days later`); };
   return (
-    <View style={{ flex: 1, backgroundColor: W.field }}>
+    <Place value={W}><View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18 + side, paddingTop: top + 58, paddingBottom: bottom + 32 }}>
         <T k="title">Preview tools</T>
         <T c={W.soft}>For trying things out. They’re only in test versions, and they change your real progress here.</T>
@@ -57,12 +57,12 @@ export function Tools() {
         </Part>
         <Part title={'Moments'} note={'Plays one of her moments without changing anything else.'}>{MOMENTS.map(([l, m]) => <B key={l} label={l} off={!home} onPress={() => { useNav.getState().hide(); s.push(m); useNav.setState({ moment: true }); }} />)}</Part>
         <Section title="Start again" />
-        <Card edge={W.edge}>
+        <Card>
           <T style={{ marginBottom: 12 }}>{sure ? `This forgets ${name}, your books and everything you kept on this device.` : 'Goes back to the rainy canal, as a new reader.'}</T>
           {sure ? <Row><Btn small kind="plain" label="Keep everything" onPress={() => setSure(false)} style={{ flex: 1 }} /><Btn small kind="dark" label="Start again" onPress={() => { useNav.setState({ over: null, tab: 0, guide: false, moment: false }); s.reset(); }} style={{ flex: 1 }} /></Row> : <Btn small kind="soft" label="Meet her again" onPress={() => setSure(true)} />}
         </Card>
       </ScrollView>
-      <IconBtn name="close" label="Close" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 4, left: 14 }} />
-    </View>
+      <IconBtn name="close" label="Close" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 4, left: 14 + side }} />
+    </View></Place>
   );
 }

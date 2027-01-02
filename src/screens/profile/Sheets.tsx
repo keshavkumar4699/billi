@@ -16,17 +16,17 @@ import { Btn, Chip, Field, Line, T } from '../../ui/kit';
 import { shareText } from '../../ui/share';
 import { closeSheet, openSheet, say } from '../../ui/sheet';
 
-const SOFT = '#6B655A';
+const SOFT = C.soft;
 
 export function NameSheet() {
   const was = useBilli((s) => s.reader.name), [name, setName] = useState(was);
   const save = () => { useBilli.getState().reader_({ name: name.trim().slice(0, 24) }); closeSheet(); };
   return (
     <View style={{ gap: 12 }}>
-      <T k="head">What should your tag say?</T>
+      <T k="title" center>Whose card is it?</T>
       <Field label="Your name" placeholder="Your name" value={name} onChangeText={setName} maxLength={24} autoFocus autoCapitalize="words" returnKeyType="done" onSubmitEditing={save} />
-      <T k="small" c={SOFT}>It stays on this phone.</T>
-      <Btn label="Engrave it" onPress={save} />
+      <T k="small" c={SOFT} center>It stays on this phone.</T>
+      <Btn label="Write it in" onPress={save} />
     </View>
   );
 }
@@ -36,8 +36,8 @@ export function HourSheet({ edge }: { edge: 'from' | 'to' }) {
   const quiet = useBilli((s) => s.prefs.quiet);
   return (
     <View style={{ gap: 14 }}>
-      <T k="head">{edge === 'from' ? 'Quiet from' : 'Quiet until'}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <T k="title" center>{edge === 'from' ? 'Quiet from' : 'Quiet until'}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
         {Array.from({ length: 24 }, (_, h) => <Chip key={h} label={hourName(h)} on={quiet[edge] === h} onPress={() => { useBilli.getState().prefs_({ quiet: { ...quiet, [edge]: h } }); void planAhead(); closeSheet(); }} />)}
       </View>
     </View>
@@ -57,8 +57,8 @@ export function WeatherSheet() {
   };
   return (
     <View>
-      <T k="head">Her weather</T>
-      <T c={SOFT} style={{ marginBottom: 6 }}>{reader.child ? 'Choose the part of the world she lives in. Location is never asked for in child mode.' : 'Your location is rounded to about 11 km, used once and never stored.'}</T>
+      <T k="title" center>Her weather</T>
+      <T c={SOFT} center style={{ marginBottom: 6 }}>{reader.child ? 'Choose the part of the world she lives in. Location is never asked for in child mode.' : 'Your location is rounded to about 11 km, used once and never stored.'}</T>
       {!reader.child && <Pick title={busy ? 'Asking your phone' : 'The same as mine'} note="Uses your location, if you allow it" on={prefs.weather === 'live'} onPress={live} />}
       {REGIONS.map((r, i) => {
         const own = r.id === 'north';
@@ -81,8 +81,8 @@ export function Help() {
   ];
   return (
     <View style={{ gap: 16 }}>
-      <T k="head">Help</T>
-      {list.map(([q, a]) => <View key={q}><T k="lead">{q}</T><T c="#4A463C">{a}</T></View>)}
+      <T k="title" center>Help</T>
+      {list.map(([q, a]) => <View key={q} style={{ backgroundColor: C.white, borderRadius: 18, padding: 14 }}><T k="lead" style={{ marginBottom: 3 }}>{q}</T><T c="#4A463C">{a}</T></View>)}
       <Btn kind="plain" label="Show me the tabs again" onPress={() => { closeSheet(); useNav.getState().go('reading'); useNav.setState({ guide: true }); }} />
     </View>
   );
@@ -91,7 +91,7 @@ export function Help() {
 export function AboutAI() {
   return (
     <View style={{ gap: 12 }}>
-      <T k="head">How billi uses AI</T>
+      <T k="title" center>How billi uses AI</T>
       <T>When you add a book, its text is sent to an AI model made by Anthropic. The model decides where each beat ends and how the cat feels about it. It returns only sentence numbers and moods, so the author’s words are never changed.</T>
       <T>Your notes, quotes, words, name and age are never sent. Nobody else can see the books you add.</T>
       <T>The shared shelf was prepared in advance, so reading it sends nothing at all.</T>
@@ -122,12 +122,12 @@ export async function bringBack() {
     if (got.canceled || !got.assets?.[0]) return;
     const b = readBackup(new TextDecoder().decode(await readPicked(got.assets[0])));
     if (!b) { say('That file isn’t a billi backup'); return; }
-    openSheet(<Replace name={b.state.cat.name} onPress={async () => { await putBack(b); closeSheet(); useNav.getState().go('cat'); say(`${b.state.cat.name} is back`); }} />);
+    openSheet(<Replace name={b.state.cat.name} onPress={async () => { await putBack(b); closeSheet(); useNav.getState().go('cat'); say(`${b.state.cat.name} is back`); }} />, { sticker: 'out' });
   } catch { say('That file couldn’t be opened'); }
 }
 function Replace({ name, onPress }: { name: string; onPress: () => void }) {
   const now = useBilli((s) => s.cat.name), isNew = useBilli((s) => s.step === 'new');
-  return <View style={{ gap: 12 }}><T k="head">Bring {name} back?</T><T>{isNew ? 'She comes back with your books, your notes and everything you kept.' : `This replaces everything in the app now, including ${now === name ? 'her latest days' : now}. Save a backup first if you want to keep it.`}</T><Btn label={`Bring ${name} back`} onPress={onPress} /><Btn kind="plain" label={isNew ? 'Not now' : 'Keep things as they are'} onPress={closeSheet} /></View>;
+  return <View style={{ gap: 12 }}><T k="title" center>Bring {name} back?</T><T center>{isNew ? 'She comes back with your books, your notes and everything you kept.' : `This replaces everything in the app now, including ${now === name ? 'her latest days' : now}. Save a backup first if you want to keep it.`}</T><Btn label={`Bring ${name} back`} onPress={onPress} /><Btn kind="plain" label={isNew ? 'Not now' : 'Keep things as they are'} onPress={closeSheet} /></View>;
 }
 export function DeleteSheet() {
   const name = useBilli((s) => s.cat.name);
@@ -139,9 +139,9 @@ export function DeleteSheet() {
   };
   return (
     <View style={{ gap: 12 }}>
-      <T k="head">Delete everything?</T>
-      <T>{name}, your books, notes, words, streak and badges are removed from this phone. Only a backup can bring them back.</T>
-      <T k="small" c={SOFT}>A paid plan is separate. Cancel it in your phone’s store settings.</T>
+      <T k="title" center>Delete everything?</T>
+      <T center>{name}, your books, notes, words, streak and badges are removed from this phone. Only a backup can bring them back.</T>
+      <T k="small" c={SOFT} center>A paid plan is separate. Cancel it in your phone’s store settings.</T>
       <Btn kind="dark" label="Delete everything" onPress={go} /><Btn kind="plain" label={`Keep ${name}`} onPress={closeSheet} />
     </View>
   );

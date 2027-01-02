@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { CatTab } from './screens/CatTab';
+import { Wardrobe } from './screens/cat/Wardrobe';
 import { FullPage } from './screens/FullPage';
 import { Guide } from './screens/Guide';
 import { Inventory } from './screens/Inventory';
@@ -40,7 +41,7 @@ function Tabs() {
   return (
     <>
       <Pager pages={PAGES} alerts={alerts} />
-      {over && <View style={StyleSheet.absoluteFill}>{over.id === 'full' ? <FullPage /> : over.id === 'shop' ? <Shop to={over.to} /> : over.id === 'plans' ? <Plans /> : <Tools />}</View>}
+      {over && <View style={StyleSheet.absoluteFill}>{over.id === 'full' ? <FullPage /> : over.id === 'shop' ? <Shop to={over.to} /> : over.id === 'plans' ? <Plans /> : over.id === 'wardrobe' ? <Wardrobe part={over.part} /> : <Tools />}</View>}
       <Guide />
       <Moments />
     </>

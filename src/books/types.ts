@@ -13,9 +13,11 @@ export type Beat = {
   mood: Mood;
   /** True when the beat is a quotation kept whole. */
   quote?: boolean;
+  /** True when a paragraph or a stanza starts here, for laying out a printed page. */
+  para?: boolean;
 };
 
-export type Chapter = { title: string; beats: Beat[] };
+export type Chapter = { title: string; beats: Beat[]; /** A poem, which keeps its lines. */ verse?: boolean };
 
 export type BookText = { chapters: Chapter[] };
 

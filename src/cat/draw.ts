@@ -27,6 +27,16 @@ export const group = (c: Art, t?: string, more: { o?: number; clip?: string } = 
 export const move = (x: number, y: number, rot = 0, sx = 1, sy = sx) =>
   `translate(${n(x)} ${n(y)})${rot ? ` rotate(${n(rot)})` : ''}${sx !== 1 || sy !== 1 ? ` scale(${n(sx)} ${n(sy)})` : ''}`;
 
+/** The same drawing in other colours. */
+export const recolor = (art: Art, f: (color: string) => string): Art => art.map((n) => {
+  if (!n) return n;
+  if (n.k === 'g') return { ...n, c: recolor(n.c, f) };
+  const out = { ...n } as { f?: string; s?: string };
+  if (out.f) out.f = f(out.f);
+  if (out.s) out.s = f(out.s);
+  return out as Node;
+});
+
 export const poly = (pts: Pt[], close = true) => `M${pts.map(xy).join('L')}${close ? 'Z' : ''}`;
 export const toD = (c: Curve) => `M${xy(c.m)}${c.c.map(([a, b, e]) => `C${xy(a)} ${xy(b)} ${xy(e)}`).join('')}Z`;
 
@@ -127,3 +137,20 @@ export const silhouette = (art: Art, color: string): Art => art.map((n) => {
   if (c.s) c.s = color;
   return c as typeof n;
 });
+
+/** The white edge of a sticker: the whole drawing again, in one colour and `w` fatter all round, to lie underneath it. Shadows are left out. */
+export const outline = (art: Art, color: string, w: number): Art => art.map((n): Art[number] => {
+  if (!n || n.k === 't' || (n.k !== 'g' && n.o !== undefined && n.o < 0.3)) return null;
+  switch (n.k) {
+    case 'g': return n.clip ? group([{ k: 'p', d: n.clip, f: color, s: color, w: w * 2 }], n.t) : group(outline(n.c, color, w), n.t);
+    case 'p': return { k: 'p', d: n.d, f: n.f ? color : undefined, s: color, w: (n.s ? n.w ?? 0 : 0) + w * 2, cap: n.cap };
+    case 'c': return { k: 'c', x: n.x, y: n.y, r: n.r + (n.s ? (n.w ?? 0) / 2 : 0) + w, f: color };
+    case 'e': return { k: 'e', x: n.x, y: n.y, rx: n.rx + w, ry: n.ry + w, f: color };
+  }
+});
+/** A rectangle with round corners. */
+export const card = (x0: number, y0: number, x1: number, y1: number, r: number, f: string, o?: number): Node =>
+  fill(`M${n(x0 + r)} ${n(y0)}L${n(x1 - r)} ${n(y0)}Q${n(x1)} ${n(y0)} ${n(x1)} ${n(y0 + r)}L${n(x1)} ${n(y1 - r)}Q${n(x1)} ${n(y1)} ${n(x1 - r)} ${n(y1)}L${n(x0 + r)} ${n(y1)}Q${n(x0)} ${n(y1)} ${n(x0)} ${n(y1 - r)}L${n(x0)} ${n(y0 + r)}Q${n(x0)} ${n(y0)} ${n(x0 + r)} ${n(y0)}Z`, f, o);
+/** One paw print, about 24 units wide. */
+export const paw = (x: number, y: number, s: number, f: string, rot = 0, o?: number): Node =>
+  group([fill('M0 -1C6 -1 9.4 4 8.4 7.4C7.4 10.6 3.4 9.4 0 9.4C-3.4 9.4 -7.4 10.6 -8.4 7.4C-9.4 4 -6 -1 0 -1Z', f), oval(-9.4, -2.6, 2.9, 3.8, f), oval(-3.6, -7.6, 3, 4.2, f), oval(3.6, -7.6, 3, 4.2, f), oval(9.4, -2.6, 2.9, 3.8, f)], move(x, y, rot, s), { o });

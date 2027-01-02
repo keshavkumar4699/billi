@@ -19,6 +19,8 @@ export const RULES = {
   sitterMax: 5,
   sitterStarter: 2,
   trialDays: 3,
+  /** Days of reading together before she sits right beside the words. */
+  trustDays: 21,
   badges: [7, 30, 100, 200, 365] as const,
   /** Reading time that makes her a young cat, then a grown one. */
   growthMs: [15 * 60_000, 2 * 60 * 60_000] as const,
@@ -210,6 +212,9 @@ export const shelterFee = (days: number) =>
   days <= 1 ? 0.29 : Math.min(5.99, Math.round(days * 20 - 1) / 100);
 
 export const isShy = (c: Care, today: string) => !!c.shyUntil && today < c.shyUntil;
+
+/** How close she comes: 0 keeps her distance, 1 is right beside the words. It grows over weeks of reading, and the shelter takes her back to the start for a few days. */
+export const closeness = (c: Care, today: string, daysRead: number) => (isShy(c, today) ? 0 : Math.max(0, Math.min(1, daysRead / RULES.trustDays)));
 
 /** Small hearts in the Cat tab. Nothing here can be bought or spent. */
 export function happiness(c: Care, goal: Goal, o: { dressed: boolean; toy: boolean; spring: boolean; raining: boolean }): number {

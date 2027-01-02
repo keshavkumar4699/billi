@@ -12,7 +12,7 @@ function part(n: Art[number], i: number, id: string): ReactNode {
     case 'e':
       return <Ellipse key={i} cx={n.x} cy={n.y} rx={n.rx} ry={n.ry} fill={n.f} opacity={n.o} />;
     case 't':
-      return <Text key={i} x={n.x} y={n.y} fontSize={n.size} fontFamily="Baloo2_700Bold" textAnchor="middle" fill={n.f}>{n.text}</Text>;
+      return <Text key={i} x={n.x} y={n.y} fontSize={n.size} fontFamily="Rubik_700Bold" textAnchor="middle" fill={n.f}>{n.text}</Text>;
     case 'g': {
       const key = `${id}-${i}`;
       const inner = <Paper art={n.c} id={key} />;

@@ -1,8 +1,9 @@
 import index from '../../assets/library/index.json';
 import { loadText } from '../services/files';
-import { MOODS, type BookMeta, type BookText } from './types';
+import { unpack, type Packed } from './packed';
+import type { BookMeta, BookText } from './types';
 
-type Packed = { title: string; beats: [string, number, number?][] }[];
+export { pack } from './packed';
 export const LIBRARY = index as BookMeta[];
 
 /** Each book is its own piece of the app, loaded when it is opened. */
@@ -16,11 +17,6 @@ const LOAD: Record<string, () => Promise<unknown>> = {
   buster: () => import('../../assets/library/buster.json'),
 };
 const open = new Map<string, Promise<BookText>>();
-
-const unpack = (p: Packed): BookText => ({
-  chapters: p.map((c) => ({ title: c.title, beats: c.beats.map(([text, mood, quote]) => ({ text, mood: MOODS[mood], ...(quote ? { quote: true } : {}) })) })),
-});
-export const pack = (b: BookText): Packed => b.chapters.map((c) => ({ title: c.title, beats: c.beats.map((x) => (x.quote ? [x.text, MOODS.indexOf(x.mood), 1] : [x.text, MOODS.indexOf(x.mood)])) }));
 
 export function bookText(id: string): Promise<BookText> {
   let p = open.get(id);

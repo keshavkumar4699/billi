@@ -33,6 +33,13 @@ export const GENRE_NAME: Record<Genre, string> = {
   mystery: 'Mystery', poetry: 'Poetry', science: 'Science', horror: 'Horror', humour: 'Humour',
   romance: 'Romance', adventure: 'Adventure', fantasy: 'Fantasy', history: 'History', motivation: 'Motivation',
 };
+/** The six sides of her character, and the kinds of book that feed each of them. */
+export const SIDES: { name: string; from: Genre[] }[] = [
+  { name: 'Inquisitive', from: ['mystery', 'science'] }, { name: 'Dreamy', from: ['poetry', 'fantasy'] }, { name: 'Tender', from: ['romance'] },
+  { name: 'Wise', from: ['history', 'motivation'] }, { name: 'Brave', from: ['horror', 'adventure'] }, { name: 'Playful', from: ['humour'] },
+];
+export const sidesOf = (taste: Partial<Record<Genre, number>>) => SIDES.map((s) => ({ ...s, beats: s.from.reduce((a, g) => a + (taste[g] ?? 0), 0) }));
+
 /** The two kinds of book that have shaped her most. */
 export const traitsOf = (taste: Partial<Record<Genre, number>>) =>
   GENRES.filter((g) => (taste[g] ?? 0) >= 10).sort((a, b) => taste[b]! - taste[a]!).slice(0, 2).map((g) => ({ genre: g, beats: taste[g]!, ...TRAITS[g] }));

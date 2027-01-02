@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { G } from 'react-native-svg';
 import { RULES, shelterDays, shelterFee } from '../care/engine';
@@ -13,72 +13,95 @@ import { play } from '../services/sound';
 import { ITEM_NAME, LIMITS, useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import type { Owned } from '../state/types';
-import { C, F, WORLD } from '../theme';
+import { C, F, R, WORLD } from '../theme';
 import { useCast, useDirector, useStill } from '../ui/cast';
 import { useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
-import { Belly, Btn, Card, Field, IconBtn, Row, Section, T } from '../ui/kit';
+import { Belly, Btn, Card, Field, IconBtn, Place, Plate, Row, Section, T } from '../ui/kit';
 import { Paper } from '../ui/Paper';
 import { closeSheet, openSheet, say } from '../ui/sheet';
 import { Stage, useKept, useTicks } from '../ui/Stage';
-import { plain } from './Inventory';
+import { Sticker } from '../ui/Sticker';
+import { plain } from './inventory/Sheets';
 
 const W = WORLD.shop;
-const SHELF: Owned[] = ['raincoat', 'scarf', 'jumper', 'bobble', 'hat', 'shades', 'ribbon', 'parasol', 'ball', 'mouse'];
-const WHY: Partial<Record<Owned, string>> = { raincoat: 'For rainy days', scarf: 'For the cold', jumper: 'For deep winter', bobble: 'For the cold', hat: 'For summer', shades: 'For looking cool', ribbon: 'For no reason', parasol: 'For shade', ball: 'To chase', mouse: 'To chase' };
+/** Everything on these shelves is free. */
+export const SHELVES: [what: string, items: Owned[]][] = [
+  ['For rain and snow', ['raincoat', 'scarf', 'jumper', 'bobble']], ['For the sun, or for no reason', ['hat', 'parasol', 'shades', 'ribbon']], ['To play with', ['ball', 'mouse']],
+];
 export const money = (n: number) => `$${n.toFixed(2)}`;
 
 export function Shop({ to }: { to?: 'shelter' | 'adopt' }) {
   const { width, top, bottom, side } = useBox(), cast = useCast(), director = useDirector(false);
-  const s = useBilli(), { care, owned, plan, reader } = s, name = s.cat.name, home = care.place === 'home';
+  const s = useBilli(), { care, plan, reader } = s, name = s.cat.name, home = care.place === 'home', pad = R.side + side, w = width - pad * 2;
   useEffect(() => { if (home) director.play('T2'); }, [home, director]);
-  const high = top + 236, half = (width - side * 2 - 36 - 12) / 2;
-  const take = (i: Owned) => { s.take(i); buzz('tap'); play('cloth'); say(`${plain(ITEM_NAME[i])} is hers now`); };
-  const shelter = care.place === 'shelter' ? <ShelterCard /> : null;
+  const high = top + 322, most = LIMITS[plan.kind], left = Math.max(0, most - plan.used), shelter = care.place === 'shelter' ? <ShelterCard /> : null;
   return (
-    <View style={{ flex: 1, backgroundColor: W.field }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 32 }}>
-        <View style={{ height: high }}>
-          <Stage director={director} set="SHOP" look={{ weather: 'clear', night: false }} cast={home ? cast : { ...cast }} width={width} height={high} floor={30} zoom={1.05} clear={top + 6} active={home} />
-          {!home && <View style={[StyleSheet.absoluteFill, { backgroundColor: W.field }]}><Row style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-end' }} gap={0}>{(['hat', 'ball', 'parasol'] as Owned[]).map((i) => <ItemPic key={i} item={i} size={92} />)}</Row><View style={styles.counter} /></View>}
-        </View>
-        <View style={{ paddingHorizontal: 18 + side, paddingTop: 16 }}>
-          <T k="title">The Shop</T>
-          <T c={W.soft}>Everything {home ? `for ${name}` : 'on the shelf'} is free. {home ? 'She' : 'A cat'} only needs you to read.</T>
-          {to === 'shelter' && shelter}{care.place === 'gone' && <Gone />}
-          {to !== 'shelter' && shelter}
+    <Place value={W}>
+      <View style={{ flex: 1, backgroundColor: W.field }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 40 }}>
+          <Stage director={director} set="SHOP" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={high} floor={34} zoom={1.04} clear={top + 62} hidden={!home} active={home} />
+          <View style={[styles.sign, { top: top - 30 }]}>
+            <View style={styles.ropes}><View style={styles.rope} /><View style={styles.rope} /></View>
+            <View style={styles.board}><View style={styles.face}><T k="head" c="#5F3D06" maxFontSizeMultiplier={1.15}>The Shop</T></View></View>
+          </View>
 
-          <Row gap={12} style={{ flexWrap: 'wrap', marginTop: 18 }}>
-            {SHELF.map((i) => {
-              const has = owned.includes(i);
-              return (
-                <Card key={i} edge={W.edge} pad={12} style={{ width: half }}>
-                  <View style={{ alignItems: 'center' }}><ItemPic item={i} size={96} /></View>
-                  <T k="lead" numberOfLines={1}>{plain(ITEM_NAME[i])}</T><T k="small" c={W.soft} numberOfLines={1}>{WHY[i]}</T>
-                  {has ? <Row gap={6} style={{ height: 45, marginTop: 8, justifyContent: 'center' }}><Icon name="check" size={18} width={2.6} /><T k="small" style={{ fontFamily: F.bold }}>Hers</T></Row> : <Btn small kind="soft" label="Take it" onPress={() => take(i)} style={{ marginTop: 8 }} />}
-                </Card>
-              );
-            })}
-          </Row>
+          <View style={{ paddingHorizontal: pad, paddingTop: 2 }}>
+            {to === 'shelter' && shelter}{care.place === 'gone' && <Gone />}
+            {to !== 'shelter' && shelter}
+            <T k="title">{home ? `Free for ${name}` : 'Free, as always'}</T>
+            <T c={W.soft} style={{ marginBottom: 2 }}>{home ? 'She only needs you to read.' : 'A cat only needs you to read.'}</T>
+            {SHELVES.map(([what, items]) => <Shelf key={what} what={what} items={items} w={w} />)}
 
-          <Section title="Books of your own" />
-          <Card edge={W.edge}>
-            <Row gap={14}>
-              <Belly size={58} share={LIMITS[plan.kind] ? (LIMITS[plan.kind] - plan.used) / LIMITS[plan.kind] : 0}><T k="head" maxFontSizeMultiplier={1}>{Math.max(0, LIMITS[plan.kind] - plan.used)}</T></Belly>
-              <View style={{ flex: 1 }}><T k="lead">{plan.kind === 'none' ? 'No plan right now' : `${Math.max(0, LIMITS[plan.kind] - plan.used)} of ${LIMITS[plan.kind]} left ${plan.kind === 'trial' ? 'in your trial' : 'this month'}`}</T><T k="small" c={W.soft}>The shared shelf is always open.</T></View>
-            </Row>
-            <Btn small kind="plain" label="See the plans" onPress={() => useNav.getState().show({ id: 'plans' })} style={{ marginTop: 12 }} />
-          </Card>
+            <Section title="Books of your own" />
+            <Ticket stub={<Belly size={62} share={most ? left / most : 0}><T k="head" maxFontSizeMultiplier={1}>{left}</T></Belly>}>
+              <T k="lead">{plan.kind === 'none' ? 'No plan right now' : `${left} of ${most} left ${plan.kind === 'trial' ? 'in your trial' : 'this month'}`}</T>
+              <T k="small" c={C.soft}>The shared shelf is always open.</T>
+              <Btn small sticker="plan" kind="soft" label="See the plans" onPress={() => useNav.getState().show({ id: 'plans' })} style={{ marginTop: 9, alignSelf: 'flex-start' }} />
+            </Ticket>
 
-          <Section title="From the same laboratory" note={care.place === 'gone' ? 'Five cats with the same brass tag. They live on books too.' : `Five more cats with a brass tag like ${name}’s. One cat lives with you at a time, so they wait here.`} />
-        </View>
-        <Shelf can={care.place === 'gone' && !reader.child} />
-      </ScrollView>
-      <IconBtn name="close" label="Leave the shop" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 4, left: 14 }} />
+            <Section title="From the same laboratory" note={care.place === 'gone' ? 'Five cats with the same brass tag. They live on books too.' : `Five more cats with a brass tag like ${name}’s. One cat lives with you at a time, so they wait here.`} />
+          </View>
+          <Five can={care.place === 'gone' && !reader.child} />
+        </ScrollView>
+        <IconBtn name="close" label="Leave the shop" bg={C.white} onPress={() => useNav.getState().hide()} style={{ position: 'absolute', top: top + 6, left: 14 + side }} />
+      </View>
+    </Place>
+  );
+}
+
+/** Things standing on a plank. The label on its edge says what they cost, which is nothing. */
+function Shelf({ what, items, w }: { what: string; items: Owned[]; w: number }) {
+  const s = useBilli(), cell = Math.floor((w - 20) / 4);
+  const take = (i: Owned) => { s.take(i); buzz('tap'); play('cloth'); say(`${plain(ITEM_NAME[i])} is hers now`); };
+  return (
+    <View style={{ marginTop: 16 }}>
+      <T k="caps" c={W.soft} style={{ marginBottom: 2, marginLeft: 4 }}>{what}</T>
+      <Row gap={0} style={{ paddingHorizontal: 10, alignItems: 'flex-end', justifyContent: 'center' }}>
+        {items.map((i) => {
+          const has = s.owned.includes(i), called = plain(ITEM_NAME[i]);
+          return <Pressable key={i} accessibilityRole="button" accessibilityLabel={has ? `${called}, hers. See it in her wardrobe.` : `Take the ${called.toLowerCase()}, free`} onPress={() => (has ? useNav.getState().show({ id: 'wardrobe', part: i === 'ball' || i === 'mouse' ? 'play' : 'clothes' }) : take(i))} style={({ pressed }) => ({ width: cell, alignItems: 'center', transform: [{ translateY: pressed ? -6 : 3 }] })}><ItemPic item={i} size={cell} /></Pressable>;
+        })}
+      </Row>
+      <View style={styles.plank}><View style={styles.lip} /></View>
+      <Row gap={0} style={{ paddingHorizontal: 10, justifyContent: 'center', marginTop: -13 }}>
+        {items.map((i) => <View key={i} style={{ width: cell, alignItems: 'center' }} accessible={false}><View style={styles.label}>{s.owned.includes(i) ? <><Icon name="check" size={12} color={C.done} width={4} /><T k="tiny" c={C.done} style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1.1}>Hers</T></> : <T k="tiny" style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1.1}>Free</T>}</View></View>)}
+      </Row>
     </View>
   );
 }
+
+/** A paper ticket: a stub on the left, and a tear line with a bite out of each end. */
+export const Ticket = ({ stub, children }: { stub: ReactNode; children: ReactNode }) => (
+  <Card pad={0}>
+    <Row gap={0} style={{ alignItems: 'stretch' }}>
+      <View style={{ width: 96, alignItems: 'center', justifyContent: 'center' }}>{stub}</View>
+      <View style={{ width: 2 }}><View style={styles.tear} /><View style={[styles.bite, { top: -11 }]} /><View style={[styles.bite, { bottom: -14 }]} /></View>
+      <View style={{ flex: 1, padding: 15, paddingLeft: 18 }}>{children}</View>
+    </Row>
+  </Card>
+);
 
 function ShelterCard() {
   const { care, reader, cat } = useBilli(), [busy, setBusy] = useState(false), days = shelterDays(care, today()), fee = shelterFee(days), left = Math.max(0, RULES.childGoalDays - care.childGoalDays);
@@ -89,18 +112,19 @@ function ShelterCard() {
     if (r === 'paid') { useNav.getState().go('cat'); useBilli.getState().payShelter(); } else if (r === 'failed') say('The payment didn’t go through. Nothing was charged.');
   };
   return (
-    <Card edge={W.edge} style={{ marginTop: 16 }}>
-      <T k="head">{cat.name} is at the shelter</T>
+    <Card pad={18} round={24} style={{ marginBottom: 20 }}>
+      <View style={{ alignItems: 'center', marginBottom: 2 }}><Sticker name="tag" size={64} tilt={-8} /></View>
+      <T k="title" center>{cat.name} is at the shelter</T>
       {reader.child ? (
         <>
-          <T style={{ marginTop: 4 }}>She’s warm and fed. Fill her belly on {left} more {left === 1 ? 'day' : 'days'} and she comes home.</T>
-          <Row gap={12} style={{ marginTop: 12 }}>{Array.from({ length: RULES.childGoalDays }, (_, i) => <Belly key={i} size={46} share={i < care.childGoalDays ? 1 : i === care.childGoalDays ? care.beatsToday / reader.goal : 0}><T k="small">{i + 1}</T></Belly>)}</Row>
+          <T center style={{ marginTop: 4 }}>She’s warm and fed. Fill her belly on {left} more {left === 1 ? 'day' : 'days'} and she comes home.</T>
+          <Row gap={12} style={{ marginTop: 12, justifyContent: 'center' }}>{Array.from({ length: RULES.childGoalDays }, (_, i) => <Belly key={i} size={46} share={i < care.childGoalDays ? 1 : i === care.childGoalDays ? care.beatsToday / reader.goal : 0}><T k="small">{i + 1}</T></Belly>)}</Row>
         </>
       ) : (
         <>
-          <T style={{ marginTop: 4 }}>She’s warm and fed, and this is day {days}. She can stay for {RULES.shelterDaysMax} days, and you pay once, when you bring her home.</T>
+          <T center style={{ marginTop: 4 }}>She’s warm and fed, and this is day {days}. She can stay for {RULES.shelterDaysMax} days, and you pay once, when you bring her home.</T>
           <Btn label={`Bring her home, ${money(fee)}`} disabled={busy} onPress={pay} style={{ marginTop: 12 }} />
-          <T k="small" c={W.soft} style={{ marginTop: 8 }}>Each day adds 20 cents. It never goes above $5.99.{SIMULATED ? ' This is a test version, so nothing is charged.' : ''}</T>
+          <T k="small" c={C.soft} center style={{ marginTop: 9 }}>Each day adds 20 cents. It never goes above $5.99.{SIMULATED ? ' This is a test version, so nothing is charged.' : ''}</T>
         </>
       )}
     </Card>
@@ -110,14 +134,14 @@ function ShelterCard() {
 function Gone() {
   const last = useBilli((s) => s.past[s.past.length - 1]);
   if (!last) return null;
-  return <Card edge={W.edge} style={{ marginTop: 16 }}><T k="head">{last.name}’s page is in Memory</T><T style={{ marginTop: 4 }}>Everything you read together is still there. When you’re ready, someone on this shelf would like to hear a story.</T></Card>;
+  return <Card pad={18} round={24} style={{ marginBottom: 20 }}><T k="title" center>{last.name}’s page is in Memory</T><T center style={{ marginTop: 4 }}>Everything you read together is still there. When you’re ready, someone on this shelf would like to hear a story.</T></Card>;
 }
 
-const FIVE = CAT_IDS.filter((c) => c !== 'C2');
+const LAB = CAT_IDS.filter((c) => c !== 'C2');
 /** Five cats on one plank, each breathing at their own pace. */
-function Shelf({ can }: { can: boolean }) {
-  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : FIVE), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);
-  const unit = Math.max(560 / width, 1.2), wide = width * unit, step = 106, h = 196;
+function Five({ can }: { can: boolean }) {
+  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : LAB), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);
+  const unit = Math.max(560 / width, 1.2), wide = width * unit, step = 106, h = 204;
   return (
     <View>
       <View>
@@ -126,10 +150,10 @@ function Shelf({ can }: { can: boolean }) {
         </Svg>
         <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
       </View>
-      <View style={[styles.counter, { height: 18 }]} />
-      <View style={{ paddingHorizontal: 18 + side, paddingTop: 14, gap: 4 }}>
-        <T k="head">{catLabel(pick)}</T><T>{CATS[pick].temper}</T>
-        {can && <Btn label={`Adopt, ${NEW_CAT}`} onPress={() => openSheet(<Adopt id={pick} />)} style={{ marginTop: 10 }} />}
+      <View style={styles.counter} />
+      <View style={{ paddingHorizontal: R.side + side, marginTop: -12, gap: 8 }}>
+        <Plate tilt={-1.2}>{catLabel(pick)}</Plate><T center>{CATS[pick].temper}</T>
+        {can && <Btn label={`Adopt, ${NEW_CAT}`} onPress={() => openSheet(<Adopt id={pick} />, { sticker: 'tag' })} style={{ marginTop: 6 }} />}
       </View>
     </View>
   );
@@ -147,12 +171,23 @@ function Adopt({ id }: { id: CatId }) {
   };
   return (
     <View style={{ gap: 12 }}>
-      <T k="head">What will you call her?</T>
+      <T k="title" center>What will you call her?</T>
       <Field label="Her name" value={name} onChangeText={setName} maxLength={16} autoFocus />
       <Btn label={`Take ${name.trim() || 'her'} home, ${NEW_CAT}`} disabled={!name.trim()} onPress={go} />
-      {SIMULATED && <T k="small" c={W.soft}>This is a test version, so nothing is charged.</T>}
+      {SIMULATED && <T k="small" center c={C.soft}>This is a test version, so nothing is charged.</T>}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ counter: { height: 30, backgroundColor: C.wood, borderTopWidth: 5, borderTopColor: '#C08B52', borderBottomWidth: 4, borderBottomColor: C.woodDark } });
+const styles = StyleSheet.create({
+  sign: { position: 'absolute', alignSelf: 'center', alignItems: 'center' },
+  ropes: { flexDirection: 'row', justifyContent: 'space-between', width: 92, height: 42 }, rope: { width: 4, height: 42, backgroundColor: C.woodDark },
+  board: { borderRadius: 13, backgroundColor: C.woodDark, paddingBottom: 4 },
+  face: { borderRadius: 13, backgroundColor: '#F6DDAE', borderWidth: 3, borderColor: C.wood, paddingHorizontal: 20, paddingVertical: 5 },
+  plank: { height: 17, borderRadius: 4, backgroundColor: C.wood, overflow: 'hidden' },
+  lip: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 7, backgroundColor: C.woodDark },
+  label: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 4, backgroundColor: C.white, paddingHorizontal: 9, paddingVertical: 3, borderBottomWidth: 2, borderBottomColor: 'rgba(31,29,23,0.16)' },
+  tear: { flex: 1, borderLeftWidth: 2, borderLeftColor: '#E4D6B5', borderStyle: 'dashed', marginVertical: 10 },
+  bite: { position: 'absolute', left: -10, width: 22, height: 22, borderRadius: 11, backgroundColor: W.field },
+  counter: { height: 24, backgroundColor: C.wood, borderTopWidth: 5, borderTopColor: '#C08B52', borderBottomWidth: 6, borderBottomColor: C.woodDark },
+});

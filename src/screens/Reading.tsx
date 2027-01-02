@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, AppState, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LIBRARY, bookText, findBook } from '../books/library';
-import { fitSize, minutes, needMs, peakOf, readMs } from '../books/pace';
+import { fitSize, minutes, needMs, peakOf, readMs, rowCounter } from '../books/pace';
 import type { BookMeta, BookText, Genre, Mood } from '../books/types';
 import type { CareEvent } from '../care/engine';
 import { TALL, ZOOM } from '../care/stage';
@@ -11,22 +11,29 @@ import { lengthOf, useBilli } from '../state/store';
 import { touch, useNav } from '../state/nav';
 import type { Kept, Span } from '../state/types';
 import { C, F, WORLD } from '../theme';
-import { useCast, useDirector, useStill } from '../ui/cast';
+import { useCast, useDirector, useLook, useStill } from '../ui/cast';
+import { Cover } from '../ui/Cover';
 import { finger, quicker } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
-import { Bar, Belly, Btn, IconBtn, Row, T } from '../ui/kit';
+import { Btn, Card, Chevron, IconBtn, Item, Place, Row, StickerBtn, T } from '../ui/kit';
 import { BAR, BarStrip } from '../ui/Pager';
 import { quoteText, shareText } from '../ui/share';
 import { openSheet, say, useOver } from '../ui/sheet';
 import { Stage } from '../ui/Stage';
+import { Sticker } from '../ui/Sticker';
+import { Trail } from '../ui/Trail';
 import { WORDS_GROW, Words, slice, useHold, wordsOf } from '../ui/Words';
 import { ChapterList, Meaning, isName, MoreOptions, NoteSheet, TodaySheet } from './ReadingSheets';
+import { distanceOf } from './cat/state';
 
 const MOOD: Record<Mood, SceneId> = { calm: 'M1', curious: 'M2', happy: 'M3', sad: 'M4', tense: 'M5', scared: 'M6', inspired: 'M7', sleepy: 'M8' };
 const OPENING: Record<Genre, SceneId> = { mystery: 'G1', poetry: 'G2', science: 'G3', horror: 'G4', humour: 'G5', romance: 'G8', adventure: 'G9', fantasy: 'G10', history: 'G11', motivation: 'G12' };
-export const TEXT_SIZE = [20, 23.5, 27, 31];
-const SHELF = 56, HEAD = 54;
+export const TEXT_SIZE = [22, 26, 30, 34];
+/** She sits right of the middle in every scene, so the picture of her moves left, clear of the signs. */
+const AIM = 84;
+/** The book's name, the walk to her bowl, the floor under her feet, and the signs beside her. */
+const NAME = 48, WALK = 50, FEET = 30, TOOL = 47;
 const W = WORLD.reading;
 
 export function useBookText(id: string): BookText | 'loading' | 'failed' {
@@ -44,15 +51,15 @@ export function Reading({ active }: { active: boolean }) {
   const book = findBook(id, uploads) ?? LIBRARY[0], text = useBookText(book.id);
   const director = useDirector(), cast = useCast();
   return (
-    <View style={{ flex: 1, backgroundColor: W.field }}>
+    <Place value={W}><View style={{ flex: 1, backgroundColor: W.field }}>
       {typeof text === 'object' ? <Reader key={book.id} book={book} text={text} active={active} director={director} cast={cast} /> : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14, paddingBottom: height * 0.3 }}>
           <T k="head" center>{text === 'loading' ? 'Opening your book' : 'This book won’t open'}</T>
           {text === 'failed' && <><T center c={W.soft}>Its file is missing from this phone. Your place and everything you kept are safe.</T><Btn label="Choose another book" onPress={() => useNav.getState().go('inventory')} style={{ width: width * 0.66 }} /></>}
         </View>
       )}
-      <BarStrip color={W.bar} edge={W.edge} />
-    </View>
+      <BarStrip color={W.bar} />
+    </View></Place>
   );
 }
 
@@ -69,23 +76,28 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   const beat = Math.min(p?.beat ?? 0, beats.length), here = beats[beat], ended = !here, last = chapter === text.chapters.length - 1;
   const peak = useMemo(() => peakOf(text.chapters[chapter]), [text, chapter]);
   const [mark, setMark] = useState<Mark | null>(null);
-  const [leaving, setLeaving] = useState<{ text: string; size: number; key: string } | null>(null);
+  const [leaving, setLeaving] = useState<{ text: string; size: number; key: string; drop: number } | null>(null);
   const [finished, setFinished] = useState(true);
   const key = `${chapter}/${beat}`, host = useRef<ComponentRef<typeof View>>(null);
 
   // ------------------------------------------------ the page
-  const floor = BAR + bottom + SHELF, headTop = top + HEAD, near = Math.min(width, height * 0.62), tall = TALL[cast.stage] * (near / 390);
-  const room = height - headTop - floor, textW = width - 48 - side * 2, lead = beat === 0 && !ended;
-  // A slightly smaller size is worth it when it leaves room for her.
-  const grown = Math.min(WORDS_GROW, useWindowDimensions().fontScale), want = TEXT_SIZE[big] * grown, used = 30 + (lead ? 52 : 0), snug = here ? fitSize(here.text, textW, room - used - tall - 10, want) : 22;
-  const guess = here ? (snug >= want * 0.84 ? snug : fitSize(here.text, textW, room - used, want)) : 22;
+  const ground = BAR + bottom, headTop = top + 4 + NAME + 6 + WALK, near = Math.min(width, height * 0.62), tall = TALL[cast.stage] * (near / 390);
+  const textW = width - 52 - side * 2, lead = beat === 0 && !ended, quote = !!here?.quote;
+  /** Room down to her ears, and room down to the signs when they lie in a row. */
+  const high = height - ground - FEET - tall - headTop - 30, room = height - ground - TOOL - headTop - 34, extra = (lead ? rowCounter(title, textW * 0.94)(21) * 27 + 12 : 0) + (quote ? 34 : 0);
+  const grown = Math.min(WORDS_GROW, useWindowDimensions().fontScale), letters = here?.text.length ?? 0;
+  // A short line may be larger. A longer one gives way a little, if that leaves room for her.
+  const want = TEXT_SIZE[big] * grown * (letters < 55 ? 1.16 : letters < 90 ? 1.07 : 1), snug = here ? fitSize(here.text, textW, high - extra, want) : 22;
+  const guess = here ? (snug >= want * 0.74 ? snug : fitSize(here.text, textW, room - extra, want)) : 22;
   // Other alphabets can take more room than the guess. What was really drawn has the last word, so no line is ever cut off.
   const spot = `${book.id}/${chapter}/${beat}/${want}/${width}/${height}`, [tight, setTight] = useState({ spot: '', by: 0 });
   const real = Math.max(12, guess - (tight.spot === spot ? tight.by : 0)), size = real / grown;
-  const [textH, setTextH] = useState(0), overlap = textH + 26 > room - tall - 6;
+  const [drawn_, setDrawn] = useState({ spot: '', h: 0 }), textH = drawn_.spot === spot ? drawn_.h : here ? rowCounter(here.text, textW)(real) * Math.round(size * 1.5) * grown + extra : high * 0.8, overlap = textH > high + 4;
+  /** The words float a little above the middle of their room. */
+  const drop = overlap || !here ? 0 : Math.max(0, (high - textH) * 0.44);
   const drawn = (h: number) => {
-    setTextH(h);
-    if (here && h > room - 22 && real > 12) setTight({ spot, by: guess - real + Math.max(0.5, real - real * Math.sqrt((room - 22) / h)) });
+    setDrawn({ spot, h });
+    if (here && h > room && real > 12) setTight({ spot, by: guess - real + Math.max(0.5, real - real * Math.sqrt(room / h)) });
   };
 
   // ------------------------------------------------ turning
@@ -96,7 +108,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     const none = (b > beats.length && last) || (b < 0 && c === 0);
     if (none) { Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 9 }).start(); return; }
     if (b > beats.length) { c++; b = 0; } else if (b < 0) { c--; b = text.chapters[c].beats.length - 1; }
-    if (here) setLeaving({ text: here.text, size, key });
+    if (here) setLeaving({ text: here.text, size, key, drop: drop + extra });
     outY.setValue(drag); outFade.setValue(still ? 0 : 1); y.setValue(still ? 0 : dir * 54); fade.setValue(0);
     Animated.parallel([
       Animated.timing(outY, { toValue: drag - dir * 76, duration: 170, useNativeDriver: true }), Animated.timing(outFade, { toValue: 0, duration: 140, useNativeDriver: true }),
@@ -143,10 +155,12 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     if (!active) { was.current.active = false; return; }
     if (!was.current.active) {
       was.current.active = true;
+      // While her plan is paused she sleeps, whatever the book.
+      if (asleep) { was.current.scene = 'M8'; director.play('M8'); return; }
       if (!was.current.scene) { const s = OPENING[book.genre]; was.current.scene = s; director.play(s, { hold: 1.4 }); return; }
       director.play('T1');
     }
-  }, [active, book.genre, director]);
+  }, [active, asleep, book.genre, director]);
   useEffect(() => {
     if (!active || away || asleep) return;
     const now = Date.now(), fast = now - lastTurn.current < 900;
@@ -197,9 +211,9 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     if (mark) { const { a: _a, ...span } = mark; store().keep('quote', { ...at, beat: mark.b0 }, source, { span }); setMark(null); } else store().keep('quote', at, source);
     if (!on) { buzz('tap'); director.play('G7', { hold: 1.6 }); say(`${store().cat.name} put it in your keepsakes`); } else say('Taken out of your keepsakes');
   };
-  const note = () => openSheet(<NoteSheet text={source} at={mark ? { ...at, beat: mark.b0 } : at} span={mark ? { b0: mark.b0, w0: mark.w0, b1: mark.b1, w1: mark.w1 } : undefined} done={() => setMark(null)} />);
+  const note = () => openSheet(<NoteSheet text={source} at={mark ? { ...at, beat: mark.b0 } : at} span={mark ? { b0: mark.b0, w0: mark.w0, b1: mark.b1, w1: mark.w1 } : undefined} done={() => setMark(null)} />, { sticker: 'note' });
   const share = () => { store().keep('share', mark ? { ...at, beat: mark.b0 } : at, source); void shareText(quoteText(source, book.title, book.author)); setMark(null); };
-  const more = useCallback(() => { buzz('tap'); openSheet(<MoreOptions book={book} text={text} chapter={chapter} beat={beat} />); }, [book, text, chapter, beat]);
+  const more = useCallback(() => { buzz('tap'); openSheet(<MoreOptions book={book} text={text} chapter={chapter} beat={beat} />, { sticker: 'more' }); }, [book, text, chapter, beat]);
 
   const colour = useCallback((w: number) => {
     if (mark && inSpan(mark, beat, w)) return C.amber[1];
@@ -209,7 +223,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     if (mark) { setMark({ ...order(mark.a, [beat, w]), a: mark.a }); return; }
     if (!/[\p{L}]/u.test(raw)) return;
     store().seen_('word');
-    openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat }} name={isName(beats[beat].text, w)} />);
+    openSheet(<Meaning raw={raw} at={{ book: book.id, chapter, beat }} name={isName(beats[beat].text, w)} />, { sticker: 'words' });
   }, [mark, beat, beats, book.id, chapter, store]);
   const onHold = useCallback((w: number | null) => {
     if (w === null) { more(); return; }
@@ -219,34 +233,43 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   useHold(host, onHold);
 
   // ------------------------------------------------ hints, one at a time
-  const catH = tall + 26, hintY = height - floor - tall - 44, roomy = headTop + 26 + textH <= hintY;
+  const ears = height - ground - FEET - tall, roomy = headTop + 16 + drop + textH < ears - 40;
   // The first hint can't wait. The others hold on for a beat short enough to leave her face clear.
   const hint = mark || ended ? null : !seen.includes('swipe') ? 'Swipe up to read on' : !roomy ? null : beat >= 2 && !seen.includes('word') ? 'Tap a word to see what it means' : beat >= 5 && seen.includes('word') && !seen.includes('hold') ? 'Hold a word to highlight it' : null;
+  const look = useLook(), far = useBilli(distanceOf), full = today >= goal, sign = { ...at };
+  const tools = [
+    <StickerBtn key="like" name={has('like') ? 'heart' : 'heartOff'} label={has('like') ? 'Unlike this beat' : 'Like this beat'} size={40} tilt={-5} onPress={() => { buzz('tap'); store().keep('like', sign, here!.text); }} />,
+    <StickerBtn key="save" name={has('quote') ? 'mark' : 'markOff'} label={has('quote') ? 'Remove this quote' : 'Save this beat as a quote'} size={40} tilt={4} onPress={save} />,
+    <StickerBtn key="note" name="note" label="Write a note" size={40} tilt={-3} badge={has('note')} onPress={note} />,
+    <StickerBtn key="share" name="share" label="Share this beat" size={40} tilt={5} onPress={share} />,
+  ];
 
   return (
     <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
       <Pressable style={StyleSheet.absoluteFill} onLongPress={more} delayLongPress={430} accessible={false} />
 
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: floor - 2, opacity: away ? 0 : overlap ? 0.2 : 1 }}>
-        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage] * (near / width)} active={active && !away} />
+      {/* ---------------------------------------------- her corner of the room */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: ground }}>
+        <Stage director={director} set="PAGE" look={look} cast={cast} hidden={away} faint={overlap ? 0.22 : 1} width={width} height={Math.min(350, high * 0.5 + tall + 60)} floor={FEET} zoom={ZOOM[cast.stage] * (near / width)} aim={AIM} far={far} active={active && !away} />
       </View>
       {!away && !overlap && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: floor, height: catH }}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: ground, height: tall + FEET + 10 }}
           onPress={() => director.play('H1')} delayLongPress={380} onLongPress={() => director.play('H2')} onPressOut={() => { if (director.scene === 'H2') director.rest(); }} />
       )}
 
       {/* ---------------------------------------------- the words */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 24 + side, right: 24 + side, top: headTop + 18, height: room - 18, overflow: 'visible' }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 26 + side, right: 26 + side, top: headTop + 16, height: room, overflow: 'visible' }}>
         {leaving && leaving.key !== key && (
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: leaving.drop, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
         )}
         <Animated.View
-          pointerEvents="box-none" style={{ opacity: fade, transform: [{ translateY: y }] }} onLayout={(e) => drawn(e.nativeEvent.layout.height)}
+          pointerEvents="box-none" style={{ marginTop: drop, opacity: fade, transform: [{ translateY: y }] }} onLayout={(e) => drawn(e.nativeEvent.layout.height)}
           accessibilityActions={[{ name: 'increment', label: 'Next beat' }, { name: 'decrement', label: 'Previous beat' }]} onAccessibilityAction={(e) => turn(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
         >
           {here ? (
             <>
-              {lead && <View style={{ marginBottom: 14 }}><T k="head" c="#9A5B0A">{title}</T></View>}
+              {lead && <T k="head" c="#9A5B0A" style={{ marginBottom: 12 }}>{title}</T>}
+              {quote && <View style={{ height: 34 }}><Text66 /></View>}
               <Words text={here.text} size={size} mark={colour} onWord={onWord} onHold={onHold} onBlank={more} />
             </>
           ) : <ChapterEnd book={book} text={text} chapter={chapter} finished={finished} />}
@@ -254,50 +277,55 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
       </View>
 
       {hint && !overlap && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.max(hintY, headTop + 30 + textH), alignItems: 'center' }}>
-          <Row gap={6} style={styles.hint}>{hint.startsWith('Swipe') && <Icon name="up" size={17} color={C.ink} width={2.6} />}<T k="small" style={{ fontFamily: F.semi }}>{hint}</T></Row>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.max(ears - 46, headTop + 22 + drop + textH), alignItems: 'center' }}>
+          <Row gap={6} style={styles.hint}>{hint.startsWith('Swipe') && <Icon name="up" size={17} color={C.ink} width={3} />}<T k="small" style={{ fontFamily: F.semi }}>{hint}</T></Row>
         </View>
       )}
 
-      {/* ---------------------------------------------- above and below */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop, paddingTop: top, backgroundColor: W.field }}>
-        <Row style={{ flex: 1, paddingLeft: 24 + side, paddingRight: 14 + side }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />)} style={{ flex: 1 }}>
-            <T k="small" numberOfLines={1} style={{ fontFamily: F.bold }}>{book.title}</T>
-            <T k="tiny" c={W.soft} numberOfLines={1}>{ended ? `${title}, finished` : `${title}, ${beat + 1} of ${beats.length}`}</T>
+      {/* ---------------------------------------------- the book, and the walk to her bowl */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop + 4, paddingTop: top + 4, backgroundColor: W.field }}>
+        <Row gap={4} style={{ height: NAME, paddingLeft: 16 + side, paddingRight: 10 + side }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' })} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}>
+            <Row gap={10}>
+              <Cover book={book} width={29} style={{ transform: [{ rotate: '-4deg' }] }} />
+              <View style={{ flex: 1 }}>
+                <Row gap={4}><T k="lead" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{book.title}</T><Icon name="down" size={15} width={3} color={W.soft} /></Row>
+                <T k="small" c={W.soft} numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18 }}>{ended ? `${title}, finished` : `${title}, ${beat + 1} of ${beats.length}`}</T>
+              </View>
+            </Row>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${today} of ${goal} beats today`} onPress={() => openSheet(<TodaySheet />)} hitSlop={6}>
-            <Belly share={today / goal} size={46}><T k="small" style={{ fontFamily: F.bold }} maxFontSizeMultiplier={1}>{today}</T></Belly>
-          </Pressable>
+          <StickerBtn name="page" label="Read as a full page" size={38} tilt={4} onPress={() => useNav.getState().show({ id: 'full' })} />
+          <StickerBtn name="more" label="More options" size={34} onPress={more} style={{ minWidth: 38 }} />
         </Row>
-        <Bar share={beat / beats.length} h={3} track="#F1E8D0" color={C.mustard} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`${today} of ${goal} beats today`} onPress={() => openSheet(<TodaySheet />, { sticker: full ? 'sun' : 'bowl' })} style={{ marginTop: 6, marginHorizontal: 14 + side }}>
+          <Row gap={12} style={styles.walk}>
+            <Trail share={today / goal} start="read" end={full ? 'sun' : 'bowl'} cat={cast.cat} wear={cast.wear} ink={C.mustard} faint="#CDB888" size={34} style={{ flex: 1 }} />
+            <T maxFontSizeMultiplier={1.1} style={{ fontFamily: F.title, fontSize: 19, lineHeight: 24 }}>{today}<T k="small" c={W.soft} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.semi }}>{` / ${goal}`}</T></T>
+          </Row>
+        </Pressable>
       </View>
 
-      <View style={[styles.shelf, { bottom: BAR + bottom, height: SHELF }]}>
-        {mark ? (
-          <Row gap={6} style={{ flex: 1, paddingHorizontal: 12 + side }}>
+      {/* ---------------------------------------------- what can be done with these words */}
+      {mark ? (
+        <Card pad={8} style={{ position: 'absolute', left: 14 + side, right: 14 + side, bottom: ground + 12 }}>
+          <Row gap={4}>
             <IconBtn name="close" label="Stop highlighting" onPress={() => setMark(null)} />
             <T k="small" style={{ flex: 1 }} numberOfLines={2}>Tap the last word, or swipe up to carry on</T>
-            <IconBtn name="note" label="Write a note" onPress={note} /><Btn small label="Save" onPress={save} />
+            <StickerBtn name="note" label="Write a note" size={36} onPress={note} /><Btn small label="Save" onPress={save} />
           </Row>
-        ) : ended ? <Row style={{ flex: 1, justifyContent: 'center' }}><T k="small" c={W.soft}>{last ? 'You can always walk back through it' : 'Swipe up for the next chapter'}</T></Row> : (
-          <Row gap={0} style={{ flex: 1, justifyContent: 'space-around', paddingHorizontal: 14 + side }}>
-            <IconBtn name="heart" label={has('like') ? 'Unlike this beat' : 'Like this beat'} on={has('like') ? '#E2573C' : undefined} color={has('like') ? '#C8402C' : C.ink} onPress={() => { buzz('tap'); store().keep('like', at, here.text); }} />
-            <IconBtn name="save" label={has('quote') ? 'Remove this quote' : 'Save this beat as a quote'} on={has('quote') ? C.mustard : undefined} onPress={save} />
-            <IconBtn name="note" label="Write a note" on={has('note') ? C.amber[2] : undefined} onPress={note} />
-            <IconBtn name="share" label="Share this beat" onPress={share} />
-            <IconBtn name="more" label="More options" onPress={more} />
-          </Row>
-        )}
-      </View>
+        </Card>
+      ) : ended || away || asleep ? null : overlap ? <Row gap={10} style={{ position: 'absolute', left: 0, right: 0, bottom: ground + 8, justifyContent: 'center' }}>{tools}</Row>
+        : <View style={{ position: 'absolute', right: 9 + side, bottom: ground + 9, width: TOOL, alignItems: 'center' }}>{tools.map((t, i) => <View key={i} style={{ height: TOOL }}>{t}</View>)}</View>}
+
       {(away || asleep) && !overlap && (
-        <Pressable accessibilityRole="button" onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} style={{ position: 'absolute', left: 24 + side, right: 24 + side, bottom: floor + 18 }}>
-          <View style={styles.away}><Icon name={away ? 'door' : 'moon'} /><T k="small" style={{ flex: 1 }}>{away ? `${store().cat.name} is at the shelter. Everything you read still counts.` : `${store().cat.name} is asleep until you choose a plan. You can keep reading.`}</T><Icon name="next" size={18} /></View>
-        </Pressable>
+        <Item style={{ position: 'absolute', left: 14 + side, right: 14 + side, bottom: ground + (away ? 16 : FEET + 62) }} sticker={away ? 'door' : 'moon'} title={away ? `${store().cat.name} is at the shelter` : `${store().cat.name} is asleep`} note={away ? 'Everything you read still counts.' : 'Choose a plan to wake her. You can keep reading.'} onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} />
       )}
     </View>
   );
 }
+
+/** The mark over a quotation. */
+const Text66 = () => <T accessible={false} maxFontSizeMultiplier={1} style={{ fontFamily: F.title, fontSize: 82, lineHeight: 84, color: C.amber[1], marginLeft: -4, marginTop: -6 }}>“</T>;
 
 const spanText = (beats: string[], s: Span) => beats.slice(s.b0, s.b1 + 1).map((t, i) => slice(t, i === 0 ? s.w0 : 0, s.b0 + i === s.b1 ? s.w1 : Infinity)).join(' ');
 
@@ -305,26 +333,28 @@ function ChapterEnd({ book, text, chapter, finished }: { book: BookMeta; text: B
   const c = text.chapters[chapter], next = text.chapters[chapter + 1], p = useBilli((s) => s.books[book.id]), name = useBilli((s) => s.cat.name);
   const ms = next ? next.beats.reduce((n, b) => n + readMs(b.text), 0) : 0;
   if (next) return (
-    <View style={{ gap: 6, paddingTop: 8 }}>
-      <T k="title">{c.title}</T>
-      <T c={W.soft}>Finished. {c.beats.length} beats.</T>
-      <View style={{ height: 18 }} />
-      <T k="small" c="#9A5B0A" style={{ fontFamily: F.bold }}>Next</T>
-      <T k="head">{next.title}</T>
-      <T c={W.soft}>{next.beats.length} beats, about {minutes(ms)}</T>
+    <View style={{ gap: 6, paddingTop: 22, alignItems: 'center' }}>
+      <Sticker name="rosette" size={92} tilt={-6} />
+      <T k="caps" c="#9A5B0A">Chapter finished</T>
+      <T k="title" center>{c.title}</T>
+      <T c={W.soft}>{c.beats.length} beats</T>
+      <Card style={{ marginTop: 16, alignSelf: 'stretch' }}>
+        <Row gap={12}><Sticker name="read" size={44} tilt={-4} /><View style={{ flex: 1 }}><T k="caps" c="#9A5B0A">Next</T><T k="lead" numberOfLines={2}>{next.title}</T><T k="small" c={W.soft}>{next.beats.length} beats, about {minutes(ms)}</T></View></Row>
+      </Card>
+      <Row gap={6} style={[styles.hint, { marginTop: 14 }]}><Icon name="up" size={17} width={3} /><T k="small" style={{ fontFamily: F.semi }}>Swipe up for the next chapter</T></Row>
     </View>
   );
   return (
-    <View style={{ gap: 8, paddingTop: 8 }}>
-      <T k="title">The end</T>
-      <T>{finished ? `You read ${book.title} together, ${p?.beats ?? 0} beats in ${minutes(p?.ms ?? 0)}.` : `You’re on the last page, but ${name} has heard only ${Math.round(((p?.beats ?? 0) / lengthOf(book)) * 100)}% of it. Go back to a part you skipped and read her half of the book to finish it.`}</T>
-      <Btn label={finished ? 'Choose another book' : 'Open the chapters'} onPress={() => (finished ? useNav.getState().go('inventory') : openSheet(<ChapterList book={book} text={text} />))} style={{ alignSelf: 'flex-start', marginTop: 10 }} />
+    <View style={{ gap: 10, paddingTop: 22, alignItems: 'center' }}>
+      <Sticker name={finished ? 'rosette' : 'mark'} size={92} tilt={-6} />
+      <T k="huge" center>The end</T>
+      <T center>{finished ? `You read ${book.title} together, ${p?.beats ?? 0} beats in ${minutes(p?.ms ?? 0)}.` : `You’re on the last page, but ${name} has heard only ${Math.round(((p?.beats ?? 0) / lengthOf(book)) * 100)}% of it. Go back to a part you skipped and read her half of the book to finish it.`}</T>
+      <Btn label={finished ? 'Choose another book' : 'Open the chapters'} onPress={() => (finished ? useNav.getState().go('inventory') : openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' }))} style={{ marginTop: 10, alignSelf: 'stretch' }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shelf: { position: 'absolute', left: 0, right: 0, backgroundColor: '#F6E8C6', borderTopWidth: 3, borderTopColor: '#DDBB7C' },
+  walk: { height: WALK - 4, borderRadius: 20, backgroundColor: W.tile, paddingLeft: 9, paddingRight: 15 },
   hint: { backgroundColor: C.amber[2], borderRadius: 18, paddingHorizontal: 15, paddingVertical: 7 },
-  away: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F6E8C6', borderRadius: 18, padding: 14 },
 });

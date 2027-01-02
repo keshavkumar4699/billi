@@ -3,9 +3,9 @@ import { create } from 'zustand';
 export const TABS = ['reading', 'inventory', 'cat', 'memory', 'profile'] as const;
 export type Tab = (typeof TABS)[number];
 /** Full pages that open over the tabs. */
-export type Over = { id: 'shop'; to?: 'shelter' | 'adopt' } | { id: 'full' } | { id: 'plans' } | { id: 'tools' };
+export type Over = { id: 'shop'; to?: 'shelter' | 'adopt' } | { id: 'full' } | { id: 'wardrobe'; part?: 'clothes' | 'play' } | { id: 'plans' } | { id: 'tools' };
 /** The parts of Memory. Other screens can open one of them directly. */
-export const SPOTS = ['trail', 'words', 'keepsakes', 'atlas', 'diary', 'past'] as const;
+export const SPOTS = ['trail', 'books', 'words', 'keepsakes', 'diary', 'past', 'atlas'] as const;
 export type Spot = (typeof SPOTS)[number];
 type Nav = {
   tab: number; over: Over | null; spot: Spot;

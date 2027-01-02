@@ -2,7 +2,7 @@ import { C } from '../theme.ts';
 import { bodySize, bodyTall, outline, reachOf, torso } from './bodies.ts';
 import { CATS, type CatId } from './cats.ts';
 import { coatArt, headWear, hood, neckWear, pack, type Item } from './clothes.ts';
-import { bendCurve, dot, fill, flatten, group, line, move, zigzag, type Art, type Pt } from './draw.ts';
+import { bendCurve, dot, fill, flatten, group, line, move, outline as edgeOf, zigzag, type Art, type Pt } from './draw.ts';
 import { ears, face, headOf, headPath } from './face.ts';
 import { grain, GRAIN } from './grain.ts';
 import { HOME, type Pose } from './pose.ts';
@@ -16,6 +16,8 @@ export type Look = {
   wear?: Item[];
   /** Dark surroundings: whiskers turn pale so they don't vanish. */
   night?: boolean;
+  /** Only her head, with the middle of her face at 0, 0. */
+  head?: boolean;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -60,7 +62,7 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
   const cat = CATS[id], wear = look.wear ?? [], t = torso(cat, p, look.stage), g = bodySize(look.stage), sit = p.body === 'sit';
   const rough = p.zig ? 4.2 : p.wet > 0.3 ? 1.7 * p.wet : 0, bodyD = rough ? zigzag(t.curve, rough) : outline(t.curve);
   const hd = headPath(id, p.zig ? 1.2 : p.wet > 0.3 ? 0.6 : 0), reach = reachOf(p, look.stage);
-  const hx = t.neck[0] + p.hx * reach, hy = t.neck[1] + p.hy * reach, headT = move(hx, hy, p.tilt + t.headRot, t.headScale);
+  const hx = t.neck[0] + p.hx * reach, hy = t.neck[1] + p.hy * reach, mid = headOf(id).mid, headT = look.head ? move(-mid[0], -mid[1] - 2, p.tilt) : move(hx, hy, p.tilt + t.headRot, t.headScale);
   const earList = ears(cat, p), line1 = tailLine(id, p, { ...t.tail, size: g }), over = line1.front;
   const tail = tailArt(id, line1, !!p.zig, over && p.tk > 0.5 ? cat.shade : undefined);
   const coat = coatArt(id, wear, t, p, g), f = face(cat, p, !!look.night);
@@ -105,6 +107,8 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
     ...(p.behind ? [] : f.over), ...headWear(id, wear, p.tilt),
   ], headT)];
 
+  if (look.head) return head;
+
   const arm: Art = p.paw > 0.03 ? (() => {
     // High reaches start from the shoulder, low ones from the elbow.
     const high = Math.max(0, Math.min(1, ((-p.pawY * reach) / -t.neck[1] - 0.35) * 1.6)), side = Math.sign(p.pawX - t.belly[0]) || 1;
@@ -145,3 +149,14 @@ export function drawCat(id: CatId, p: Pose, look: Look): Art {
 
 /** Her at rest, for anything that needs one still picture. */
 export const portrait = (id: CatId, stage = 2, wear: Item[] = []): Art => drawCat(id, HOME, { stage, wear });
+
+/** Her face as a sticker with a white edge, for a tab, a path or a note from her. It fits a box from -50 to 50. */
+export function headSticker(id: CatId, look: Look, p: Partial<Pose> = {}, edge: string | null = C.white): Art {
+  const h = headShapes(id), m = headOf(id).mid, all = [h.head, ...h.ears.map((e) => e[0])];
+  // How far she reaches around the middle of her face, ears and chin included.
+  const at = all.flatMap((d) => [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((q): Pt => [Number(q[1]) - m[0], Number(q[2]) - m[1] - 2])), top = Math.min(...at.map((q) => q[1])), foot = Math.max(...at.map((q) => q[1])), half = Math.max(...at.map((q) => Math.abs(q[0])));
+  // A hood would hide the edge. A hat needs room above her ears.
+  const wear = (look.wear ?? []).filter((w) => w === 'hat' || w === 'bobble' || w === 'shades'), tall = wear.includes('bobble') ? 0.82 : wear.includes('hat') ? 0.92 : 1, s = Math.min(86 / (foot - top), 46 / half) * tall;
+  const art = drawCat(id, { ...HOME, turn: 0, ...p }, { ...look, wear, head: true }), w = 6.5 / s;
+  return [group([edge ? group([...all.map((d) => fill(d, edge)), ...all.map((d) => line(d, edge, w * 2)), ...edgeOf(headWear(id, wear, 0), edge, w)], move(-m[0], -m[1] - 2)) : null, ...art], move(0, (-(top + foot) / 2) * s + (1 - tall) * 44, 0, s))];
+}
