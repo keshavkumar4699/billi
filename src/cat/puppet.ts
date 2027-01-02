@@ -48,10 +48,10 @@ export function faceAt(id: CatId, p: Pose, stage: number): Pt {
   return [p.x + x * Math.cos(r) - y * Math.sin(r), p.y - (x * Math.sin(r) + y * Math.cos(r))];
 }
 
-/** Her head as bare shapes, for marks printed in one colour. The eyes are the middle and size of each ring. */
-export function headShapes(id: CatId): { head: string; ears: [outer: string, inner: string][]; eyes: [x: number, y: number, r: number][] } {
+/** Her head as bare shapes, for marks printed in one colour. The eyes are the middle and size of each ring, and `mid` is the point `faceAt` gives. */
+export function headShapes(id: CatId): { head: string; ears: [outer: string, inner: string][]; eyes: [x: number, y: number, r: number][]; mid: Pt } {
   const h = headOf(id), eyes = h.arcs.length ? h.arcs.map((a): [number, number, number] => [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 9]) : h.rounds.map((r): [number, number, number] => [r[0], r[1], r[2]]);
-  return { head: h.d, ears: h.ears.map((e) => [e.outer, e.inner]), eyes };
+  return { head: h.d, ears: h.ears.map((e) => [e.outer, e.inner]), eyes, mid: [h.mid[0], h.mid[1] + 2] };
 }
 
 /** Her height in this pose, floor to ear tips, before scaling. Useful for framing. */

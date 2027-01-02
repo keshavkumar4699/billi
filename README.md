@@ -1,10 +1,13 @@
 # billi
 
-![The billi banner: the wordmark, "Read a little. Feed a cat." and a black cat with a glowing belly](docs/brand/store/play-banner.png)
+![The billi banner: the wordmark, "Read a little. Feed a cat.", and a black cat with a golden edge beside an open book in a meadow](docs/brand/store/play-banner.png)
 
 A book reading app for phones and tablets. Books arrive in **beats**, one to three sentences at a time, and a cat eats every beat you finish. *billi* (बिल्ली) is Hindi for cat.
 
+![Six pictures of the app: reading one small piece, the cat in her room, a walk through Mushroom Deep, her library, kept lines, and an evening](docs/brand/store.png)
+
 - **How to brand it:** [docs/BRANDING.md](docs/BRANDING.md)
+- **Every feature, and how each one is tested:** [docs/FEATURES.md](docs/FEATURES.md)
 - **The server that sorts books with AI:** [server/README.md](server/README.md)
 
 ## Try it
@@ -35,12 +38,14 @@ npx eas-cli@latest build --profile preview --platform android
 
 | Command | What it does |
 |---|---|
-| `npm test` | Checks the rules: hunger, streaks, the shelter, plans, splitting books |
+| `npm test` | Checks the rules: hunger, streaks, the shelter, plans, splitting books, and how the cats are drawn |
+| `npm run test:screens` | Uses the whole app in a real browser, as a reader would. Needs a browser once: `npx playwright-core install chromium` |
 | `npm run typecheck` | Checks the code for type mistakes |
 | `npm run build:web` | Builds the browser version into `dist/` |
 | `npm run icons` | Redraws the app icons |
-| `npm run brand` | Redraws the logo files, the brand boards and the Google Play banner |
-| `npm run store-pictures` | Photographs the app for both stores. It needs Playwright, and the top of the script says how to get it |
+| `npm run notices` | Redraws the pictures that come with Android notifications |
+| `npm run brand` | Redraws the logo files, the brand boards, the sample posts and the Google Play banner |
+| `npm run store-pictures` | Photographs the app for both stores, with the same browser as `npm run test:screens` |
 
 ## Where things are
 
@@ -49,10 +54,14 @@ npx eas-cli@latest build --profile preview --platform android
 | `src/screens` | The five tabs and everything that opens from them |
 | `src/screens/memory` | The Memory tab: trail, words, keepsakes, atlas, diary, her past |
 | `src/care` | The cat's rules, notices, weather and diary lines. Change a number in `engine.ts` and the whole app follows |
-| `src/cat` | The cats, their scenes, the rooms and the lands, all drawn in code |
+| `src/cat` | The cats, their scenes, the rooms, the lands and the signs, all drawn in code |
 | `src/books` | The shelf, opening files, and splitting them into beats |
 | `src/state` | What the phone remembers |
 | `src/services` | Sound, notices, backup, weather, payments |
+| `src/ui` | Buttons, cards, sheets, the paper grain and the clock that moves her |
+| `modules/billi-sound` | A small piece of Android code that keeps billi's sounds from taking over the headphone buttons |
+| `assets/fonts` | Fraunces, Rubik and Literata, with their free licences. `scripts/make-fonts.py` made them |
+| `tests/screens` | The tests that run in a browser |
 | `server` | The book server |
 
 ## What isn't real yet

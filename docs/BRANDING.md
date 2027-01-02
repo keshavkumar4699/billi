@@ -1,8 +1,8 @@
 # How to brand billi
 
-![The billi banner: the wordmark, "Read a little. Feed a cat." and a black cat with a glowing belly](brand/store/play-banner.png)
+![The billi banner: the wordmark, "Read a little. Feed a cat.", and a black cat with a golden edge beside an open book in a meadow](brand/store/play-banner.png)
 
-This guide covers the name, the voice, the look and the store pages. Use it whenever you write a line, draw a picture or plan a feature. The logo files and store pictures are in [`brand/`](brand), ready to use.
+This guide covers the name, the voice, the look and the store pages. Use it whenever you write a line, draw a picture or plan a feature. The logo files, store pictures and three sample posts are in [`brand/`](brand), ready to use. What the app does is listed in [FEATURES.md](FEATURES.md).
 
 **Contents:** [In one minute](#in-one-minute) · [Who it's for](#who-its-for) · [Self-care](#what-self-care-means-here) · [Name](#the-name) · [Lines](#lines-to-use) · [Voice](#how-billi-talks) · [Look](#the-look) · [Tabs](#each-tab-is-a-place) · [Store pages](#store-pages) · [Posts](#your-first-month-of-posts) · [Finch](#staying-apart-from-finch) · [One decision](#one-decision-before-you-launch) · [Checklist](#launch-checklist)
 
@@ -12,7 +12,7 @@ This guide covers the name, the voice, the look and the store pages. Use it when
 - **The line:** Read a little. Feed a cat.
 - **The pitch:** billi is for people who miss reading. Books arrive a few sentences at a time, and a black cat eats every page you finish.
 - **How it sounds:** a kind friend who says little and never nags.
-- **How it looks:** flat paper shapes, warm colours, and a light in the cat's belly.
+- **How it looks:** a world cut out of paper, in warm colours, with a light that rises in the cat as you read.
 - **The rule behind it all:** the reading is the self-care. Never add chores around it.
 
 A **beat** is one small piece of a book, one to three sentences long. You'll see the word all through this guide.
@@ -97,11 +97,24 @@ There are two voices. **The app** speaks about her, calmly, as *she*. **The cat*
 
 ## The look
 
+### Everything is cut from paper
+
+![Ten signs cut out with a white edge, a trail of paw prints from a book to a bowl, and a name sewn onto a yellow plate](brand/paper.png)
+
+One idea holds the look together: someone who loves books made this whole world with scissors and coloured paper. Keep to these rules when you add something:
+
+- **Flat shapes, cut by hand.** Edges are a little uneven. No outlines around things, no gradients, no soft shadows.
+- **Signs have a white edge** and hang 3 to 6 degrees off straight. Use them on buttons and to show what a card is about.
+- **Where two colours meet, the line is cut by hand.** A scene's ground runs on into the page below it.
+- **A trail of paws shows how far she's come.** It leads from the book to her bowl. Use it in place of a plain progress bar.
+- **Names are sewn on.** Her name, her library and each land get the yellow plate with stitches.
+- **Paper grain lies over pictures, never over words.**
+
 ### Logo
 
 ![The wordmark on paper, on dark, and in one colour](brand/logo.png)
 
-The two l's are a cat looking at you, and the dots are the light in her belly.
+The letters are cut from the same paper. The two l's are the cat, with her collar and the brass tag from her story, and the dots are her light.
 
 - Leave space around it, at least as wide as one letter *i*.
 - Use it 90 pixels wide or more. Below that, use the app icon.
@@ -116,32 +129,35 @@ The black cat, an open book and her light. Keep words out of it.
 
 ### Her light
 
-![The cat before reading, half way to a goal and at the whole goal, and the light by itself](brand/glow.png)
+![The black cat five ways: before reading, a few beats in, at half a goal with mustard light up to her chest, at the whole goal with a golden edge, and the light by itself as three rings](brand/glow.png)
 
-This is the sign to make people remember. It's always flat rings of amber, never blurred. Use it for progress, for happy moments, and behind her on posters. Once in a picture is enough.
+This is the sign to make people remember. Light rises in her like water in a glass while someone reads. At the whole goal it bursts into a golden edge, and she closes her eyes. By itself it's three flat rings of amber. It's never blurred. Use it for happy moments and behind her on posters. Once in a picture is enough.
 
 ### Colour
 
-![Ten colours with their codes and jobs](brand/colours.png)
+![Twelve colours with their codes and jobs](brand/colours.png)
 
-- Paper fills most of the space.
+- Paper fills the reading page. Every other tab has a colour of its own, shown [below](#each-tab-is-a-place).
 - Mustard marks the one thing to press.
 - Orange comes in small pieces.
-- Put ink on every light colour, and on mustard and orange. White is readable only on ink, slate and night blue (`#39434A`).
+- Collar red is rare: her collar, her diary, and the page that gives a new badge.
+- Put ink on every light colour, and on mustard and orange. White is readable only on ink, slate, collar red and night blue (`#39434A`).
 
 ### Type
 
-![Baloo 2 for what the app says, Literata for the book, her diary and her past](brand/type.png)
+![Fraunces for titles, Rubik for what the app says, Literata for the author's words and hers](brand/type.png)
 
-Both are free to use, in print and in apps, under the Open Font License. Baloo 2 also has Hindi letters, so बिल्ली matches the rest.
+All three are free to use, in print and in apps, under the Open Font License. The files are in `assets/fonts`. Fraunces is set to its softest shape, so a fresh download looks a little sharper than ours.
+
+None of them has Hindi letters. For बिल्ली, use [Yatra One](https://fonts.google.com/specimen/Yatra+One). It's free too, and its slanted ends look cut with the same scissors.
 
 ### The cats
 
 ![The six cats side by side](brand/cats.png)
 
-- Flat shapes, as if cut from paper, with a few flecks. No outlines, no gradients, no fur.
+- They follow your six-cat artwork: same bodies, faces, markings and tails.
 - Every cat wears a red collar with a brass tag. All six came from the same laboratory.
-- The black cat leads. She's in the icon, the logo and the first store picture.
+- The black cat leads. She's in the icon, the logo and every store picture.
 - Show feelings with ears, eyes and tail. She's calm and a little aloof, so no giant wet eyes and no baby talk.
 
 ### Movement and sound
@@ -152,15 +168,17 @@ Both are free to use, in print and in apps, under the Open Font License. Baloo 2
 
 ## Each tab is a place
 
-![The background colour of each tab](brand/places.png)
+![The top of each of the five tabs, with the colour that carries on under it](brand/places.png)
+
+Every tab opens on a scene, and the scene's ground becomes the page. Anyone should know where they are from the colour alone.
 
 | Tab | The place | The feeling | Keep out |
 |---|---|---|---|
 | Reading | The page, with her at the bottom of it | Quiet | Offers, and numbers beyond the one small counter |
-| Inventory | Her shelf, next to the Shop | Tidy | Anything locked to tempt people |
-| Cat | Her room | Company | Anything to buy |
-| Memory | The road you've walked together | Curiosity | Rankings, and other people's progress |
-| Profile | The hook by the door, where your own tag hangs | Steady | Nagging to upgrade |
+| Inventory | Her library, with the Shop next door | Tidy | Anything locked to tempt people |
+| Cat | Her room, hung with little books for flags | Company | Anything to buy |
+| Memory | The land this book opened | Curiosity | Rankings, and other people's progress |
+| Profile | Your library card | Steady | Nagging to upgrade |
 
 **Memory is your best advert after the cat.** Describe it as a walk, never as statistics. Each kind of book is a land: mystery is Lamplight Town, poetry The Long Meadow, science Star Hill, horror Crookwood, humour The Silly Fair, romance The Rose Walk, adventure Gull Cliffs, fantasy Mushroom Deep, history The Old Stones and motivation Morning Peaks. "We're in Mushroom Deep this week" is a good post.
 
@@ -192,10 +210,10 @@ Read books in small pieces, and feed a cat who lives on the pages you finish
 book,reading,habit,focus,kitten,pet,novel,classic,story,quotes,library,epub,bedtime,quiet,mindful
 ```
 
-**Promotional text** for the App Store, 138 of 170
+**Promotional text** for the App Store, 134 of 170
 
 ```text
-A black cat is waiting by your book. Read her a few lines and her belly starts to glow. Start with a classic, or bring a book of your own.
+A black cat is waiting by your book. Read her a few lines and a light rises in her. Start with a classic, or bring a book of your own.
 ```
 
 **Description** for both stores
@@ -203,7 +221,7 @@ A black cat is waiting by your book. Read her a few lines and her belly starts t
 ```text
 billi is a quiet place to read, with a cat for company.
 
-Your book arrives in beats: one to three sentences at a time, with nothing else on the page. Swipe when you've read one. Every beat you finish feeds the cat, and after a good sitting her belly glows.
+Your book arrives in beats: one to three sentences at a time, with nothing else on the page. Swipe when you've read one. Every beat you finish feeds the cat. Light rises in her as you read, and when she's full she shines.
 
 A LITTLE IS ENOUGH
 Five beats keep her well for the day. When you want more, aim for 20, 40 or 80.
@@ -212,7 +230,7 @@ YOUR BOOKS, OR OURS
 Add EPUB, MOBI, Word and text files of your own. Or start with a classic, such as Alice's Adventures in Wonderland, Persuasion or The Man Who Was Thursday.
 
 EVERY BOOK IS A WALK
-In Memory, each kind of book is a different land. The words, quotes and notes you keep stay on the trail, where you found them.
+In Memory, each kind of book opens a different land, and she walks through it as you read. The words, quotes and notes you keep stay on the trail, where you found them.
 
 STUCK ON A WORD?
 Tap it to see what it means. Hold it to highlight a line.
@@ -238,13 +256,13 @@ Add PDF to the list of files once your book server is running. Change the shelte
 
 ### Store pictures
 
-![Five store pictures, each with one promise](brand/store.png)
+![Six store pictures, each with one promise and one screen of the app](brand/store.png)
 
 Each picture makes one promise in six words or fewer. The first three matter most, because the App Store can show them in search results.
 
 | File in [`brand/store/`](brand/store) | Use |
 |---|---|
-| `1-reading.png` to `5-enough.png` | Phone pictures for both stores, 1290 × 2796 |
+| `1-reading.png` to `6-enough.png` | Phone pictures for both stores, 1290 × 2796 |
 | `foldable-1-reading.png` to `foldable-3-memory.png` | Google Play asks new apps for [three foldable pictures](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) from April 2027 |
 | `play-banner.png` | Google Play's feature graphic, 1024 × 500 |
 | `play-icon.png` | Google Play's icon, 512 × 512 |
@@ -261,24 +279,37 @@ npm run store-pictures
 
 ## Your first month of posts
 
-Repeat three simple formats until people recognise them. Reels and Shorts suit all three.
+![Three sample posts: a line from Alice with the cat smiling under it, a page of her diary in the rain, and the cat walking through Mushroom Deep](brand/posts.png)
+
+Repeat three simple formats until people recognise them. Reels and Shorts suit all three. The samples above are in [`brand/posts/`](brand/posts) at 1080 × 1350, ready to post.
 
 1. **Tonight's line.** One line from an old book on a paper background, with the cat reacting underneath.
 2. **From her diary.** One sentence and nothing else. "It rained on me. I would like it written down that it rained on me."
 3. **Where the book went.** One land from Memory, and the book that opened it.
 
-Your best video is the app's own opening: a rainy canal, a thin cat who won't eat, and a book that falls open. Record the screen, keep the rain, and stop when her belly lights up.
+Your best video is the app's own opening: a rainy canal, a thin cat who won't eat, and a book that falls open. Record the screen, keep the rain, and stop when her light comes on.
 
 Keep to one idea in each post. Never mock people for using their phones, and never count how many books anyone else has read. Answer comments as yourself, by name.
 
 ## Staying apart from Finch
 
-People will compare billi to Finch, because both have a small animal and a gentle voice. Keep your distance on purpose:
+billi's screens are built the way Finch builds its own, because you asked for that. People who know Finch will notice, so be clear about what you share and what is yours.
 
-- No coins, quests or to-do lists.
-- She's a cat. She can be unimpressed, and she doesn't cheer.
-- Her world is paper and amber light, so stay away from pastel app colours.
-- Never write "Finch for readers" in the store, in keywords or in ads. Apple [tells you not to use popular app names](https://developer.apple.com/app-store/review/guidelines/) in your store text (guideline 2.3.7).
+| Shared with Finch, and with many other apps | billi's own |
+|---|---|
+| A scene at the top of every tab, with its colour running down the page | The scenes: a page, a library, a room, ten lands and a library card |
+| Signs with a white edge | Cut from paper, with grain, hung a little crooked |
+| Chunky cards and buttons, and sheets that rise from the bottom | Hand-cut edges, sewn name plates, ribbons for bookmarks |
+| A small animal that grows with you | A cat who eats books, can be unimpressed, and never cheers |
+| A streak, small gifts and a shop | No coins to save up. Everything she wears or plays with is free |
+
+Hold these lines:
+
+- **Never use anything Finch made:** no drawings, icons, sounds or sentences, and no bird.
+- **No coins, quests or to-do lists.** The short list in her room has nothing on it but reading.
+- **Stay with paper and amber light.** Pastel app colours are Finch's.
+- **Never write "Finch for readers"** in the store, in keywords or in ads. Apple [tells you not to use popular app names](https://developer.apple.com/app-store/review/guidelines/) in your store text (guideline 2.3.7).
+- **Test it.** Show one screen to five people who use Finch. If anyone takes it for Finch, change that screen first.
 
 ## One decision before you launch
 

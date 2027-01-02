@@ -5,7 +5,7 @@
  */
 import { Resvg } from '@resvg/resvg-js';
 import { writeFileSync } from 'node:fs';
-import { dot, fill, group, silhouette, type Art } from '../src/cat/draw.ts';
+import { dot, fill, group, recolor, type Art } from '../src/cat/draw.ts';
 import { LOGO_RATIO, LOGO_VIEW, logoArt } from '../src/cat/logo.ts';
 import { HOME } from '../src/cat/pose.ts';
 import { drawCat, faceAt, headShapes } from '../src/cat/puppet.ts';
@@ -50,8 +50,8 @@ const holes = (gap: number): { white: Art; black: Art } => {
 };
 const masked = (id: string, art: Art, span = SIZE) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="${-span}" y="${-span}" width="${span * 3}" height="${span * 3}">${toSvg(art)}</mask><rect x="${-span}" y="${-span}" width="${span * 3}" height="${span * 3}" fill="#fff" mask="url(#${id})"/>`;
 
-/* One colour, for Android's themed icons. The phone paints it. */
-const face = holes(0), at = `translate(${MID} 690) scale(7.6)`, white = silhouette([cat(7.6, MID, 500)], '#fff');
+/* One colour, for Android's themed icons. The phone paints it. Her collar is a gap, as in the one-colour wordmark. */
+const face = holes(0), [mx, my] = headShapes('C2').mid, at = `translate(${MID - mx * 7.6} ${500 - my * 7.6}) scale(7.6)`, white = recolor([cat(7.6, MID, 500)], (c) => (c === C.collar ? '#000' : '#fff'));
 save('android-icon-monochrome.png', masked('m', [near([
   ...white, group([...face.white, ...face.black], at),
   fill(`${top(820)}V1900H-900Z`, '#000'), fill(left, '#fff'), fill(right, '#fff'), fill(`M${MID - 12} 880H${MID + 12}V1900H${MID - 12}Z`, '#000'),

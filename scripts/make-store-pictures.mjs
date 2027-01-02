@@ -1,14 +1,17 @@
 /**
  * Photographs the app for the store pages and for docs/BRANDING.md.
  * Usage: npm run store-pictures (it builds the web version first, and photographs that)
- * It needs Playwright once: npm install --no-save playwright && npx playwright install chromium
+ * It needs a browser once: npx playwright-core install chromium
  */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
-const need = (m) => { for (const from of [import.meta.url, '/opt/node22/lib/node_modules/']) try { return createRequire(from)(m); } catch { /* try the next place */ } throw new Error(`Install ${m} first`); };
-const { chromium } = need('playwright');
+import { chromium } from 'playwright-core';
+import { outline } from '../src/cat/draw.ts';
+import { STICKERS } from '../src/cat/stickers.ts';
+import { C, WORLD } from '../src/theme.ts';
+import { toSvg } from './render.ts';
+
 const DIST = new URL('../dist/', import.meta.url).pathname, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon' };
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -16,59 +19,80 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const APP = `http://127.0.0.1:${server.address().port}`, W = 430, H = 932, OUT = new URL('../docs/brand/', import.meta.url).pathname;
+mkdirSync(`${OUT}store`, { recursive: true });
+
+/* ------------------------------------------------- a reader of seven weeks, and her cat */
 
 const day = (n = 0) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, at = (n, h = 19) => { const d = new Date(Date.now() + n * 864e5); d.setHours(h, 12, 0, 0); return +d; };
-const care = (o = {}) => ({ day: day(), beatsToday: 12, missed: 0, streak: 12, bestStreak: 12, place: 'home', shelterSince: null, childGoalDays: 0, shyUntil: null, sick: false, rainDebt: 0, indoors: false, sitter: { on: false, days: 3, extra: 40 }, totalBeats: 940, totalMs: 4.2 * 36e5, ...o });
 const kept = (id, kind, chapter, beat, text, d, note) => ({ id, kind, book: 'alice', chapter, beat, text, at: at(d), ...(note ? { note } : {}) });
-const reader = (o = {}) => ({
-  step: 'home', reader: { name: 'Asha', age: 24, child: false, goal: 20, genre: 'fantasy', hours: [21] }, cat: { id: 'C2', name: 'Miso', wear: [], met: day(-60), taste: { fantasy: 420, mystery: 250 }, shade: '', ...o.cat },
-  care: care(o.care), current: 'alice', force: 'clear', seen: ['swipe', 'word', 'hold', 'sky', 'guide', 'ai'], counted: { day: day(), keys: [] }, done: ['glass'],
+const read = (top, d, more = {}) => ({ chapter: 0, beat: 0, top, beats: top, ms: top * 9200, swipes: top + 9, started: at(d), last: at(d + 9), ...more });
+const reader = ({ care, cat, books, ...more } = {}) => ({
+  step: 'home', reader: { name: 'Asha', age: 24, child: false, goal: 20, genre: 'fantasy', hours: [21] }, cat: { id: 'C2', name: 'Miso', wear: [], met: day(-49), taste: { fantasy: 420, mystery: 250 }, shade: '', ...cat },
+  care: { day: day(), beatsToday: 12, missed: 0, streak: 12, bestStreak: 16, place: 'home', shelterSince: null, childGoalDays: 0, shyUntil: null, sick: false, rainDebt: 0, indoors: false, sitter: { on: false, days: 2, extra: 0 }, totalBeats: 940, totalMs: 4.2 * 36e5, ...care },
+  current: 'alice', force: 'clear', seen: ['swipe', 'word', 'hold', 'sky', 'guide', 'ai'], counted: { day: day(), keys: [] }, done: ['glass', 'innocence'],
   plan: { kind: 'reader', yearly: false, since: day(-20), until: day(10), month: day().slice(0, 7), used: 1 },
-  books: { alice: { chapter: 5, beat: o.beat ?? 86, top: 440, beats: 430, ms: 92 * 6e4, swipes: 440, started: at(-12), last: at(0, 9) }, glass: { chapter: 0, beat: 0, top: 250, beats: 250, ms: 71 * 6e4, swipes: 268, started: at(-26), last: at(-14), finished: at(-14) } },
+  books: { alice: read(440, -12, { chapter: 5, beat: 98, last: at(0, 9) }), persuasion: read(210, -20, { chapter: 2, beat: 20 }), glass: read(900, -40, { finished: at(-22) }), innocence: read(1200, -47, { finished: at(-30) }), ...books },
+  log: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [day(-i), { beats: [12, 22, 20, 31, 20, 24, 20][i % 7], ms: 54e4 }])),
+  owned: ['cushion', 'blanket', 'scarf', 'ball'], gifts: [{ id: 'leaf', at: at(-9), streak: 2 }, { id: 'shell', at: at(-3), streak: 5 }], badges: [{ days: 7, at: at(-30) }],
   kept: [
-    kept('a', 'quote', 5, 67, '‘Oh, you’re sure to do that,’ said the Cat, ‘if you only walk long enough.’', 0), kept('b', 'note', 5, 71, '‘Oh, you can’t help that,’ said the Cat: ‘we’re all mad here. I’m mad. You’re mad.’', 0, 'Read this to Dad on the phone.'),
-    kept('c', 'quote', 4, 20, '‘I can’t remember things as I used—and I don’t keep the same size for ten minutes together!’', -1), kept('d', 'like', 5, 86, '‘I’ve often seen a cat without a grin,’ thought Alice; ‘but a grin without a cat!’', -2),
+    kept('a', 'quote', 5, 93, '‘Oh, you’re sure to do that,’ said the Cat, ‘if you only walk long enough.’', 0), kept('b', 'note', 5, 98, '‘Oh, you can’t help that,’ said the Cat: ‘we’re all mad here. I’m mad. You’re mad.’', 0, 'Read this to Dad on the phone.'),
+    kept('c', 'quote', 4, 22, '‘I’m afraid I am, sir,’ said Alice; ‘I can’t remember things as I used—and I don’t keep the same size for ten minutes together!’', -1), kept('d', 'like', 0, 2, '‘and what is the use of a book,’ thought Alice ‘without pictures or conversation?’', -11),
   ],
+  ...more,
 });
 
-const button = (p, name) => p.getByRole('button', { name }).first(), tab = (p, name) => p.getByRole('tab', { name }).click();
-/** Every picture makes one promise. The words are about the reader's evening, never about features. */
+/** Opens the app as that reader left it, does what `go` says and takes a picture. */
+async function photo(state, go, { hour = 16, size = [W, H], scale = 3, fill } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: scale, isMobile: true, hasTouch: true }), p = await ctx.newPage(), time = new Date();
+  time.setHours(hour, 20, 0, 0); await p.clock.install({ time });
+  await p.addInitScript((v) => { if (!localStorage.getItem('billi')) localStorage.setItem('billi', JSON.stringify({ state: v, version: 1 })); }, state);
+  await p.goto(`${APP}/${fill ? '?fill' : ''}`); await p.waitForSelector('[role=tablist]', { timeout: 60000 }); await p.waitForTimeout(700); await go(p);
+  const png = (await p.screenshot()).toString('base64'); await ctx.close();
+  return png;
+}
+const tab = (p, name) => p.getByRole('tab', { name }).click();
+const show = (name, wait = 2600) => async (p) => { await tab(p, name); await p.waitForTimeout(wait); };
+
+/* ------------------------------------------------------------- what each one promises */
+
+/** The words are about the reader's evening, never about features. The colours are the tab's own. */
 const SHOTS = [
-  { name: 'reading', say: ['One small piece', 'at a time'], field: '#F9E1B5', state: reader(), go: async (p) => { await p.waitForTimeout(3200); } },
-  { name: 'cat', say: ['She eats what', 'you read'], field: '#F7C254', state: reader({ care: { beatsToday: 20, streak: 48, bestStreak: 48 } }), go: async (p) => { await tab(p, 'Cat'); await p.waitForTimeout(2600); } },
-  { name: 'memory', say: ['Every book is', 'a walk somewhere'], field: '#B4C78E', state: reader({ care: { beatsToday: 9 } }), go: async (p) => { await tab(p, 'Memory'); await p.waitForTimeout(2600); } },
-  { name: 'keepsakes', say: ['Keep the lines', 'you love'], field: '#FDE0A0', state: reader(), go: async (p) => { await tab(p, 'Memory'); await p.waitForTimeout(800); await p.mouse.move(W / 2, H * 0.7); await p.mouse.wheel(0, 430); await p.waitForTimeout(400); await button(p, /^Keepsakes/).click(); await p.waitForTimeout(3200); } },
-  { name: 'enough', say: ['Five beats is', 'enough for today'], field: '#8FA0A6', hour: 22, state: reader({ care: { beatsToday: 6, streak: 48, bestStreak: 48 } }), go: async (p) => { await tab(p, 'Cat'); await p.waitForTimeout(3600); } },
+  { name: 'reading', say: ['One small piece', 'at a time'], sky: '#F9E1B5', ground: '#F3CF8E', signs: ['mark', 'read'], state: reader(), go: (p) => p.waitForTimeout(3200) },
+  { name: 'cat', say: ['She eats what', 'you read'], sky: '#F7C254', ground: '#EDAF35', signs: ['bowl', 'heart'], state: reader({ care: { beatsToday: 20, streak: 13 } }), go: show('Your cat') },
+  { name: 'memory', say: ['Every book is', 'a walk somewhere'], sky: '#C3D3A1', ground: '#A6BD80', signs: ['map', 'star'], state: reader({ care: { beatsToday: 9 } }), go: show('Memory') },
+  { name: 'library', say: ['Your own books,', 'or old favourites'], sky: '#F2BA5E', ground: '#E3A442', signs: ['bag', 'add'], state: reader(), go: show('Inventory') },
+  { name: 'keepsakes', say: ['Keep the lines', 'you love'], sky: '#F7C9A8', ground: '#EFB188', signs: ['quote', 'heart'], state: reader(), go: async (p) => { await show('Memory', 900)(p); await p.getByLabel('Keepsakes', { exact: true }).last().click(); await p.waitForTimeout(3200); } },
+  { name: 'enough', say: ['Five beats is', 'enough for today'], sky: '#9FB0B5', ground: '#869A9F', signs: ['moon', 'bowl'], hour: 21, state: reader({ care: { beatsToday: 5 } }), go: show('Your cat', 3400) },
 ];
 
-const font = (f) => `data:font/ttf;base64,${readFileSync(new URL(`../node_modules/@expo-google-fonts/baloo-2/${f}`, import.meta.url)).toString('base64')}`;
-const b = await chromium.launch(), raw = [];
-mkdirSync(`${OUT}store`, { recursive: true });
-await Promise.all(SHOTS.map(async (s, i) => {
-  const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), p = await ctx.newPage();
-  const time = new Date(); time.setHours(s.hour ?? 16, 20, 0, 0); await p.clock.install({ time });
-  await p.addInitScript((v) => { if (!localStorage.getItem('billi')) localStorage.setItem('billi', JSON.stringify({ state: v, version: 1 })); }, s.state);
-  await p.goto(APP); await p.waitForSelector('[role=tablist]', { timeout: 60000 }); await p.waitForTimeout(700); await s.go(p);
-  raw[i] = (await p.screenshot()).toString('base64'); await ctx.close();
-}));
-const phone = (src, w) => `<div style="width:${w}px;height:${(w * H) / W}px;box-sizing:content-box;border:${w * 0.022}px solid #1F1D17;border-radius:${w * 0.13}px;overflow:hidden;background:#1F1D17"><img src="data:image/png;base64,${src}" style="width:100%;display:block;border-radius:${w * 0.108}px"></div>`;
-const style = `<style>@font-face{font-family:B;src:url(${font('700Bold/Baloo2_700Bold.ttf')})}*{margin:0}body{font-family:B;color:#1F1D17}</style>`;
+const font = (f) => `data:font/ttf;base64,${readFileSync(new URL(`../assets/fonts/${f}.ttf`, import.meta.url)).toString('base64')}`;
+const style = `<style>@font-face{font-family:T;src:url(${font('FrauncesSoft_700Bold')})}@font-face{font-family:U;src:url(${font('Rubik_600SemiBold')})}*{margin:0;box-sizing:border-box}body{color:#1F1D17;font-family:U}</style>`;
+const sign = (name, size, css) => `<svg width="${size}" height="${size}" viewBox="-57 -57 114 114" style="position:absolute;${css}">${toSvg([...outline(STICKERS[name], C.white, 7), ...STICKERS[name]])}</svg>`;
+const phone = (png, w) => `<div style="position:relative;width:${w * 1.044}px;height:${(w * H) / W + w * 0.044}px;border:${w * 0.022}px solid #1F1D17;border-radius:${w * 0.13}px;overflow:hidden;background:#1F1D17"><img src="data:image/png;base64,${png}" style="width:100%;display:block;border-radius:${w * 0.108}px"></div>`;
+/** Ground with an edge cut by hand. */
+const cut = (w, h, color) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;bottom:0"><path d="M0 12${[7, 13, 9, 6, 12, 9, 14, 8, 11].map((y, i) => `L${((i + 1) * w) / 9} ${y}`).join('')}V${h}H0Z" fill="${color}"/></svg>`;
+
+const browser = await chromium.launch(), raw = [], sheets = [];
+const draw = async (file, html, w, h, scale) => { const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale }); await p.setContent(`${style}${html}`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(150); const png = await p.screenshot({ path: `${OUT}${file}` }); await p.close(); return png.toString('base64'); };
+
 // 1290 by 2796 is one of the sizes Apple takes for its largest phones, and Google Play takes it too.
 await Promise.all(SHOTS.map(async (s, i) => {
-  const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 3 });
-  await p.setContent(`${style}<body style="background:${s.field};height:${H}px;overflow:hidden;display:flex;flex-direction:column;align-items:center"><div style="font-size:49px;line-height:52px;text-align:center;padding:58px 0 34px">${s.say.join('<br>')}</div>${phone(raw[i], 344)}</body>`);
-  await p.screenshot({ path: `${OUT}store/${i + 1}-${s.name}.png` }); await p.close();
+  raw[i] = await photo(s.state, s.go, s);
+  sheets[i] = await draw(`store/${i + 1}-${s.name}.png`, `<body style="position:relative;background:${s.sky};height:${H}px;overflow:hidden">${cut(W, 560, s.ground)}
+    <div style="position:relative;font:47px/52px T;text-align:center;padding-top:54px;height:192px">${s.say.join('<br>')}</div>
+    <div style="position:absolute;top:196px;left:${(W - 344 * 1.044) / 2}px">${phone(raw[i], 344)}</div>
+    ${sign(s.signs[0], 92, 'right:4px;top:158px;transform:rotate(9deg)')}${sign(s.signs[1], 76, 'left:2px;top:690px;transform:rotate(-9deg)')}</body>`, W, H, 3);
 }));
-const sheet = async (file, html, w, h) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }); await p.setContent(`${style}<body style="background:#fff">${html}</body>`); await p.waitForTimeout(200); await p.screenshot({ path: `${OUT}${file}` }); await p.close(); };
-const { default: fs } = await import('node:fs');
+await draw('store.png', `<body style="background:#FFFEF8;display:flex;gap:10px;padding:12px">${sheets.map((png) => `<img src="data:image/png;base64,${png}" style="width:122px;border-radius:12px">`).join('')}</body>`, 806, 288, 2);
+
+// Each tab is a place: the top of every screen, with the colour that carries on under it.
+const TABS = [['Reading', 'Reading', WORLD.reading.field], ['Inventory', 'Inventory', WORLD.inventory.field], ['Your cat', 'Cat', WORLD.cat.field], ['Memory', 'Memory', '#B3C78E'], ['Profile', 'Profile', WORLD.profile.field]];
+const places = await Promise.all(TABS.map(([name]) => photo(reader(), show(name, 1800), { scale: 2 })));
+await draw('places.png', `<body style="background:#FFFEF8;display:flex;gap:10px;padding:16px 15px">${TABS.map(([, name, color], i) => `<div style="width:146px"><div style="width:146px;height:292px;border-radius:16px;overflow:hidden;border:1.5px solid #E3D8BC"><img src="data:image/png;base64,${places[i]}" style="width:100%"></div><div style="font-size:15px;padding-top:9px">${name}</div><div style="font-size:12.5px;color:#6B655A;padding-top:2px">${color}</div></div>`).join('')}</body>`, 800, 370, 2);
+
 // Google Play asks for three pictures from an open foldable as well, from April 2027. These are plain, straight from the app.
-await Promise.all([['reading', 'Reading'], ['cat', 'Cat'], ['memory', 'Memory']].map(async ([name, label], i) => {
-  const ctx = await b.newContext({ viewport: { width: 720, height: 720 }, deviceScaleFactor: 3 }), p = await ctx.newPage(), time = new Date();
-  time.setHours(16, 20, 0, 0); await p.clock.install({ time });
-  await p.addInitScript((v) => { if (!localStorage.getItem('billi')) localStorage.setItem('billi', JSON.stringify({ state: v, version: 1 })); }, reader({ care: { streak: 48, bestStreak: 48, totalMs: 7 * 36e5 } }));
-  await p.goto(`${APP}/?fill`); await p.waitForSelector('[role=tablist]', { timeout: 60000 }); await p.waitForTimeout(700); await tab(p, label); await p.waitForTimeout(2600);
-  await p.screenshot({ path: `${OUT}store/foldable-${i + 1}-${name}.png` }); await ctx.close();
+await Promise.all([['reading', 'Reading'], ['cat', 'Your cat'], ['memory', 'Memory']].map(async ([name, label], i) => {
+  writeFileSync(`${OUT}store/foldable-${i + 1}-${name}.png`, Buffer.from(await photo(reader(), show(label), { size: [720, 720], fill: true }), 'base64'));
 }));
-await sheet('store.png', `<div style="display:flex;gap:12px;padding:12px">${SHOTS.map((s, i) => `<img src="data:image/png;base64,${fs.readFileSync(`${OUT}store/${i + 1}-${s.name}.png`).toString('base64')}" style="width:146px;border-radius:12px">`).join('')}</div>`, 802, 341);
-await b.close(); server.close();
-console.log(`${SHOTS.length} phone pictures and 3 foldable ones in docs/brand/store`);
+await browser.close(); server.close();
+console.log(`${SHOTS.length} phone pictures and 3 foldable ones in docs/brand/store, and docs/brand/places.png`);
