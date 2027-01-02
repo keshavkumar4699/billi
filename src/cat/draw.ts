@@ -86,6 +86,23 @@ export function seeded(seed: number) {
   };
 }
 
+const PARTS = { p: ['d', 'f', 's', 'w', 'o', 'cap', 'dash', 'off'], c: ['x', 'y', 'r', 'f', 's', 'w', 'o'], e: ['x', 'y', 'rx', 'ry', 'f', 'o'], t: ['x', 'y', 'size', 'text', 'f'] } as const;
+const keepNode = (was: Art[number], n: Art[number]): Art[number] => {
+  if (!was || !n) return was || n ? n : was;
+  if (was.k !== n.k) return n;
+  if (n.k === 'g') { const g = was as typeof n, c = keep(g.c, n.c); return c === g.c && g.t === n.t && g.o === n.o && g.clip === n.clip ? g : { ...n, c }; }
+  const a = was as Record<string, unknown>, b = n as Record<string, unknown>;
+  return PARTS[n.k].every((k) => a[k] === b[k]) ? was : n;
+};
+/**
+ * The new drawing, but every part that looks the same as before is the old part itself. Two thirds of her don't move from
+ * one picture to the next, so the phone only redraws the rest. Returns `before` when nothing moved at all.
+ */
+export function keep(before: Art, now: Art): Art {
+  const out = now.map((n, i) => keepNode(before[i], n));
+  return before.length === out.length && out.every((n, i) => n === before[i]) ? before : out;
+}
+
 /** Repaints a whole drawing in one flat colour. */
 export const silhouette = (art: Art, color: string): Art => art.map((n) => {
   if (!n) return n;

@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.billi.sound'
+version = '1.0.0'
+
+android {
+  namespace "app.billi.sound"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

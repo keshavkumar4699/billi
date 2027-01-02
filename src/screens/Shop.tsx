@@ -14,14 +14,14 @@ import { ITEM_NAME, LIMITS, useBilli } from '../state/store';
 import { useNav } from '../state/nav';
 import type { Owned } from '../state/types';
 import { C, F, WORLD } from '../theme';
-import { useCast, useDirector } from '../ui/cast';
+import { useCast, useDirector, useStill } from '../ui/cast';
 import { useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
 import { ItemPic } from '../ui/ItemPic';
 import { Belly, Btn, Card, Field, IconBtn, Row, Section, T } from '../ui/kit';
 import { Paper } from '../ui/Paper';
 import { closeSheet, openSheet, say } from '../ui/sheet';
-import { Stage, useTicks } from '../ui/Stage';
+import { Stage, useKept, useTicks } from '../ui/Stage';
 import { plain } from './Inventory';
 
 const W = WORLD.shop;
@@ -116,13 +116,13 @@ function Gone() {
 const FIVE = CAT_IDS.filter((c) => c !== 'C2');
 /** Five cats on one plank, each breathing at their own pace. */
 function Shelf({ can }: { can: boolean }) {
-  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : FIVE), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), t = useTicks(true);
+  const { width, side } = useBox(), mine = useBilli((s) => s.cat.id), list = useMemo(() => (can ? CAT_IDS.filter((c) => c !== mine) : FIVE), [can, mine]), [pick, setPick] = useState<CatId>(list[0]), still = useStill(), t = useTicks(!still);
   const unit = Math.max(560 / width, 1.2), wide = width * unit, step = 106, h = 196;
   return (
     <View>
       <View>
         <Svg width={width} height={h} viewBox={`${-wide / 2} ${-(h - 10) * unit} ${wide} ${h * unit}`}>
-          {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * step} 0) scale(0.92)`}><Paper id={`s${c}`} art={drawCat(c, idle({ ...HOME, turn: c === pick ? 0 : (2 - i) * 0.16, ...(c === pick ? { eye: 1.15, earL: -3, earR: -3 } : {}) }, t, 1, i * 3), { stage: 2 })} /></G>)}
+          {list.map((c, i) => <G key={c} transform={`translate(${(i - 2) * step} 0) scale(0.92)`}><Sitter id={c} i={i} t={t} picked={c === pick} /></G>)}
         </Svg>
         <Row gap={0} style={[StyleSheet.absoluteFill, { paddingHorizontal: (width - (step * 5) / unit) / 2 }]}>{list.map((c) => <Pressable key={c} accessibilityRole="radio" aria-checked={c === pick} accessibilityLabel={catLabel(c)} onPress={() => { setPick(c); play('chirp'); }} style={{ flex: 1, height: h }} />)}</Row>
       </View>
@@ -133,6 +133,10 @@ function Shelf({ can }: { can: boolean }) {
       </View>
     </View>
   );
+}
+
+function Sitter({ id, i, t, picked }: { id: CatId; i: number; t: number; picked: boolean }) {
+  return <Paper id={`s${id}`} art={useKept(drawCat(id, idle({ ...HOME, turn: picked ? 0 : (2 - i) * 0.16, ...(picked ? { eye: 1.15, earL: -3, earR: -3 } : {}) }, t, 1, i * 3), { stage: 2 }))} />;
 }
 
 function Adopt({ id }: { id: CatId }) {

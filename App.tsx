@@ -1,10 +1,4 @@
 import { useFonts } from 'expo-font';
-import { Baloo2_500Medium } from '@expo-google-fonts/baloo-2/500Medium';
-import { Baloo2_600SemiBold } from '@expo-google-fonts/baloo-2/600SemiBold';
-import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2/700Bold';
-import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
-import { Literata_400Regular_Italic } from '@expo-google-fonts/literata/400Regular_Italic';
-import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -14,8 +8,14 @@ import { useBilli } from './src/state/store';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** Baloo 2 and Literata, with each letter drawn as one piece. See scripts/make-fonts.py. */
+const FONTS = {
+  Baloo2_500Medium: require('./assets/fonts/Baloo2_500Medium.ttf'), Baloo2_600SemiBold: require('./assets/fonts/Baloo2_600SemiBold.ttf'), Baloo2_700Bold: require('./assets/fonts/Baloo2_700Bold.ttf'),
+  Literata_400Regular: require('./assets/fonts/Literata_400Regular.ttf'), Literata_400Regular_Italic: require('./assets/fonts/Literata_400Regular_Italic.ttf'), Literata_600SemiBold: require('./assets/fonts/Literata_600SemiBold.ttf'),
+};
+
 export default function App() {
-  const [fonts, fontsFailed] = useFonts({ Baloo2_500Medium, Baloo2_600SemiBold, Baloo2_700Bold, Literata_400Regular, Literata_400Regular_Italic, Literata_600SemiBold });
+  const [fonts, fontsFailed] = useFonts(FONTS);
   const [loaded, setLoaded] = useState(useBilli.persist.hasHydrated());
   useEffect(() => {
     const off = useBilli.persist.onFinishHydration(() => setLoaded(true));

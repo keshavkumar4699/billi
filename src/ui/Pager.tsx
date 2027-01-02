@@ -3,6 +3,7 @@ import { Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'r
 import { TABS, touch, useNav } from '../state/nav';
 import { C } from '../theme';
 import { buzz } from '../services/buzz';
+import { finger, quicker } from './finger';
 import { useBox } from './frame';
 import { Icon, type IconName } from './icons';
 
@@ -32,15 +33,16 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
       if (next !== from) useNav.setState({ tab: next });
       else Animated.spring(x, { toValue: -from * w, useNativeDriver: true, speed: 20, bounciness: 2 }).start();
     };
+    const f = finger();
     return PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => { touch.moved = false; return false; },
+      onStartShouldSetPanResponderCapture: (e) => { touch.moved = false; return f.down(e); },
       onMoveShouldSetPanResponder: (_, g) => !touch.sideways && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderGrant: () => { touch.moved = true; x.stopAnimation(); },
       onPanResponderMove: (_, g) => {
         const at = useNav.getState().tab, end = (at === 0 && g.dx > 0) || (at === TABS.length - 1 && g.dx < 0);
         x.setValue(-at * size.current + g.dx * (end ? 0.25 : 1));
       },
-      onPanResponderRelease: (_, g) => settle(g.dx, g.vx),
+      onPanResponderRelease: (e, g) => { const u = f.up(e); settle(u.dx, quicker(g.vx, u.vx)); },
       onPanResponderTerminate: (_, g) => settle(g.dx, 0),
     });
   }, [x]);

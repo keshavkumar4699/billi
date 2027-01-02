@@ -15,6 +15,7 @@ import { useNav } from '../state/nav';
 import { C, F } from '../theme';
 import { useDirector, useStill } from '../ui/cast';
 import { Cover } from '../ui/Cover';
+import { finger, quicker } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
 import { Btn, Chip, Field, IconBtn, Row, Side, T } from '../ui/kit';
@@ -170,10 +171,11 @@ export function Onboarding() {
   // ---------------------------------------------------------------- turning a page by hand
   const host = useRef<ComponentRef<typeof View>>(null), api = useRef({ turn, go, step });
   api.current = { turn, go, step };
-  const pan = useMemo(() => PanResponder.create({
+  const pan = useMemo(() => { const f = finger(); return PanResponder.create({
+    onStartShouldSetPanResponderCapture: f.down,
     onMoveShouldSetPanResponder: (_, g) => api.current.step === 'read' && Math.abs(g.dy) > 9 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderRelease: (_, g) => { if (g.dy < -34 || g.vy < -0.4) api.current.turn(); },
-  }), []);
+    onPanResponderRelease: (e, g) => { const u = f.up(e); if (u.dy < -42 || (u.dy < 0 && quicker(g.vy, u.vy) < -0.4)) api.current.turn(); },
+  }); }, []);
   useEffect(() => {
     if (Platform.OS !== 'web' || step !== 'read') return;
     let rest = 0;

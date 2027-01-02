@@ -12,6 +12,7 @@ import { touch, useNav } from '../state/nav';
 import type { Kept, Span } from '../state/types';
 import { C, F, WORLD } from '../theme';
 import { useCast, useDirector, useStill } from '../ui/cast';
+import { finger, quicker } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Icon } from '../ui/icons';
 import { Bar, Belly, Btn, IconBtn, Row, T } from '../ui/kit';
@@ -111,11 +112,13 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   api.current.turn = turn;
   const pan = useMemo(() => {
     const back = () => Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 6 }).start();
+    const f = finger();
     return PanResponder.create({
+      onStartShouldSetPanResponderCapture: f.down,
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 9 && Math.abs(g.dy) > Math.abs(g.dx) * 1.1,
       onPanResponderGrant: () => { touch.moved = true; },
       onPanResponderMove: (_, g) => y.setValue(g.dy * 0.62),
-      onPanResponderRelease: (_, g) => { if (g.dy < -38 || g.vy < -0.45) api.current.turn(1, g.dy * 0.62); else if (g.dy > 54 || g.vy > 0.55) api.current.turn(-1, g.dy * 0.62); else back(); },
+      onPanResponderRelease: (e, g) => { const u = f.up(e), v = quicker(g.vy, u.vy); if (u.dy < -46 || (v < -0.45 && u.dy < 0)) api.current.turn(1, g.dy * 0.62); else if (u.dy > 62 || (v > 0.55 && u.dy > 0)) api.current.turn(-1, g.dy * 0.62); else back(); },
       onPanResponderTerminate: back,
     });
   }, [y]);
@@ -225,7 +228,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
       <Pressable style={StyleSheet.absoluteFill} onLongPress={more} delayLongPress={430} accessible={false} />
 
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: floor - 2, opacity: away ? 0 : overlap ? 0.2 : 1 }}>
-        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage] * (near / width)} active={active} />
+        <Stage director={director} set="PAGE" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={Math.min(330, room * 0.7)} floor={3} zoom={ZOOM[cast.stage] * (near / width)} active={active && !away} />
       </View>
       {!away && !overlap && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: floor, height: catH }}

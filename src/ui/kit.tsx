@@ -101,7 +101,7 @@ export function Line({ icon, title, note, right, onPress, last }: { icon?: IconN
 export function Field(p: TextInputProps & { label: string }) {
   const [on, setOn] = useState(false);
   return (
-    <TextInput accessibilityLabel={p.label} placeholderTextColor="#8D867A" maxFontSizeMultiplier={1.3} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
+    <TextInput accessibilityLabel={p.label} placeholderTextColor="#8D867A" cursorColor={C.orange} selectionColor={Platform.OS === 'android' ? C.amber[1] : C.orange} selectionHandleColor={C.orange} maxFontSizeMultiplier={1.3} {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
       style={[styles.field, { borderColor: on ? C.mustard : '#DCCDAA' }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), p.style]} />
   );
 }
