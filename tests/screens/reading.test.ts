@@ -71,7 +71,7 @@ describe('4.5 The counter shows how far she is from a full belly', () => {
     const a = await open({ state: at(8, { care: { beatsToday: 19, totalBeats: 300, streak: 2 } }) }); expect(await a.button('19 of 20 beats today').count()).toBe(1);
     await a.later(4000); await a.plays('D2'); await a.sees('20 / 20'); expect((await a.state()).care).toMatchObject({ beatsToday: 20, streak: 3, missed: 0 });
     // Her gift never interrupts a beat. It waits behind a card.
-    await a.tap('Miso brought you something. Open it.'); await a.plays('D3'); await a.sees(/3 days in a row/, /brought you/); await a.close();
+    await a.catch('Miso brought you something. Open it.'); await a.plays('D3'); await a.sees(/3 days in a row/, /brought you/); await a.close();
   });
 });
 

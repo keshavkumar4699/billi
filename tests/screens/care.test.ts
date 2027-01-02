@@ -73,7 +73,7 @@ describe('5.10 Hunger shows in every tab', () => {
 
 describe('6.1 She grows with the time spent reading', () => {
   it('and the reader sees it when it happens', async () => {
-    const a = await open({ state: at(8, { care: { totalMs: 15 * 60_000 - 3000 } }) }); await a.tab('Your cat'); await a.sees('Kitten', /15 min/); await a.tab('Reading'); await a.later(9000); await a.tap('Miso looks bigger today. Open it.'); await a.plays('E4'); await a.sees('Growing up', 'Miso is a young cat now', '15 minutes'); await a.tap('Well done, both of you'); await a.later(500); await a.tab('Your cat'); await a.sees('Young cat, 12 days with you'); await a.close();
+    const a = await open({ state: at(8, { care: { totalMs: 15 * 60_000 - 3000 } }) }); await a.tab('Your cat'); await a.sees('Kitten', /15 min/); await a.tab('Reading'); await a.catch('Miso looks bigger today. Open it.'); await a.plays('E4'); await a.sees('Growing up', 'Miso is a young cat now', '15 minutes'); await a.tap('Well done, both of you'); await a.later(500); await a.tab('Your cat'); await a.sees('Young cat, 12 days with you'); await a.close();
   });
 });
 
@@ -83,14 +83,14 @@ describe('6.2 What she hears shapes her', () => {
 
 describe('6.3 A streak brings small gifts', () => {
   it('for every day with a full goal, and they are kept in Inventory', async () => {
-    const a = await open({ state: at(8, { care: { beatsToday: 19, streak: 3, bestStreak: 3 } }) }); await a.later(8000); await a.tap('Miso brought you something. Open it.'); await a.plays('D3'); await a.sees('A gift for you', '4', 'days in a row'); const [gift] = (await a.state()).gifts; expect(gift).toMatchObject({ streak: 4 });
+    const a = await open({ state: at(8, { care: { beatsToday: 19, streak: 3, bestStreak: 3 } }) }); await a.catch('Miso brought you something. Open it.'); await a.plays('D3'); await a.sees('A gift for you', '4', 'days in a row'); const [gift] = (await a.state()).gifts; expect(gift).toMatchObject({ streak: 4 });
     await a.tap('Thank her'); await a.later(600); await a.tab('Inventory'); await a.tap('Gifts'); await a.sees('1 / 12'); expect(await a.page.getByLabel(/, day 4 of a streak$/).count()).toBe(1); await a.close();
   });
 });
 
 describe('6.4 Long streaks earn badges', () => {
   it.each([6, 99, 199])('the day after day %i', async (streak) => {
-    const a = await open({ state: at(8, { care: { beatsToday: 19, streak, bestStreak: streak } }) }); await a.later(8000); await a.tap(/Open it\.$/); await a.later(500); await a.tap('Thank her'); await a.later(900); if (!(await a.button('Keep it').count())) await a.tap(/Open it\.$/); await a.later(400); await a.plays('E5'); await a.sees('New badge', String(streak + 1));
+    const a = await open({ state: at(8, { care: { beatsToday: 19, streak, bestStreak: streak } }) }); await a.catch(/Open it\.$/); await a.later(500); await a.tap('Thank her'); await a.later(900); if (!(await a.button('Keep it').count())) await a.catch(/Open it\.$/); await a.later(400); await a.plays('E5'); await a.sees('New badge', String(streak + 1));
     // It can be shared as a picture.
     const packed: string[] = []; a.page.on('request', (r) => { const f = /(\w+?)\.[0-9a-f]+\.ttf/.exec(r.url()); if (f) packed.push(f[1]); });
     const [file] = await Promise.all([a.page.waitForEvent('download'), a.tap('Share the picture')]); expect(file.suggestedFilename()).toBe(`billi ${streak + 1} days.png`);

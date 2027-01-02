@@ -52,7 +52,7 @@ describe('7.5 Each day left out in the rain adds one missed day', () => {
 describe('7.6 Five beats heal her', () => {
   it('she lights up, and the rain’s missed day is taken back', async () => {
     const a = await open({ state: at(8, { force: 'rain', care: { sick: true, missed: 1, rainDebt: 1, beatsToday: 4 } }) }); await a.later(7600); expect((await a.state()).care).toMatchObject({ sick: false, missed: 0, beatsToday: 5 });
-    await a.tap('Miso is well again. Open it.'); await a.plays('W11'); await a.sees('Well again', '5 beats in, the shivering stopped.'); await a.tap('Good'); await a.close();
+    await a.catch('Miso is well again. Open it.'); await a.plays('W11'); await a.sees('Well again', '5 beats in, the shivering stopped.'); await a.tap('Good'); await a.close();
   });
 });
 

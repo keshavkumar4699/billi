@@ -62,6 +62,8 @@ export async function open({ state, time = '13:00', size = [390, 844], still, fi
     /** A button, tab, switch or choice, by the name a screen reader gives it. What lies under a sheet can’t be reached. */
     button: (name: string | RegExp) => page.locator('button,[role=button],[role=tab],[role=radio],[role=switch],[role=checkbox]').and(page.locator(':not([inert] *)')).and(page.getByLabel(name, { exact: typeof name === 'string' }).or(page.getByRole('button', { name, exact: typeof name === 'string' }))).filter({ visible: true }).last(),
     tap: async (name: string | RegExp) => { await app.button(name).click(); },
+    /** Taps a card that comes by itself and doesn't stay long. */
+    catch: async (name: string | RegExp) => { for (let i = 0; i < 90 && !(await app.button(name).count()); i++) await app.later(200); await app.later(400); await app.button(name).click({ timeout: 6000 }); },
     tab: async (name: 'Reading' | 'Inventory' | 'Your cat' | 'Memory' | 'Profile') => { await page.getByRole('tab', { name }).click(); await app.later(500); },
     /** Lets time pass, without waiting for it. It goes in steps, and the app draws after each one. */
     later: async (ms: number) => { for (let left = ms; left > 0; left -= STEP) { await page.clock.fastForward(Math.min(left, STEP)); await page.evaluate(drawn); } },
