@@ -21,6 +21,8 @@ export type PropContext = {
   t: number; cat: CatId; label?: string;
   /** Her height to the ear tips, for things measured against her. */
   tall?: number;
+  /** How far the camera stands off: 1 at rest, less for a wide view. Rain and snow fill what it sees. */
+  zoom?: number;
 };
 type Draw = (p: PropState, c: PropContext) => Art;
 
@@ -174,12 +176,16 @@ export const PROPS: Record<string, Draw> = {
   /* ---- light ---- */
   sparkle: ({ v }) => [flat(starPath(17 + v * 5), C.amber[0]), flat(starPath(10 + v * 3), C.amber[2])],
   disc: () => [dot(0, 0, 11, C.amber[0]), dot(0, 0, 7, C.amber[1]), dot(0, 0, 3.6, C.amber[2])],
-  /** A flat pool of light on the floor, v wide. */
-  pool: ({ v, c }) => [oval(0, 0, 150 * v, 17 * v, c ? '#FBE9C4' : C.amber[1], c ? 0.95 : 0.5), c ? null : oval(0, 0, 96 * v, 11 * v, C.amber[2], 0.6)],
+  /** A flat pool of light on the floor, v wide. With c it is pale and soft, for a room. */
+  pool: ({ v, c }) => c ? [oval(0, 0, 150 * v, 17 * v, '#FBE9C4', 0.95), oval(6, 1, 112 * v, 11.6 * v, '#FEF4DC', 0.8)]
+    : [oval(0, 4, 196 * v, 27 * v, C.amber[1], 0.26), oval(0, 3, 150 * v, 18 * v, C.amber[1], 0.4), oval(0, 2, 98 * v, 11 * v, C.amber[2], 0.6), line([[-152, 9, 40], [-96, 20, 54], [34, 22, 62], [112, 12, 44], [-30, 27, 34]].map(([x, y, l]) => `M${(x * v).toFixed(1)} ${(y * v).toFixed(1)}l${(l * v).toFixed(1)} 0`).join(''), C.amber[2], 2, { o: 0.9 })],
   /** The wall behind her, turned warm. */
   warmth: () => [dot(0, 0, 176, '#F3E1B8', 0.5), dot(0, 0, 126, '#F8EBCB', 0.7)],
   /** A wedge of light from the left, v long. */
-  beam: ({ v }) => [flat(`M-420 -6L${-420 + 430 * v} 4L${-420 + 400 * v} 26L-420 44Z`, '#F5E3BC', 0.9)],
+  beam: ({ v }) => {
+    const far = -420 + 430 * v, from = -1300, cut = (top: number, low: number, tip: number) => `M${from} ${-58 + top * 3}L${far - tip} ${3 + top}L${far - tip - 30} ${27 - low}L${from} ${150 - low * 5}Z`;
+    return [flat(cut(-4, -7, -22), '#F5E3BC', 0.3), flat(cut(0, 0, 0), '#F5E3BC', 0.72), flat(cut(4, 7, 26), '#FDF3DA', 0.72), line([[-34, 9], [-96, 20], [-150, 8], [-214, 27], [-262, 14], [-330, 33]].map(([x, y]) => `M${(far + x * v).toFixed(1)} ${y}l${(-30 * v).toFixed(1)} ${(0.6 * v).toFixed(1)}`).join(''), C.white, 2, { o: 0.85 })];
+  },
   sunpatch: () => [flat('M-128 20L-52 -16L96 -16L44 20Z', '#FFF6DC', 0.95), flat('M-50 20L2 -16L10 -16L-40 20Z', '#E7C48B', 0.6)],
   ring: ({ v }) => [{ k: 'c', x: 0, y: 0, r: 40 + v * 150, s: C.amber[1], w: 10 * (1 - v) + 2, o: 1 - v }],
   /** Dots and lines across her eyes, v of seven. */
@@ -194,21 +200,26 @@ export const PROPS: Record<string, Draw> = {
   ],
 
   /* ---- weather ---- */
-  /** Slanted paper rain across the whole picture. v is how heavy. */
-  rain: ({ v }, { t }) => {
+  /** Slanted paper rain across the whole picture, far and near, and the rings it makes on the ground. v is how heavy. */
+  rain: ({ v }, { t, zoom = 1 }) => {
     if (v < 0.02) return [];
-    const r = seeded(77), n = Math.round(v * 70);
-    let d = '';
-    for (let i = 0; i < n; i++) {
-      const speed = 0.9 + r() * 0.5, u = (r() + t * speed) % 1, x = -330 + r() * 700 - u * 90, y = -560 + u * 600;
-      d += `M${x.toFixed(0)} ${y.toFixed(0)}l-4 19`;
-    }
-    return [line(d, C.cream, 2.2, { o: 0.85 })];
+    const k = 1 / zoom, wide = 760 * k, high = 1330 * k, w = Math.sqrt(k), rings = seeded(91);
+    return [
+      ...([[92, 13, 1.4, 0.5, 0.62], [58, 21, 2.1, 0.68, 0.9], [18, 40, 3, 0.6, 1.3]] as const).map(([n, long, thick, o, speed], i): Node => {
+        const r = seeded(77 + i);
+        return line(Array.from({ length: Math.round(n * v * Math.min(2.4, k)) }, () => { const u = (r() + t * speed * (0.85 + r() * 0.3)) % 1, x = (r() - 0.43) * wide - u * 110 * k, y = 40 - (1 - u) * high, l = long * w * (0.75 + r() * 0.5); return `M${x.toFixed(0)} ${y.toFixed(0)}l${(-l * 0.2).toFixed(1)} ${l.toFixed(1)}`; }).join(''), C.cream, Math.round(thick * w * 10) / 10, { o });
+      }),
+      line(Array.from({ length: Math.round(13 * v) }, (_, i) => { const u = (rings() + t * (0.8 + rings() * 0.5)) % 1, n = Math.floor(t * 1.1 + i * 0.37), at = seeded(n * 31 + i * 7 + 5), x = (at() - 0.5) * 560 * k, y = 2 + at() * 74, a = 3 + u * (9 + y * 0.12); return `M${(x - a).toFixed(1)} ${y.toFixed(1)}a${a.toFixed(1)} ${(a * 0.26).toFixed(1)} 0 1 0 ${(a * 2).toFixed(1)} 0a${a.toFixed(1)} ${(a * 0.26).toFixed(1)} 0 1 0 ${(-a * 2).toFixed(1)} 0`; }).join(''), C.cream, 1.3, { o: 0.42 }),
+    ];
   },
-  snow: ({ v }, { t }) => pick(31, Math.round(v * 46), (r) => {
-    const u = (r() + t * (0.1 + r() * 0.08)) % 1;
-    return dot(-300 + r() * 600 + Math.sin(t + r() * 9) * 9, -520 + u * 530, 1.8 + r() * 2.6, C.white);
-  }),
+  /** Flakes at three depths, each swaying on its own way down. */
+  snow: ({ v }, { t, zoom = 1 }) => {
+    const k = 1 / zoom;
+    return ([[70, 1.7, 0.75, 0.05], [40, 2.9, 1, 0.08], [12, 4.8, 0.9, 0.13]] as const).map(([n, size, o, fall], i): Node => {
+      const r = seeded(31 + i);
+      return flat(Array.from({ length: Math.round(n * v) }, () => { const u = (r() + t * fall * (0.8 + r() * 0.4)) % 1, a = size * (0.75 + r() * 0.5), x = (r() - 0.5) * 760 * k + Math.sin(t + r() * 9) * 11, y = 30 - (1 - u) * 760 * k; return `M${(x - a).toFixed(1)} ${y.toFixed(1)}a${a.toFixed(1)} ${a.toFixed(1)} 0 1 0 ${(a * 2).toFixed(1)} 0a${a.toFixed(1)} ${a.toFixed(1)} 0 1 0 ${(-a * 2).toFixed(1)} 0Z`; }).join(''), C.white, o);
+    });
+  },
   flake: ({ v }) => [line('M-7 0L7 0M-3.5 -6L3.5 6M3.5 -6L-3.5 6', C.white, 2.2), v ? dot(0, 0, 2, C.white) : null],
   drops: ({ v }) => pick(17, 12, (r, i) => {
     const a = Math.PI * (i / 11), d = (26 + r() * 20) * v * 2.2;

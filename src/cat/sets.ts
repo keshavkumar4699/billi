@@ -1,6 +1,9 @@
 import { C, WORLD } from '../theme.ts';
 import { card, dot, fill, group, line, move, oval, paw, seeded, type Art, type Node } from './draw.ts';
 import { ITEM_ART } from './items.ts';
+import { flat } from './flat.ts';
+import { canal } from './scenery/canal.ts';
+import { page } from './scenery/page.ts';
 import type { SetId } from './scenes.ts';
 
 export type Weather = 'clear' | 'rain' | 'summer' | 'winter' | 'spring';
@@ -213,29 +216,6 @@ function yard(look: SetLook): Art {
   ];
 }
 
-function canal(): Art {
-  const r = seeded(12);
-  const bricks = Array.from({ length: 46 }, () => {
-    const a = -0.1 + r() * 3.3, d = 262 + r() * 210, x = 130 - Math.cos(a) * d, y = Math.sin(a) * d * 1.02;
-    return y > 40 && x < 620 ? `M${x.toFixed(0)} ${(-y).toFixed(0)}l${16 + r() * 12} 0` : '';
-  }).join('');
-  return [
-    box(-1200, 60, 1200, 2400, '#8C9BA0'), oval(-380, -640, 420, 60, '#9AA8AC'), oval(-120, -820, 320, 46, '#99A7AB'), oval(-640, -420, 300, 42, '#97A5A9'),
-    // Far houses, one with a light.
-    fill('M-1200 -60L-1200 -230L-760 -230L-760 -300L-690 -350L-620 -300L-620 -220L-540 -220L-540 -290L-440 -290L-440 -210L-330 -210L-330 -60Z', '#73838A'), box(-500, 226, -480, 254, C.amber[1]), box(-676, 250, -660, 274, '#8C9BA0'),
-    // The bridge.
-    fill('M-330 60L-330 -380Q-250 -470 130 -500L1200 -520L1200 60L390 60L390 -30C390 -190 300 -292 130 -292C-40 -292 -130 -190 -130 -30L-130 60Z', '#56646B'),
-    fill('M-130 -30C-130 -190 -40 -292 130 -292C300 -292 390 -190 390 -30L362 -30C362 -172 282 -264 130 -264C-22 -264 -102 -172 -102 -30Z', '#6A7980'),
-    line(bricks, '#667479', 7), line('M-330 -380Q-250 -470 130 -500L1200 -520', '#73838A', 16),
-    // Mist under the arch, so a black cat reads.
-    oval(130, -120, 226, 132, '#AEBBBE', 0.9), oval(130, -86, 196, 84, '#C3CDCE', 0.9),
-    box(-1200, -900, 1200, 62, '#4A5A62'), oval(-420, -40, 220, 7, '#62737B'), oval(-180, -22, 150, 5, '#62737B'), oval(-700, -18, 200, 6, '#62737B'), oval(60, -46, 130, 4, '#62737B'), box(-506, 40, -478, 46, C.amber[1], 0.8),
-    // The ledge she sits on.
-    fill('M-300 -22L1200 -26L1200 900L-620 900Z', '#A1AEB1'), fill('M-300 -22L1200 -26L1200 -14L-304 -9Z', '#BAC5C7'), line('M-150 -10L-176 70M60 -12L66 70M270 -14L306 70M-360 70L1200 70M-60 70L-84 190M210 70L232 190', '#87959A', 3.4),
-    grain(4, -260, -200, 340, 16, 70, '#BAC5C7', 0.7), oval(-30, 34, 92, 8, '#B2BDC0'), oval(190, 50, 70, 6, '#B2BDC0'),
-  ];
-}
-
 /** Her shop: low wooden shelves with a hat, a ribbon, a scarf, a parasol and a toy mouse. */
 function shop(): Art {
   const h = HOUSE.day, stripes = Array.from({ length: Math.ceil((FAR * 2) / 84) }, (_, i) => { const x = -FAR + i * 84; return `M${x} -66L${x + 42} -66L${x + 42} -1400L${x} -1400Z`; }).join('');
@@ -277,23 +257,6 @@ const shelter = (): Art => [
   // One high window, and the light it lets in.
   fill('M-214 -452L-112 -452L-20 -22L-176 -22Z', '#C2CED1', 0.42), fill('M-176 -22L-20 -22L24 60L-190 60Z', '#94A6AD', 0.8), card(-222, -458, -104, -368, 3, '#DCE3E2'), box(-213, 377, -113, 449, '#E9EFEA'), oval(-176, -402, 20, 7, '#F8FAF6'), oval(-166, -407, 13, 6, '#F8FAF6'), line('M-213 -413L-113 -413', '#DCE3E2', 5), card(-230, -372, -96, -362, 2, '#CBD4D5'),
 ];
-
-/**
- * The lower third behind a page of reading: her corner of the room in pale slate, at a fraction of its strength, so the words
- * above stay clear. The top edge is torn paper.
- */
-function page(look: SetLook): Art {
-  const [band, far, floor, board, mark] = look.night ? ['#C3CDCF', '#B7C3C6', '#AAB8BB', '#A0AFB3', '#B3BFC2'] : ['#D6DEDD', '#CAD4D4', '#BFCBCC', '#B4C1C3', '#CBD4D4'];
-  const r = seeded(77), edge = Array.from({ length: 101 }, (_, i) => `L${-FAR + i * 40} ${(-164 - Math.sin(i * 0.9) * 5 - r() * 5).toFixed(1)}`).join('');
-  return [
-    fill(`M${-FAR} 400${edge}L${FAR} 400Z`, band),
-    // Faded furniture: a plant, a pile of books, and the rug.
-    line('M-238 -58Q-242 -96 -256 -124M-237 -58Q-234 -104 -226 -142M-236 -58Q-228 -86 -208 -104', far, 4.4), ...([[-260, -130, -30], [-226, -150, 6], [-202, -110, 44], [-252, -98, -52]] as const).map(([x, y, a]) => group([fill('M0 15C-14 4 -11 -15 0 -24C11 -15 14 4 0 15Z', far)], move(x, y, a))), fill('M-258 -62L-216 -62L-222 -20L-252 -20Z', floor), box(-262, 58, -212, 67, far),
-    group([card(-34, -12, 34, 0, 2, far), card(-29, -23, 31, -12, 2, floor), card(-33, -35, 25, -23, 2, far)], move(-150, -22)),
-    box(-FAR, -400, FAR, 22, floor), box(-FAR, 19, FAR, 24, mark), line(`M${-FAR} 46L${FAR} 46M-120 -22L-120 46M150 46L150 140M-210 46L-210 140M70 -22L70 46`, board, 1.8),
-    oval(0, 14, 196, 24, board), oval(0, 14, 180, 21, mark), oval(0, 14, 150, 17, board), oval(0, 14, 134, 14.6, band),
-  ];
-}
 
 /** Rows of books as a few big shapes, one for each colour, so a whole wall of them is quick to draw. */
 function stacks(seed: number, rows: [x0: number, x1: number, y: number, h: number][], tones: string[], mark: string): Art {
@@ -347,7 +310,7 @@ export function setArt(id: SetId, look: SetLook): { back: Art; front: Art } {
     case 'ROOM': return { back: room(look), front: [] };
     case 'DOORWAY': return { back: doorway(look), front: [] };
     case 'YARD': return look.weather === 'spring' ? { back: [...yard(look), ...flowers(41, 11, -270, 40, -4)], front: flowers(44, 10, -272, 58, 30) } : { back: yard(look), front: [] };
-    case 'CANAL': return { back: canal(), front: [] };
+    case 'CANAL': return { back: canal(look.weather !== 'rain'), front: [] };
     case 'SHOP': return { back: shop(), front: shopFront() };
     case 'SHELTER': return { back: shelter(), front: [] };
     case 'SHELF': return { back: library(look), front: [] };
@@ -356,12 +319,28 @@ export function setArt(id: SetId, look: SetLook): { back: Art; front: Art } {
   }
 }
 
+const seen = new Map<string, { back: Art; front: Art }>();
+/** A place ready to be shown, in as few parts as it takes. The last few stay at hand, for she keeps coming back to them. */
+export function place(id: SetId, look: SetLook): { back: Art; front: Art } {
+  const key = [id, look.weather, !!look.night, !!look.plain, !!look.bare].join();
+  let p = seen.get(key);
+  if (!p) {
+    p = setArt(id, look);
+    // The new places are laid down in layers of one colour already. Gathering them again would only take time.
+    if (!LAYERED.has(id)) p = { back: flat(p.back), front: flat(p.front) };
+    if (seen.size > 7) seen.delete(seen.keys().next().value!);
+    seen.set(key, p);
+  }
+  return p;
+}
+const LAYERED = new Set<SetId>(['CANAL', 'PAGE']);
+
 /** Colour to paint behind a set, so a tall phone never shows a gap. */
 export function setSky(id: SetId, look: SetLook): string {
   switch (id) {
     case 'ROOM': case 'DOORWAY': return house(look).wall;
     case 'YARD': return GROUND[look.weather][0];
-    case 'CANAL': return '#8C9BA0';
+    case 'CANAL': return look.weather === 'rain' ? '#7B8C94' : '#88A0AA';
     case 'SHOP': return C.pale;
     case 'SHELTER': return '#9FB0B7';
     case 'SHELF': return look.night ? '#4A2F18' : '#7A4A20';

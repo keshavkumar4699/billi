@@ -42,13 +42,14 @@ const PROMISE: Record<Goal, [string, StickerName]> = { 20: ['A short visit', 'cl
 /** She is thin, wet and not interested in food. Three minutes later she has a name. */
 export function Onboarding() {
   const { width, height, top, bottom, side } = useBox(), director = useDirector(false), still = useStill();
-  const [step, setStep] = useState<Step>('age'), [beats, setBeats] = useState<Beat[]>([]), [n, setN] = useState(0), [fell, setFell] = useState(false);
+  const [step, setStep] = useState<Step>('age'), [beats, setBeats] = useState<Beat[]>([]), [n, setN] = useState(0), [fell, setFell] = useState(false), [calm, setCalm] = useState(false);
   const [age, setAge] = useState(''), [name, setName] = useState(''), [genre, setGenre] = useState<Genre | null>(null), [book, setBook] = useState<BookMeta>(ALICE), [own, setOwn] = useState(false), [goal, setGoal] = useState<Goal | null>(null);
   const push = useRef(false), heard = useRef<number[]>([]), since = useRef(0), veil = useRef(new Animated.Value(0)).current;
   const years = Number(age), child = years <= 14, she = name.trim();
 
   useEffect(() => { bookText('alice').then((t) => setBeats(t.chapters[0].beats.slice(0, BEATS)), () => {}); return () => ambient(null); }, []);
-  const show = useCallback((id: SceneId) => { director.clearWaiting(); director.play(id, { asked: true }); }, [director]);
+  // It rains until she has a name. Then the evening is lighter and the water is calm.
+  const show = useCallback((id: SceneId) => { if (id === 'O8') setCalm(true); director.clearWaiting(); director.play(id, { asked: true }); }, [director]);
 
   const go = (to: Step) => {
    
@@ -196,7 +197,7 @@ export function Onboarding() {
   const back: Partial<Record<Step, Step>> = { taste: 'name', book: 'taste', goal: 'book', ask: 'goal', terms: 'goal' }, story = STORY.includes(step);
   return (
     <View ref={host} style={[{ flex: 1, backgroundColor: '#8C9BA0' }, Platform.OS === 'web' && step === 'read' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
-      <Stage director={director} set="CANAL" look={{ weather: 'clear', night: false }} cast={CAST} width={width} height={height} floor={floor} zoom={1} />
+      <Stage director={director} set="CANAL" look={calm ? CALM : RAIN} cast={CAST} width={width} height={height} floor={floor} zoom={1} />
       {step === 'canal' && <Pressable accessible={false} onPress={() => go('near')} style={StyleSheet.absoluteFill} />}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.low} pointerEvents="box-none">
         <View onLayout={(e) => setPageH(e.nativeEvent.layout.height)}>
@@ -217,6 +218,7 @@ export function Onboarding() {
   );
 }
 
+const RAIN = { weather: 'rain' as const, night: false }, CALM = { weather: 'clear' as const, night: false };
 const SOFT = C.soft, CAST = { cat: 'C2' as const, stage: 0, wear: [] };
 const short = (t: string) => t.split(/[’']s Adventures/)[0].replace(/^The Adventures of /, '');
 const Gap = () => <View style={{ flex: 1, minHeight: 4 }} />;

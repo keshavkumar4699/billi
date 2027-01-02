@@ -21,7 +21,7 @@ import { Btn, Card, IconBtn, Item, Place, Row, StickerBtn, T } from '../ui/kit';
 import { BAR, BarStrip } from '../ui/Pager';
 import { quoteText, shareText } from '../ui/share';
 import { openSheet, say, useOver } from '../ui/sheet';
-import { Stage } from '../ui/Stage';
+import { Scenery, Stage } from '../ui/Stage';
 import { Sticker } from '../ui/Sticker';
 import { Trail } from '../ui/Trail';
 import { Waiting } from '../ui/Waiting';
@@ -253,16 +253,21 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
       <Pressable style={StyleSheet.absoluteFill} onLongPress={held} delayLongPress={430} accessible={false} />
 
-      {/* ---------------------------------------------- her corner of the room */}
+      {/* ---------------------------------------------- her corner of the room, behind the whole page */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: height - ground, overflow: 'hidden' }}>
+        <Scenery set="PAGE" look={look} width={width} height={height - ground} floor={FEET} zoom={near / width} />
+        {overlap && <View style={[StyleSheet.absoluteFill, { backgroundColor: W.field, opacity: 0.7 }]} />}
+      </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: ground }}>
-        <Stage director={director} set="PAGE" look={look} cast={cast} hidden={away} faint={overlap ? 0.22 : 1} width={width} height={Math.min(350, high * 0.5 + tall + 60)} floor={FEET} zoom={ZOOM[cast.stage] * (near / width)} aim={AIM} far={far} active={active && !away} />
+        <Stage director={director} set="PAGE" clearing look={look} cast={cast} hidden={away} faint={overlap ? 0.22 : 1} width={width} height={Math.min(350, high * 0.5 + tall + 60)} floor={FEET} zoom={ZOOM[cast.stage] * (near / width)} aim={AIM} far={far} active={active && !away} />
       </View>
       {!away && !overlap && (
         <Touch director={director} label={`Tickle ${store().cat.name}`} style={{ position: 'absolute', left: width / 2 - 74, width: 148, bottom: ground, height: tall + FEET + 10 }} />
       )}
 
-      {/* ---------------------------------------------- the words */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 26 + side, right: 26 + side, top: headTop + 16, height: room, overflow: 'visible' }}>
+      {/* ---------------------------------------------- the words, which slide away under the lower edge of the signs */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: headTop, bottom: ground, overflow: 'hidden' }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 26 + side, right: 26 + side, top: 16, height: room }}>
         {leaving && leaving.key !== key && (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: leaving.drop, opacity: outFade, transform: [{ translateY: outY }] }}><Words text={leaving.text} size={leaving.size} /></Animated.View>
         )}
@@ -279,6 +284,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
           ) : <ChapterEnd book={book} text={text} chapter={chapter} finished={finished} />}
         </Animated.View>
       </View>
+      </View>
 
       {hint && !overlap && (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.max(ears - 46, headTop + 22 + drop + textH), alignItems: 'center' }}>
@@ -287,7 +293,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
       )}
 
       {/* ---------------------------------------------- the book, and the walk to her bowl */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop + 4, paddingTop: top + 4, backgroundColor: W.field }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: headTop, paddingTop: top + 4 }}>
         <Row gap={2} style={{ height: NAME, paddingLeft: 16 + side, paddingRight: 8 + side }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${book.title}, ${title}. Open the chapter list.`} onPress={() => openSheet(<ChapterList book={book} text={text} />, { sticker: 'read' })} style={({ pressed }) => ({ flex: 1, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <Row gap={10}>
@@ -319,7 +325,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
           </Row>
         </Card>
       ) : ended || away || asleep ? null : overlap ? <Row gap={10} style={{ position: 'absolute', left: 0, right: 0, bottom: ground + 8, justifyContent: 'center' }}>{tools}</Row>
-        : <View style={{ position: 'absolute', right: 9 + side, bottom: ground + 9, width: TOOL, alignItems: 'center' }}>{tools.map((t, i) => <View key={i} style={{ height: TOOL }}>{t}</View>)}</View>}
+        : <View style={[styles.tray, { right: 9 + side, bottom: ground + 9 }]}>{tools.map((t, i) => <View key={i} style={{ height: TOOL }}>{t}</View>)}</View>}
 
       {(away || asleep) && !overlap && (
         <Item style={{ position: 'absolute', left: 14 + side, right: 14 + side, bottom: ground + (away ? 16 : FEET + 62) }} sticker={away ? 'door' : 'moon'} title={away ? `${store().cat.name} is at the shelter` : `${store().cat.name} is asleep`} note={away ? 'Everything you read still counts.' : 'Choose a plan to wake her. You can keep reading.'} onPress={() => useNav.getState().show(away ? { id: 'shop', to: 'shelter' } : { id: 'plans' })} />
@@ -361,4 +367,6 @@ function ChapterEnd({ book, text, chapter, finished }: { book: BookMeta; text: B
 const styles = StyleSheet.create({
   walk: { height: WALK - 4, borderRadius: 20, backgroundColor: W.tile, paddingLeft: 9, paddingRight: 15 },
   hint: { backgroundColor: C.amber[2], borderRadius: 18, paddingHorizontal: 15, paddingVertical: 7 },
+  /** A strip of paper, so the signs stay clear of the books behind them. */
+  tray: { position: 'absolute', width: TOOL, alignItems: 'center', borderRadius: TOOL / 2, backgroundColor: 'rgba(253,251,239,0.88)' },
 });

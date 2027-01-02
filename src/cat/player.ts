@@ -3,9 +3,10 @@ import type { CatId } from './cats.ts';
 import { dot, fill, group, line, move, oval, seeded, silhouette, type Art } from './draw.ts';
 import type { GiftId } from '../care/lore.ts';
 import { GIFT_ART } from './items.ts';
-import { HOME, blend, type Pose } from './pose.ts';
+import { HOME, blend, type BodyShape, type Pose } from './pose.ts';
 import { PROP, drawProp, type PropState } from './props.ts';
 import { drawCat, faceAt, standingHeight, type Item, type Look } from './puppet.ts';
+import { underArch } from './scenery/canal.ts';
 import { SCENES, type Cam, type Key, type Scene, type SceneId } from './scenes.ts';
 import type { Weather } from './sets.ts';
 
@@ -114,13 +115,23 @@ export type Cast = {
 
 const HEAD: Item[] = ['hat', 'bobble', 'shades'];
 
+/** Half the width of what touches the floor, for her and for the things that stand on it. */
+const STANDS: Record<BodyShape, number> = { sit: 52, loaf: 76, lie: 94, curl: 78, back: 84, walk: 74, arch: 64, bow: 76 };
+const THINGS: Record<string, number> = { bowl: 32, book: 58, cushion: 92, bag: 54, ball: 11, mouse: 22, basketFront: 72, carrier: 104, parasol: 12, cards: 30, lamp: 26, stack: 46, blanketFlat: 92, hat: 26, scrap: 16, upright: 34 };
+/** Two flat layers of dark paper where something stands. They shrink as it leaves the ground. */
+function shadow(x: number, y: number, half: number, o = 1): Art {
+  const near = y < -8 ? 0 : Math.max(0, 1 - y / 130) * o, wide = half * (1 - Math.min(0.35, Math.max(0, y) / 400));
+  return near < 0.05 ? [] : [oval(x + 5, 4, wide * 1.14, 7.5, '#1F1D17', Math.round(near * 11) / 100), oval(x + 4, 3, wide * 0.96, 5, '#1F1D17', Math.round(near * 15) / 100)];
+}
+
 /**
  * Everything that moves, in cat units: the floor is y = 0 and up is negative.
- * `top` goes in front of the set's own foreground, such as the shop counter.
+ * `top` goes in front of the set's own foreground, such as the shop counter. With `ground`, everything that stands in the
+ * picture has a shadow.
  */
-export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art: Art; top: Art } {
+export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId, o: { ground?: boolean } = {}): { art: Art; top: Art } {
   const tall = standingHeight(cast.cat, cast.stage);
-  const at = { t, cat: cast.cat, label: cast.label, tall };
+  const at = { t, cat: cast.cat, label: cast.label, tall, zoom: f.cam.s };
   let wear = cast.wear;
   // While an item is being put on, it is a prop, not yet hers.
   if (scene === 'W3') wear = wear.filter((i) => !HEAD.includes(i));
@@ -131,7 +142,8 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art
   let cat = drawCat(cast.cat, pose, look);
   const shade = f.props.shadowCat;
   if (shade && shade.v > 0.5) cat = silhouette(cat, '#2A2824');
-  const back: Art = [], front: Art = [], top: Art = [];
+  const back: Art = [], front: Art = [], top: Art = [], low: Art = o.ground ? shadow(f.cat.x, f.cat.y, STANDS[f.cat.body] * f.cat.s * (0.55 + 0.45 * (tall / 229)), f.cat.o) : [];
+  if (o.ground && f.pal) low.push(...shadow(f.pal.x, f.pal.y, STANDS[f.pal.body] * f.pal.s, f.pal.o));
   const face = faceAt(cast.cat, f.cat, cast.stage);
   for (const [name, raw] of Object.entries(f.props).sort((a, b) => a[1].z - b[1].z)) {
     if (name === 'shadowCat') continue;
@@ -140,10 +152,13 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId): { art
     if (name === 'upright') p.s *= 0.28 + 0.72 * (tall / 229);
     const art = name === 'door' ? group(door(p.v)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast), undefined, { o: p.o })
       : name === 'leaf' && scene === 'D3' && cast.gift && cast.gift !== 'leaf' ? group(GIFT_ART[cast.gift], move(p.x - 44 * (1 - raw.h), -p.y - 14 - 22 * (1 - raw.h), 0, p.s * (0.5 + 0.34 * (1 - raw.h))), { o: p.o }) : drawProp(name, p, at);
+    const half = o.ground && !raw.h && THINGS[name.replace(/\d+$/, '')];
+    if (half) low.push(...shadow(p.x, p.y, half * p.s, p.o));
+    if (name === 'pool' && scene === 'O6') back.push(...underArch(p.v * p.o));
     (p.z > 1 ? top : p.z < 0 || name === 'door' || name === 'shades' ? back : front).push(art);
   }
   const pal = f.pal && cast.pal ? drawCat(cast.pal.cat, f.pal, { ...cast.pal, night: cast.night }) : [];
-  return { art: [...back, ...pal, ...cat, ...front], top };
+  return { art: [...low, ...back, ...pal, ...cat, ...front], top };
 }
 
 /** The front door, from shut (0) to wide open (1). */

@@ -6,7 +6,7 @@ import { keep, type Art } from '../cat/draw';
 import { flat } from '../cat/flat';
 import { compose, windowRain, type Cast } from '../cat/player';
 import { standingHeight } from '../cat/puppet';
-import { setArt, setSky, type SetLook } from '../cat/sets';
+import { place as placed, setSky, type SetLook } from '../cat/sets';
 import { SCENES, type Cam, type SetId } from '../cat/scenes';
 import { Grain } from './Grain';
 import { Paper } from './Paper';
@@ -20,6 +20,8 @@ const FPS = 12;
 const SLOWEST = 200;
 /** With motion reduced, nothing moves. This only notices when it's time for another picture. */
 const CALM = { fps: 4, at: 1 };
+/** Seconds that one light takes to become another. */
+const MELT = 1.4;
 
 type Props = {
   director: Director;
@@ -46,10 +48,12 @@ type Props = {
   far?: number;
   /** How clearly she shows, for when words have to lie over her. */
   faint?: number;
+  /** The page behind her draws the place itself (see `Scenery`). */
+  clearing?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-const Backdrop = memo(function Backdrop({ art, id, view, cam, width, height }: { art: ReturnType<typeof setArt>['back']; id: string; view: string; cam: string; width: number; height: number }) {
+const Backdrop = memo(function Backdrop({ art, id, view, cam, width, height }: { art: Art; id: string; view: string; cam: string; width: number; height: number }) {
   return (
     <Svg width={width} height={height} viewBox={view} style={StyleSheet.absoluteFill}>
       <G transform={cam}><Paper art={art} id={id} /></G>
@@ -74,7 +78,7 @@ const Moving = memo(function Moving({ rain, art, front, top, id, view, cam, away
 const camera = (c: Cam) => `scale(${c.s.toFixed(3)}) translate(${(-c.x).toFixed(1)} ${c.y.toFixed(1)})`;
 
 /** A set with her in it, drawn on twos: 12 pictures a second. */
-export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, aim = 0, active = true, follow, hidden, far = 0, faint = 1, style }: Props) {
+export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, aim = 0, active = true, follow, hidden, far = 0, faint = 1, clearing, style }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const still = director.still, t = useTicks(active, still ? CALM.fps : FPS), at = still ? CALM.at : t;
 
@@ -84,18 +88,24 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   const shown = aim ? `${(aim - wide / 2).toFixed(1)}${view.slice(view.indexOf(' '))}` : view, frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
-  const scenery = useMemo(() => { const { back, front } = setArt(place, look); return { back: flat(back), front: flat(front) }; }, [place, look.weather, look.night, look.plain, look.bare]);
-  const now = compose(frame, cast, at, director.scene ?? undefined), art = useKept(now.art), top = useKept(now.top);
+  const scenery = useMemo(() => (clearing && place === set ? EMPTY : placed(place, look)), [clearing, set, place, look.weather, look.night, look.plain, look.bare]);
+  const now = compose(frame, cast, at, director.scene ?? undefined, GROUND), art = useKept(now.art), top = useKept(now.top);
   const cam = camera(frame.cam), away = far > 0 && place === set ? `translate(${((place === 'PAGE' ? -34 : 84) * far).toFixed(1)} ${(place === 'PAGE' ? 0 : -15 * far).toFixed(1)}) scale(${(1 - 0.17 * far).toFixed(3)})` : undefined;
   const rain = useKept(place === 'ROOM' && look.weather === 'rain' && !look.night && !look.plain ? windowRain(at) : NONE);
   // A change of place is a short fade, not a jump.
   const cut = useRef({ place, at: -9 });
   if (cut.current.place !== place) cut.current = { place, at: t };
   const veil = Math.max(0, 1 - (t - cut.current.at) / 0.34);
+  // A change of weather or light melts from the old picture into the new one.
+  const mood = `${place} ${look.weather}${look.night ? ' night' : ''}`, melt = useRef({ place, mood, back: scenery.back, old: NONE, at: -9 });
+  if (melt.current.mood !== mood) melt.current = { place, mood, back: NONE, old: melt.current.place === place ? melt.current.back : NONE, at: t };
+  melt.current.back = scenery.back;
+  const left = still || !melt.current.old.length ? 0 : Math.max(0, 1 - (t - melt.current.at) / MELT);
 
   return (
     <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none" {...named(director)}>
       {scenery.back.length > 0 && <Backdrop art={scenery.back} id={`${id}b`} view={view} cam={cam} width={width} height={height} />}
+      {left > 0 && <View style={[StyleSheet.absoluteFill, { opacity: left }]}><Backdrop art={melt.current.old} id={`${id}o`} view={view} cam={cam} width={width} height={height} /></View>}
       {hidden && scenery.front.length > 0 && <Backdrop art={scenery.front} id={`${id}n`} view={view} cam="" width={width} height={height} />}
       {!hidden && <View style={[StyleSheet.absoluteFill, faint < 1 && { opacity: faint }]}><Moving rain={rain} art={art} front={scenery.front} top={top} id={id} view={shown} cam={cam} away={away} width={width} height={height} /></View>}
       {place !== 'PAGE' && <Grain />}
@@ -104,10 +114,16 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   );
 }
 
+/** A place standing still behind a whole page, without her. `floor` and `zoom` work as they do for the stage in front of it. */
+export const Scenery = memo(function Scenery({ set, look, width, height, floor, zoom }: { set: SetId; look: SetLook; width: number; height: number; floor: number; zoom: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, ''), unit = STAGE_W / zoom / Math.max(1, width), { back } = placed(set, look);
+  return <Backdrop art={back} id={`${id}s`} view={`${((-unit * width) / 2).toFixed(1)} ${(-(height - floor) * unit).toFixed(1)} ${(unit * width).toFixed(1)} ${(unit * height).toFixed(1)}`} cam="" width={width} height={height} />;
+});
+
 /** In a browser, the tests can read which scene is playing and what lies under it. */
 const named = (d: Director) => (Platform.OS === 'web' ? { dataSet: { scene: d.scene ?? 'home', under: d.under ?? '' } } : {});
 
-const NONE: Art = [];
+const NONE: Art = [], EMPTY = { back: NONE, front: NONE }, GROUND = { ground: true };
 /** The drawing to show now, made of last time's parts wherever they still fit. */
 export function useKept(art: Art): Art {
   const seen = useRef<Art>(NONE);
@@ -136,7 +152,7 @@ export function useTicks(active: boolean, fps = FPS): number {
 }
 
 /** One still drawing, for icons, covers and cards, in as few parts as it takes. */
-export const Picture = memo(function Picture({ art, view, width, height }: { art: ReturnType<typeof setArt>['back']; view: string; width: number; height: number }) {
+export const Picture = memo(function Picture({ art, view, width, height }: { art: Art; view: string; width: number; height: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ''), few = useMemo(() => flat(art, view), [art, view]);
   return <Svg width={width} height={height} viewBox={view}><Paper art={few} id={id} /></Svg>;
 });
