@@ -13,7 +13,7 @@ export type Frame = { cat: Pose; pal: Pose | null; cam: Cam; props: Record<strin
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const TAIL_KEYS = ['t0', 't1', 't2', 't3', 'tag'] as const;
+const TAIL_KEYS = ['t0', 't1', 't2', 't3', 'tk', 'tag'] as const;
 
 function mixProps(a: Record<string, PropState>, b: Record<string, PropState>, t: number) {
   const out: Record<string, PropState> = {};

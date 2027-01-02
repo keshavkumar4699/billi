@@ -21,7 +21,7 @@ export const RULES = {
   trialDays: 3,
   badges: [7, 30, 100, 200, 365] as const,
   /** Reading time that makes her a young cat, then a grown one. */
-  growthMs: [60 * 60_000, 5 * 60 * 60_000] as const,
+  growthMs: [15 * 60_000, 2 * 60 * 60_000] as const,
 };
 
 export type Goal = (typeof RULES.goals)[number];

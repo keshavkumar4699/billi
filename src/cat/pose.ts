@@ -16,6 +16,8 @@ export type Pose = {
   mouth: number; whisk: number;
   /** Tail: four headings in degrees, 0 is right along the floor, 90 is up. */
   t0: number; t1: number; t2: number; t3: number; tw: number;
+  /** How far the tail has left the curve it has in the artwork: 0 keeps that curve and only sways it, 1 follows the headings. */
+  tk: number;
   /** Legs: open like a pair of compasses. Gait 1 is a full run. */
   step: number; gait: number;
   /** One raised paw and the point it reaches for. */
@@ -38,7 +40,7 @@ export const HOME: Pose = {
   earL: 0, earR: 0,
   eye: 1, px: 0, py: 0, pupil: 1, joy: 0,
   mouth: 0, whisk: 0,
-  t0: 6, t1: 14, t2: 38, t3: 74, tw: 1,
+  t0: 6, t1: 14, t2: 38, t3: 74, tw: 1, tk: 0,
   step: 0, gait: 0,
   paw: 0, pawX: 0, pawY: 0,
   zig: 0, wet: 0,
@@ -49,14 +51,14 @@ export const HOME: Pose = {
 
 /** Tail shapes the scenes reuse. */
 export const TAIL = {
-  rest: { t0: 6, t1: 14, t2: 38, t3: 74 },
-  flat: { t0: 2, t1: 2, t2: 4, t3: 8 },
-  flag: { t0: 16, t1: 74, t2: 92, t3: 95 },
-  hook: { t0: 14, t1: 76, t2: 84, t3: -12 },
-  hookBack: { t0: 14, t1: 74, t2: 104, t3: 200 },
-  stiff: { t0: 20, t1: 34, t2: 42, t3: 44 },
-  ess: { t0: 8, t1: 58, t2: 108, t3: 60 },
-  wrap: { t0: 186, t1: 182, t2: 180, t3: 172 },
+  rest: { t0: 6, t1: 14, t2: 38, t3: 74, tk: 0 },
+  flat: { t0: 2, t1: 2, t2: 4, t3: 8, tk: 1 },
+  flag: { t0: 16, t1: 74, t2: 92, t3: 95, tk: 1 },
+  hook: { t0: 14, t1: 76, t2: 84, t3: -12, tk: 1 },
+  hookBack: { t0: 14, t1: 74, t2: 104, t3: 200, tk: 1 },
+  stiff: { t0: 20, t1: 34, t2: 42, t3: 44, tk: 1 },
+  ess: { t0: 8, t1: 58, t2: 108, t3: 60, tk: 1 },
+  wrap: { t0: 186, t1: 182, t2: 180, t3: 172, tk: 1 },
 };
 
 const DISCRETE = new Set<keyof Pose>(['body', 'flip', 'behind', 'gait', 'zig']);

@@ -72,7 +72,7 @@ describe('a day of reading', () => {
     expect(s().badges.map((b) => b.days)).toEqual([7]);
     expect(kinds().filter((k) => k === 'badge')).toHaveLength(1);
   });
-  it('makes her grow after an hour together', () => { read(1); quiet(); s().spend(book, RULES.growthMs[0]); expect(s().moments).toEqual([{ kind: 'grew', stage: 1 }]); });
+  it('makes her grow with the time spent reading', () => { read(1); quiet(); s().spend(book, RULES.growthMs[0]); expect(s().moments).toEqual([{ kind: 'grew', stage: 1 }]); });
 });
 
 describe('days without reading', () => {

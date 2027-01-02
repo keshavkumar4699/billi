@@ -58,6 +58,21 @@ export function zigzag(c: Curve, size: number): string {
   }));
 }
 
+const parsed = new Map<string, (string | number)[]>();
+/** Moves every point of a path, so one traced shape can stretch and lean. Only for paths of absolute M, L, C, Q and Z. */
+export function bend(d: string, f: (x: number, y: number) => Pt): string {
+  let p = parsed.get(d);
+  if (!p) parsed.set(d, (p = (d.match(/[MLCQZ]|-?\d*\.?\d+/g) ?? []).map((v) => (v >= 'A' ? v : Number(v)))));
+  let out = '';
+  for (let i = 0; i < p.length; i++) {
+    const v = p[i];
+    if (typeof v === 'string') { out += v; continue; }
+    out += (typeof p[i - 1] === 'number' ? ' ' : '') + xy(f(v, p[++i] as number));
+  }
+  return out;
+}
+export const bendCurve = (c: Curve, f: (x: number, y: number) => Pt): Curve => ({ m: f(...c.m), c: c.c.map((s) => s.map((p) => f(...p)) as [Pt, Pt, Pt]) });
+
 /** A smooth line through points, for tails. */
 export function spline(pts: Pt[]): string {
   let d = `M${xy(pts[0])}`;

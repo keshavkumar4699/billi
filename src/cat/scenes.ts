@@ -25,7 +25,8 @@ function build(id: SceneId, set: SetId, length: number, rows: Row[], o: Options 
   let cat = HOME, pal: Pose | null = null, cam: Cam = { x: 0, y: 0, s: 1 };
   let props: Record<string, PropState> = {};
   const keys = rows.map(([t, change, things = {}]): Key => {
-    cat = { ...cat, ...change };
+    // A tail set by hand follows those headings instead of its resting curve.
+    cat = { ...cat, ...(change.t0 !== undefined && change.tk === undefined ? { tk: 1 } : {}), ...change };
     props = { ...props };
     for (const [name, p] of Object.entries(things)) {
       if (name === 'cam') cam = { ...cam, ...(p as Partial<Cam>) };
@@ -365,7 +366,7 @@ const table = {
     [0.6, { x: 34, y: 62, h: 1.25, w: 0.8, turn: 0.9, step: 0.6, ...wide, ...TAIL.flat }, { pawOut: { x: 48, y: 136, r: -20 } }],
     [1.1, { y: 0, x: 4, h: 0.66, w: 0, step: 1, earL: 50, earR: 10, tilt: 9, ...soft }, { stack: { v: 1 }, pawOut: null }],
     [1.7, { h: 1.05, step: 0, tilt: -6, ...keen, pupil: 0.8, ...up, py: -0.8 }, { stack: { v: 0.8 } }],
-    [2.6, { x: 100, y: 133, turn: 0, tilt: 0, rot: 2, h: 1.1, ...rest, ...TAIL.flag }, { stack: { v: 0.3 } }],
+    [2.6, { x: 100, y: 133, turn: 0, tilt: 0, rot: 2, h: 1.04, ...rest, ...TAIL.flag }, { stack: { v: 0.3 }, cam: { s: 0.9, x: 24 } }],
     [3.1, { ...glad, edge: 0.6, rot: 0 }],
   ], { then: 'hold', sound: [[0.5, 'rustle'], [2.4, 'chime']] }],
 
@@ -608,11 +609,11 @@ const table = {
     [2.6, { ...loaf, x: -52, tilt: -8 }, { pal: { ...loaf, flip: 1, x: 44, y: 0, tilt: 9 } }],
   ], { then: 'hold', sound: [[0.3, 'steps'], [2, 'chirp']] }],
   P4: ['ROOM', 4, [
-    [0, { x: -42, flip: -1, lean: -18, ...soft, turn: 0 }, { pal: { x: 42, lean: -18, ...soft, turn: 0 } }],
+    [0, { x: -56, flip: -1, lean: -14, ...soft, turn: 0 }, { pal: { x: 56, lean: -14, ...soft, turn: 0 } }],
     [0.8, { turn: -1.2, tilt: -12, hx: -6, hy: -6 }, { pal: { h: 0.9 }, tongue: { x: 24, y: -8, h: 1, r: 30 } }],
     [1.3, { hy: -14 }, { pal: { h: 0.86, hy: 6 }, tongue: { o: 0 } }],
     [2.1, { hy: -4 }, { pal: { h: 0.8, ...shut } }],
-    [3, { hy: 2, tilt: -8, turn: -0.6 }, { pal: { h: 0.62, hx: -16, tilt: -14, ...glad } }],
+    [3, { hy: 2, tilt: -8, turn: -0.6 }, { pal: { h: 0.62, hx: -14, x: 62, tilt: -14, ...glad } }],
     [3.6, { ...glad }],
   ], { then: 'hold', sound: [[1.5, 'purr']] }],
   P5: ['DOORWAY', 5, [
