@@ -97,7 +97,7 @@ export function WeatherCard({ after, night }: { after: (id: SceneId) => void; ni
         <View style={styles.blob}><Sticker name={SKY[sky.weather]} size={42} /></View>
         <View style={{ flex: 1 }}><T k="lead">{words.name}{sky.temp !== undefined ? `, ${Math.round(sky.temp)}°`.replace('-', '−') : ''}</T><T k="small" c={SOFT}>{line}</T></View>
       </Row>
-      {acts.length > 0 && <Row gap={8} style={{ marginTop: 11 }}>{acts.map(([l, go]) => <Btn key={l} small kind="soft" label={l} onPress={go} style={{ flex: 1 }} />)}</Row>}
+      {acts.length > 0 && <Row gap={8} style={{ marginTop: 11 }}>{acts.map(([l, go]) => <Btn key={l} small kind="soft" label={l} onPress={go} style={{ flexGrow: 1 }} />)}</Row>}
       {!asked && (
         <View style={styles.ask}>
           <T k="small">Her weather can follow the weather where you are. billi uses a rough area, about 11 km wide, and doesn’t keep it.</T>

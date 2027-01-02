@@ -64,7 +64,7 @@ function AtHome({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView ref={page} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 30 }}>
         <View style={{ height: high }}>
-          <Stage director={director} set="ROOM" look={look} cast={cast} width={width} height={high} floor={78} zoom={ZOOM[cast.stage] * 0.94} clear={top + 78} far={distanceOf(s)} active={active} follow />
+          <Stage director={director} set="ROOM" look={{ ...look, bare: true }} cast={cast} width={width} height={high} floor={78} zoom={ZOOM[cast.stage] * 0.94} clear={top + 78} far={distanceOf(s)} active={active} follow />
           <Touch director={director} label={`Pet ${name}`} style={{ position: 'absolute', left: width * 0.2, right: width * 0.24, bottom: 50, height: high * 0.56 }} />
           <View pointerEvents="box-none" style={[styles.head, { top: top + 2, left: 8 + side, right: 8 + side }]}>
             <StickerBtn name={look.night && sky.weather === 'clear' ? 'moon' : SKY[sky.weather]} label="Her weather" words={sky.temp !== undefined ? `${Math.round(sky.temp)}°`.replace('-', '−') : undefined} over size={48} tilt={-4} onPress={() => page.current?.scrollTo({ y: cards.current - 20, animated: true })} style={{ width: 62 }} />

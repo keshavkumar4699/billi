@@ -294,7 +294,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
               <Cover book={book} width={29} style={{ transform: [{ rotate: '-4deg' }] }} />
               <View style={{ flex: 1 }}>
                 <Row gap={4}><T k="lead" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{book.title}</T><Icon name="down" size={15} width={3} color={W.soft} /></Row>
-                <T k="small" c={W.soft} numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18 }}>{ended ? `${title}, finished` : `${title}, ${beat + 1} of ${beats.length}`}</T>
+                <Row gap={6}><T k="small" c={W.soft} numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18, flexShrink: 1 }}>{title}</T><T k="small" c={W.soft} numberOfLines={1} style={{ fontSize: 13.5, lineHeight: 18, fontFamily: F.semi, flexShrink: 0 }}>{ended ? 'Finished' : `${beat + 1} of ${beats.length}`}</T></Row>
               </View>
             </Row>
           </Pressable>

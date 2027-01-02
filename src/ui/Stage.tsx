@@ -83,7 +83,7 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   const shown = aim ? `${(aim - wide / 2).toFixed(1)}${view.slice(view.indexOf(' '))}` : view, frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
-  const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night, look.plain]);
+  const scenery = useMemo(() => setArt(place, look), [place, look.weather, look.night, look.plain, look.bare]);
   const now = compose(frame, cast, at, director.scene ?? undefined), art = useKept(now.art), top = useKept(now.top);
   const cam = camera(frame.cam), away = far > 0 && place === set ? `translate(${((place === 'PAGE' ? -34 : 84) * far).toFixed(1)} ${(place === 'PAGE' ? 0 : -15 * far).toFixed(1)}) scale(${(1 - 0.17 * far).toFixed(3)})` : undefined;
   const rain = useKept(place === 'ROOM' && look.weather === 'rain' && !look.night && !look.plain ? windowRain(at) : NONE);

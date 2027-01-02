@@ -11,7 +11,7 @@ export async function raster(ref: RefObject<Svg | null>, width: number, height: 
     if (!on) return null;
     const svg = on.cloneNode(true) as SVGSVGElement, style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', String(width)); svg.setAttribute('height', String(height));
-    style.textContent = await faces(new Set([...svg.querySelectorAll('text')].map((t) => t.getAttribute('font-family') ?? '')));
+    style.textContent = await faces(new Set([...svg.querySelectorAll('text')].map((t) => (t.style.fontFamily || t.getAttribute('font-family') || '').replace(/["']/g, ''))));
     svg.insertBefore(style, svg.firstChild);
     const img = new window.Image(), canvas = document.createElement('canvas');
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;

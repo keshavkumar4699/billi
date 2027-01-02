@@ -2,30 +2,35 @@ import { C } from '../theme.ts';
 import { dot, fill, group, type Art } from './draw.ts';
 
 /**
- * The wordmark: "billi" with a cat sitting in the middle of it. The two l's
- * are her, with ears on top and the thin line between her front legs. The
- * i dots are the glow in her belly. Letters come from Baloo 2 ExtraBold.
+ * The wordmark: "billi", cut out of paper with scissors, so no side is quite straight and no two letters are the same.
+ * The two l's are her, with her ears, her collar and the tag from the story. The gap between them is the line between
+ * her front legs. The i dots are the light in her belly.
  */
-const B = 'M322 501Q388 501 442 472Q496 443 527.5 386Q559 329 559 245Q559 162 525.5 103.5Q492 45 431 14.5Q370 -16 288 -16Q222 -16 176 0Q130 16 98 38Q77 53 65.5 73Q54 93 54 118V430H223V133Q234 127 249.5 122.5Q265 118 286 118Q331 118 358 150.5Q385 183 385 245Q385 309 359.5 338.5Q334 368 290 368Q260 368 237 357Q214 346 197 333V470Q220 482 252 491.5Q284 501 322 501ZM224 389H54V652Q65 655 85.5 658Q106 661 130 661Q180 661 202 644.5Q224 628 224 581Z';
-const I = 'M56 257H226V1Q215 -2 194.5 -5Q174 -8 150 -8Q101 -8 78.5 9Q56 26 56 72ZM226 211H56V484Q67 487 87.5 490Q108 493 132 493Q182 493 204 476.5Q226 460 226 413Z';
-const L = 'M57 72Q57 26 79.5 9Q102 -8 151 -8Q175 -8 195.5 -5Q216 -2 227 1V580Q176 614 74 756Q50 774 42 744Q38 650 57 510Z';
-const EAR = 'M64 708Q62 640 76 574Q120 594 170 586Q112 636 64 708Z';
-const AT = { i: 584, l: 862, l2: 1068, i2: 1344 };
+const B = 'M50 6L63 668L229 655L223 470C262 496 303 505 345 499C474 484 556 388 556 247C556 92 450 -16 303 -14C205 -12 118 -4 50 6ZM222 146C242 132 264 125 288 126C345 129 384 172 384 243C384 314 350 360 297 363C268 365 243 353 224 330Z';
+const I = ['M62 478L230 491L223 -2L50 7Z', 'M54 490L226 480L232 5L58 -6Z'];
+const L = ['M52 2L46 566L60 776L168 622L231 612L227 -5Z', 'M53 612L112 620L230 786L236 560L229 4L57 -4Z'];
+const EAR = ['M78 706L70 604L146 612Z', 'M210 714L139 610L214 600Z'];
+const COLLAR = 'M906 372L1304 384L1302 332L909 318Z', TAG = 'M1070 318L1144 320L1142 236C1130 220 1086 218 1073 234Z', MARKS = 'M1086 288L1128 289L1128 280L1086 279ZM1086 266L1120 267L1120 258L1086 257Z';
+const AT = { i: [584, 1344], l: [862, 1068] }, LAMP: [number, number][] = [[143, 636], [143, 632]], EYE: [number, number][] = [[146, 494], [140, 497]];
 
-export type LogoLook = { ink?: string; /** Below about 90 points wide her eyes would be specks. */ eyes?: boolean; glow?: [outer: string, inner: string] };
-export const LOGO_VIEW = '54 50 1524 812', LOGO_RATIO = 812 / 1524;
+export type LogoLook = { ink?: string; /** Below about 90 points wide, her eyes and the writing on her tag would be specks. */ eyes?: boolean; glow?: [outer: string, inner: string] };
+export const LOGO_VIEW = '46 50 1536 810', LOGO_RATIO = 810 / 1536;
+
+const upright = (art: Art): Art => [group(art, 'translate(0 840) scale(1 -1)')];
+const both = (at: number[], art: (n: number) => Art): Art => at.map((x, n) => group(art(n), `translate(${x} 0)`));
 
 export function logoArt({ ink = C.ink, eyes = true, glow = [C.amber[1], C.amber[0]] }: LogoLook = {}): Art {
-  const i = (x: number) => group([fill(I, ink), dot(141, 634, 92, glow[0]), dot(141, 634, 58, glow[1])], `translate(${x} 0)`);
-  const l = (x: number, flip: boolean) => group([
-    fill(L, ink), fill(EAR, C.orange), eyes ? { k: 'c', x: 152, y: 446, r: 34, s: C.mustard, w: 16 } : null,
-  ], flip ? `translate(${x + 284} 0) scale(-1 1)` : `translate(${x} 0)`);
-  return [group([fill(B, ink), i(AT.i), l(AT.l, false), l(AT.l2, true), i(AT.i2)], 'translate(0 840) scale(1 -1)')];
+  return upright([
+    fill(B, ink), ...both(AT.i, (n) => [fill(I[n], ink), dot(...LAMP[n], 92, glow[0]), dot(...LAMP[n], 57, glow[1])]),
+    ...both(AT.l, (n) => [fill(L[n], ink), fill(EAR[n], C.orange), eyes ? dot(...EYE[n], 47, C.mustard) : null, eyes ? dot(...EYE[n], 21, C.ink) : null]),
+    fill(COLLAR, C.collar), fill(TAG, C.brass), eyes ? fill(MARKS, '#87652A') : null,
+  ]);
 }
 
 /** The same mark for printing in one colour: what is solid, and what is cut out of it. White keeps, black cuts. */
 export function logoShapes(): { solid: Art; holes: Art } {
-  const put = (c: Art, flipAt?: number, x = 0) => group(c, flipAt === undefined ? `translate(${x} 0)` : `translate(${flipAt + 284} 0) scale(-1 1)`), up = (c: Art): Art => [group(c, 'translate(0 840) scale(1 -1)')];
-  const i = [fill(I, '#fff'), dot(141, 634, 92, '#fff')], l = [fill(L, '#fff')], cut: Art = [fill(EAR, '#000'), { k: 'c', x: 152, y: 446, r: 34, s: '#000', w: 16 }];
-  return { solid: up([fill(B, '#fff'), put(i, undefined, AT.i), put(l, undefined, AT.l), put(l, AT.l2), put(i, undefined, AT.i2)]), holes: up([put(cut, undefined, AT.l), put(cut, AT.l2)]) };
+  return {
+    solid: upright([fill(B, '#fff'), ...both(AT.i, (n) => [fill(I[n], '#fff'), dot(...LAMP[n], 92, '#fff')]), ...both(AT.l, (n) => [fill(L[n], '#fff')])]),
+    holes: upright([...both(AT.l, (n) => [fill(EAR[n], '#000'), dot(...EYE[n], 47, '#000'), dot(...EYE[n], 21, '#fff')]), fill(COLLAR, '#000'), fill('M1054 330L1160 332L1158 228C1140 202 1076 200 1057 226Z', '#000'), fill(TAG, '#fff')]),
+  };
 }

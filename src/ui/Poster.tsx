@@ -25,7 +25,7 @@ export const BadgePoster = forwardRef<Svg, { days: number; width: number }>(func
     const scale = [3.6, 3.15, 2.8][cast.stage];
     return [
       ...raysArt(540, 500, 1100, '#F6BA48'), dot(540, 512, 424, '#C27F10'), dot(540, 500, 424, C.white), dot(540, 500, 396, C.cream), dot(540, 500, 300, C.amber[2]), oval(540, 800, 250, 26, '#E3B36A'),
-      group(compose(stillFrame('E5'), cast, 0, 'E5').art, `translate(${540 - 28 * scale} 800) scale(${scale})`), group(logoArt(), 'translate(432 1206) scale(0.132)'),
+      group(compose(stillFrame('E5'), cast, 0, 'E5').art, `translate(${540 - 28 * scale} 800) scale(${scale})`), group(logoArt({ glow: ['#FBE0A0', C.white] }), 'translate(432 1206) scale(0.132)'),
     ];
   }, [cast]);
   return (

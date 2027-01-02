@@ -92,7 +92,10 @@ describe('6.4 Long streaks earn badges', () => {
   it.each([6, 99, 199])('the day after day %i', async (streak) => {
     const a = await open({ state: at(8, { care: { beatsToday: 19, streak, bestStreak: streak } }) }); await a.later(8000); await a.tap(/Open it\.$/); await a.later(500); await a.tap('Thank her'); await a.later(900); if (!(await a.button('Keep it').count())) await a.tap(/Open it\.$/); await a.later(400); await a.plays('E5'); await a.sees('New badge', String(streak + 1));
     // It can be shared as a picture.
-    const [file] = await Promise.all([a.page.waitForEvent('download'), a.tap('Share the picture')]); expect(file.suggestedFilename()).toBe(`billi ${streak + 1} days.png`); await a.tap('Keep it'); await a.later(600); await a.tab('Profile'); expect(await a.button(`${streak + 1}-day badge, earned`).count()).toBe(1); await a.close();
+    const packed: string[] = []; a.page.on('request', (r) => { const f = /(\w+?)\.[0-9a-f]+\.ttf/.exec(r.url()); if (f) packed.push(f[1]); });
+    const [file] = await Promise.all([a.page.waitForEvent('download'), a.tap('Share the picture')]); expect(file.suggestedFilename()).toBe(`billi ${streak + 1} days.png`);
+    // The picture is drawn in billi’s own letters, which have to travel inside it.
+    expect([...new Set(packed)].sort()).toEqual(['FrauncesSoft_700Bold', 'Rubik_600SemiBold', 'Rubik_700Bold']); await a.tap('Keep it'); await a.later(600); await a.tab('Profile'); expect(await a.button(`${streak + 1}-day badge, earned`).count()).toBe(1); await a.close();
   });
 });
 

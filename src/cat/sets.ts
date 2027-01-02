@@ -9,6 +9,8 @@ export type SetLook = {
   weather: Weather; night: boolean;
   /** Leaves the window and the picture out, where a page title goes. */
   plain?: boolean;
+  /** Leaves the pictures out, where buttons hang on the wall. */
+  bare?: boolean;
 };
 
 const box = (x0: number, y0: number, x1: number, y1: number, f: string, o?: number) => fill(`M${x0} ${-y0}L${x1} ${-y0}L${x1} ${-y1}L${x0} ${-y1}Z`, f, o);
@@ -156,7 +158,7 @@ const daylight = (x: number, w: number, look: SetLook): Art => (look.night || lo
 function room(look: SetLook): Art {
   return [
     ...walls(look, 1),
-    ...(look.plain ? [] : [...windowArt(-246, 148, 108, 150, look), ...curtains(-246, 148, 108, 150, look), ...daylight(-216, 108, look), ...pictures(178, look.night), ...garland(470, 38, look.night), ...armchair(-212, look.night), ...lowShelf(132, look.night), group(corners(look.night))]),
+    ...(look.plain ? [] : [...windowArt(-246, 148, 108, 150, look), ...curtains(-246, 148, 108, 150, look), ...daylight(-216, 108, look), ...(look.bare ? [] : pictures(178, look.night)), ...garland(470, 38, look.night), ...armchair(-212, look.night), ...lowShelf(132, look.night), group(corners(look.night))]),
     ...rug(look.night),
   ];
 }
