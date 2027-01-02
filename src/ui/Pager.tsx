@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { StickerName } from '../cat/stickers';
 import { TABS, touch, useNav } from '../state/nav';
-import { finger, quicker } from './finger';
+import { finger, quicker, sideways, useClaim } from './finger';
 import { useBox } from './frame';
 import { Badge, Edge } from './kit';
 import { Face, Sticker } from './Sticker';
@@ -41,7 +41,7 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     const f = finger();
     return PanResponder.create({
       onStartShouldSetPanResponderCapture: (e) => { touch.moved = false; return f.down(e); },
-      onMoveShouldSetPanResponder: (_, g) => !touch.sideways && Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onMoveShouldSetPanResponder: (_, g) => !touch.sideways && sideways(g.dx, g.dy, 14),
       onPanResponderGrant: () => { touch.moved = true; x.stopAnimation(); },
       onPanResponderMove: (_, g) => {
         const at = useNav.getState().tab, end = (at === 0 && g.dx > 0) || (at === TABS.length - 1 && g.dx < 0);
@@ -52,15 +52,17 @@ export function Pager({ pages, alerts }: { pages: ((active: boolean) => ReactNod
     });
   }, [x]);
 
-  // A browser sends a click after a drag. That click isn't a tap.
+  useClaim(host);
+  // A browser sends a click after a drag or a long press. That click isn't a tap, wherever it lands by then.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const el = host.current as unknown as HTMLElement;
     const stop = (e: Event) => { if (touch.moved) { e.stopPropagation(); e.preventDefault(); touch.moved = false; } };
     // Focus can push a row sideways, even one that isn't meant to scroll.
     const straight = () => { if (el.scrollLeft) el.scrollLeft = 0; };
-    el.addEventListener('click', stop, true); el.addEventListener('scroll', straight);
-    return () => { el.removeEventListener('click', stop, true); el.removeEventListener('scroll', straight); };
+    const fresh = () => { touch.moved = false; };
+    window.addEventListener('pointerdown', fresh, true); window.addEventListener('click', stop, true); el.addEventListener('scroll', straight);
+    return () => { window.removeEventListener('pointerdown', fresh, true); window.removeEventListener('click', stop, true); el.removeEventListener('scroll', straight); };
   }, []);
   // Keys must not reach the pages beside this one, or any page under an open screen.
   useEffect(() => {

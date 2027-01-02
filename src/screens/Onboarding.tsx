@@ -15,7 +15,7 @@ import { useNav } from '../state/nav';
 import { C, F } from '../theme';
 import { useDirector, useStill } from '../ui/cast';
 import { Cover } from '../ui/Cover';
-import { finger, quicker } from '../ui/finger';
+import { finger, quicker, useClaim } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Grain } from '../ui/Grain';
 import { Icon } from '../ui/icons';
@@ -176,6 +176,7 @@ export function Onboarding() {
   // ---------------------------------------------------------------- turning a page by hand
   const host = useRef<ComponentRef<typeof View>>(null), api = useRef({ turn, go, step });
   api.current = { turn, go, step };
+  useClaim(host, step === 'read');
   const pan = useMemo(() => { const f = finger(); return PanResponder.create({
     onStartShouldSetPanResponderCapture: f.down,
     onMoveShouldSetPanResponder: (_, g) => api.current.step === 'read' && Math.abs(g.dy) > 9 && Math.abs(g.dy) > Math.abs(g.dx),

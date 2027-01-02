@@ -22,14 +22,14 @@ const epub = (more: Record<string, string> = {}) => zip({
   ...more,
 });
 
-describe('reading a file', () => {
+describe('14.1 EPUB, Word and text files are read directly', () => {
   it('reads an EPUB in order, with names, and leaves out the cover and contents', () => {
     const b = readBook(epub(), 'clock.epub');
     expect([b.title, b.author]).toEqual(['The Clock & the Cat', 'R. Nair']);
     expect(b.chapters.map((c) => c.title)).toEqual(['Chapter 1: The Clock', 'The Second Morning']);
     expect(b.chapters[0].paragraphs).toEqual([para, '“Who’s there?” said the cat.']);
   });
-  it('says so when a book is locked', () => {
+  it('14.4 says so when a book is locked', () => {
     expect(why(() => readBook(epub({ 'META-INF/encryption.xml': '<EncryptedData><CipherReference URI="OEBPS/text/one.xhtml"/></EncryptedData>' }), 'x.epub'))).toBe('locked');
     expect(why(() => readBook(epub({ 'META-INF/encryption.xml': '<EncryptedData><CipherReference URI="OEBPS/fonts/a.otf"/></EncryptedData>' }), 'x.epub'))).toBe('nothing');
   });
@@ -66,20 +66,20 @@ describe('reading a file', () => {
     const b = readBook(strToU8('# Two songs\n\nPiping down the valleys wild,\nPiping songs of pleasant glee,\n\nOn a cloud I saw a child,\nAnd he laughing said to me:'), 'songs.md');
     expect(b.chapters[0]).toMatchObject({ title: 'Two songs', verse: true });
   });
-  it('explains PDFs, Kindle files, empty files and others', () => {
+  it('14.4 explains PDFs, Kindle files, empty files and others', () => {
     expect(why(() => readBook(strToU8('%PDF-1.7'), 'a.pdf'))).toBe('pdf');
     expect(why(() => readBook(strToU8('x'), 'a.azw3'))).toBe('kindle');
     expect(why(() => readBook(strToU8('   '), 'a.txt'))).toBe('empty');
     expect(why(() => readBook(strToU8('x'), 'a.mp3'))).toBe('format');
     expect(why(() => readBook(strToU8('PK broken'), 'a.epub'))).toBe('broken');
   });
-  it('gives the same file the same name', () => {
+  it('14.8 knows a file it has seen before', () => {
     expect(bookId(strToU8(para))).toBe(bookId(strToU8(para)));
     expect(bookId(strToU8(para))).not.toBe(bookId(strToU8(`${para}.`)));
   });
 });
 
-describe('grouping by sentence numbers', () => {
+describe('14.5 Sentences go out with numbers, and only numbers come back', () => {
   const raw = { title: 'One', paragraphs: [para, '“Who’s there?” said the cat. Nobody answered. The door was open.'] };
   const list = numberSentences(raw);
   it('numbers every sentence once', () => { expect(list.map((s) => s.n)).toEqual([1, 2, 3, 4, 5]); });
@@ -89,7 +89,7 @@ describe('grouping by sentence numbers', () => {
     expect(sameWords(raw.paragraphs, groupsToBeats(list, g))).toBe(true);
     expect(toChapter(raw, g).beats).toHaveLength(2);
   });
-  it('rejects answers that skip, repeat, reorder or stop early, and splits on the phone instead', () => {
+  it('14.7 rejects answers that skip, repeat, reorder or stop early, and splits on the phone instead', () => {
     const m = (...s: number[][]) => s.map((sentences) => ({ sentences, mood: 'calm' as const, quote: false }));
     for (const bad of [m([1, 2], [4, 5]), m([1, 2], [2, 3], [4, 5]), m([2, 1], [3, 4, 5]), m([1, 2, 3]), m([1, 2, 3, 4, 5, 6]), m([], [1, 2, 3, 4, 5])]) {
       expect(problemWith(bad, 5)).not.toBeNull();

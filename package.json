@@ -34,6 +34,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
+    "playwright-core": "1.63.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
@@ -43,6 +44,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "vitest run",
+    "test:screens": "vitest run -c vitest.screens.config.ts",
     "typecheck": "tsc --noEmit",
     "icons": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-icons.ts",
     "notices": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-notice-pictures.ts",

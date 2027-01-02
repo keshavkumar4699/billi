@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterToBeats, sameWords, sentences, typography } from './split';
 
-describe('sentences', () => {
+describe('4.1 It knows where a sentence ends', () => {
   it('keeps abbreviations and initials together', () => {
     expect(sentences('Mr. Hood met Dr. Brown at 9 a.m. sharp. G. K. Chesterton wrote it.')).toEqual([
       'Mr. Hood met Dr. Brown at 9 a.m. sharp.', 'G. K. Chesterton wrote it.',
@@ -18,7 +18,7 @@ describe('sentences', () => {
   });
 });
 
-describe('beats', () => {
+describe('14.7 The author’s words stay as they are', () => {
   const paragraphs = [
     'It was late. The rain had stopped. She sat by the door. Nobody came. The lamp was still lit.',
     '"Are you there?" she said.',

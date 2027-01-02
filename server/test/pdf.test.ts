@@ -17,7 +17,7 @@ const novel = [
 ];
 const why = async (bytes: Uint8Array) => { try { await readPdf(bytes); } catch (e) { return (e as BookError).why; } return 'nothing'; };
 
-describe('reading a PDF', () => {
+describe('14.3 PDFs are read on the server, as text in chapters', () => {
   it('puts paragraphs and chapters back together', async () => {
     const b = await readPdf(paper(novel, '/Title (The Lamp on Gull Street) /Author (A. Tester)'));
     assert.deepEqual([b.title, b.author], ['The Lamp on Gull Street', 'A. Tester']);
@@ -31,7 +31,7 @@ describe('reading a PDF', () => {
     const b = await readPdf(paper(novel, '', [['One: The Lamp', 0], ['Two: The Cat', 3]]));
     assert.deepEqual(b.chapters.map((c) => c.title), ['One: The Lamp', 'Two: The Cat']);
   });
-  it('explains scans, damaged files and other things', async () => {
+  it('14.4 explains scans, damaged files and other things', async () => {
     assert.equal(await why(paper([[], [], [[60, 500, 10, 'page 3']]])), 'empty');
     assert.equal(await why(new TextEncoder().encode('%PDF-1.7 nothing here')), 'broken');
   });

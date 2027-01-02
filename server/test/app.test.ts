@@ -18,7 +18,7 @@ async function up(p: Partial<Parts> = {}) {
 }
 const ask = { title: 'One', sentences: ['First.', 'Second.', 'Third.'], paragraphs: [0, 0, 1] };
 
-describe('the server', () => {
+describe('14.5 The server turns a chapter into beats', () => {
   it('answers with beats', async () => {
     const call = await up(), r = await call('/beats', ask);
     assert.equal(r.status, 200);
@@ -40,7 +40,7 @@ describe('the server', () => {
     const r = await call('/pdf', 'x'); assert.equal(r.status, 422); assert.deepEqual(await r.json(), { why: 'empty' });
     assert.equal((await call('/beats', ask)).status, 503);
   });
-  it('logs how much was read, and never what', async () => {
+  it('17.4 logs how much was read, and never what', async () => {
     const lines: string[] = [], call = await up({ log: (l) => lines.push(l) });
     await call('/beats', { title: 'Secret title', sentences: ['A private sentence.'] });
     assert.match(lines[0], /1 sentences, 1 beats/); assert.ok(!/Secret|private/.test(lines.join()));

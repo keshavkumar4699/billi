@@ -12,7 +12,7 @@ const film = (d: Director, to: number, acts: [number, () => void][] = []) => {
   return out;
 };
 
-describe('from drawing to drawing', () => {
+describe('15.8 She moves from drawing to drawing without a jump', () => {
   it('never turns her thin as a stick', () => {
     for (const id of SCENE_IDS) {
       const d = new Director(homeFrame(), false), around = () => { return Math.max(...SCENES[id].path.map((k) => widthOf(k.cat))); };

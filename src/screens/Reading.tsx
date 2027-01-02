@@ -13,7 +13,7 @@ import type { Kept, Span } from '../state/types';
 import { C, F, WORLD } from '../theme';
 import { useCast, useDirector, useLook, useStill } from '../ui/cast';
 import { Cover } from '../ui/Cover';
-import { finger, quicker } from '../ui/finger';
+import { finger, quicker, useClaim } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { Touch, hello, useBedtime, useLow, useMeals } from '../ui/Her';
 import { Icon } from '../ui/icons';
@@ -216,6 +216,8 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
   const note = () => openSheet(<NoteSheet text={source} at={mark ? { ...at, beat: mark.b0 } : at} span={mark ? { b0: mark.b0, w0: mark.w0, b1: mark.b1, w1: mark.w1 } : undefined} done={() => setMark(null)} />, { sticker: 'note' });
   const share = () => { store().keep('share', mark ? { ...at, beat: mark.b0 } : at, source); void shareText(quoteText(source, book.title, book.author)); setMark(null); };
   const more = useCallback(() => openSheet(<MoreOptions book={book} text={text} chapter={chapter} beat={beat} />, { sticker: 'more' }), [book, text, chapter, beat]);
+  /** The finger is still down when these open, so lifting it mustn't count as a tap. */
+  const held = useCallback(() => { touch.moved = true; more(); }, [more]);
 
   const colour = useCallback((w: number) => {
     if (mark && inSpan(mark, beat, w)) return C.amber[1];
@@ -233,6 +235,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
     setMark({ b0: beat, w0: w, b1: beat, w1: w, a: [beat, w] });
   }, [beat, more, store]);
   useHold(host, onHold);
+  useClaim(host, true);
 
   // ------------------------------------------------ hints, one at a time
   const ears = height - ground - FEET - tall, roomy = headTop + 16 + drop + textH < ears - 40;
@@ -248,7 +251,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
 
   return (
     <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
-      <Pressable style={StyleSheet.absoluteFill} onLongPress={more} delayLongPress={430} accessible={false} />
+      <Pressable style={StyleSheet.absoluteFill} onLongPress={held} delayLongPress={430} accessible={false} />
 
       {/* ---------------------------------------------- her corner of the room */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: ground }}>
@@ -271,7 +274,7 @@ function Reader({ book, text, active, director, cast }: { book: BookMeta; text: 
             <>
               {lead && <T k="head" c="#9A5B0A" style={{ marginBottom: 12 }}>{title}</T>}
               {quote && <View style={{ height: 34 }}><Text66 /></View>}
-              <Words text={here.text} size={size} mark={colour} onWord={onWord} onHold={onHold} onBlank={more} />
+              <Words text={here.text} size={size} mark={colour} onWord={onWord} onHold={onHold} onBlank={held} />
             </>
           ) : <ChapterEnd book={book} text={text} chapter={chapter} finished={finished} />}
         </Animated.View>

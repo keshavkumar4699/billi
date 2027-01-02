@@ -24,8 +24,28 @@ function fake(reply: (from: number, to: number, text: string, call: number) => R
 const done = (beats: Group[]): Reply => ({ stop_reason: 'end_turn', beats });
 const chapter = (n: number, per = 4) => ({ title: 'One', sentences: range(1, n).map((i) => `Sentence number ${i} is here.`), paragraphs: range(0, n - 1).map((i) => Math.floor(i / per)) });
 
-describe('grouping a chapter', () => {
-  it('sends numbers and paragraphs, and asks the right model for the right shape', async () => {
+describe('14.6 The model gets the document’s instruction, and answers in the document’s form', () => {
+  const words = 'Group these numbered sentences into beats of 1 to 3 sentences, each a complete thought. Keep a memorable quote in one beat, even if it runs longer. For each beat, give the cat\'s mood: calm, curious, happy, sad, tense, scared, inspired or sleepy. Judge only from the text so far, to avoid spoilers. Return sentence numbers, never rewritten text.';
+  it('word for word', async () => {
+    const { claude, asked } = fake((a, b) => done(good(a, b)));
+    await chapterToGroups(claude, chapter(4));
+    assert.ok((asked[0].body.system as string).includes(words));
+  });
+  it('a list of beats, each with its sentence numbers, a mood and whether it is a quote', async () => {
+    const answer = { beats: [{ sentences: [1], mood: 'curious', quote: false }, { sentences: [2, 3, 4, 5], mood: 'inspired', quote: true }] };
+    const { claude, asked } = fake(() => done(answer.beats as Group[]));
+    const { beats } = await chapterToGroups(claude, chapter(5));
+    assert.deepEqual(beats, answer.beats);
+    const format = asked[0].body.output_config!.format as { type: string; schema: { properties: { beats: { items: { required: string[]; properties: { mood: { enum: string[] } } } } } } };
+    assert.equal(format.type, 'json_schema');
+    const beat = format.schema.properties.beats.items;
+    assert.deepEqual([...beat.required].sort(), ['mood', 'quote', 'sentences']);
+    assert.deepEqual([...beat.properties.mood.enum].sort(), ['calm', 'curious', 'happy', 'inspired', 'sad', 'scared', 'sleepy', 'tense']);
+  });
+});
+
+describe('14.7 Code checks that every sentence comes back once, in order', () => {
+  it('14.5 sends numbered sentences, and asks the right model for the right shape', async () => {
     const { claude, asked } = fake((a, b) => done(good(a, b)));
     const { beats, use } = await chapterToGroups(claude, chapter(6, 3));
     assert.equal(problemWith(beats, 6), null);

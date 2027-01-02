@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, AppState, PanResponder, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LIBRARY, findBook } from '../books/library';
 import { needMs, rowCounter } from '../books/pace';
@@ -9,7 +9,7 @@ import { play } from '../services/sound';
 import { touch, useNav } from '../state/nav';
 import { C, F, WORLD } from '../theme';
 import { useStill } from '../ui/cast';
-import { finger, quicker } from '../ui/finger';
+import { finger, quicker, useClaim } from '../ui/finger';
 import { useBox } from '../ui/frame';
 import { IconBtn, Place, Row, StickerBtn, T } from '../ui/kit';
 import { openSheet, useOver } from '../ui/sheet';
@@ -73,8 +73,9 @@ function Printed({ book, text }: { book: BookMeta; text: BookText }) {
     }
     if (dir > 0 || still) { setChapter(c); setBeat(next); } else setTimeout(() => { setChapter(c); setBeat(next); }, 240);
   };
-  const api = useRef({ turn });
+  const api = useRef({ turn }), host = useRef<ComponentRef<typeof View>>(null);
   api.current.turn = turn;
+  useClaim(host, true);
   const pan = useMemo(() => {
     const f = finger(), back = () => Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
     return PanResponder.create({
@@ -121,7 +122,7 @@ function Printed({ book, text }: { book: BookMeta; text: BookText }) {
 
   const sheet = { book, width: paperW, height: paperH, size, line, came };
   return (
-    <View style={{ flex: 1 }} {...pan.panHandlers}>
+    <View ref={host} style={[{ flex: 1 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]} {...pan.panHandlers}>
       <Row gap={2} style={{ marginTop: top, height: HEAD, paddingHorizontal: 8 + side }}>
         <IconBtn name="close" label="Back to beats" bg="rgba(255,254,248,0.75)" onPress={() => useNav.getState().hide()} />
         <View style={{ flex: 1 }}><T k="lead" center numberOfLines={1} style={{ fontSize: 16 }}>{book.title}</T></View>

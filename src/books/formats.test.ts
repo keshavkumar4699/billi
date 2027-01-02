@@ -14,7 +14,7 @@ const page = (title: string, from: number, n: number) => `<h2>${title}</h2>${Arr
 const html = `<html><head><guide><reference type="toc" filepos=00001/></guide></head><body>${page('Chapter 1', 1, 30)}<mbp:pagebreak/>${page('Chapter 2', 31, 30)}<mbp:pagebreak/><h2>Contents</h2><p>Chapter 1</p><p>Chapter 2</p></body></html>`;
 const story = [['Chapter 1', ...Array.from({ length: 30 }, (_, i) => para(1 + i))], ['Chapter 2', ...Array.from({ length: 30 }, (_, i) => para(31 + i))]];
 
-describe('1.14 Other e-book formats are turned into text first', () => {
+describe('14.2 Other e-book formats are turned into text first', () => {
   // Made with Calibre from the opening of a book in the public domain.
   const book = sample('epub');
   it('opens the sample EPUB', () => {
@@ -42,7 +42,7 @@ describe('1.14 Other e-book formats are turned into text first', () => {
     const head = Uint8Array.from([0, 2, 0, 0, 0, 0, text.length >> 8, text.length & 255, 0, 1, 16, 0, 0, 0, 0, 0]);
     expect(readBook(palm('The_Lamp', 'TEXtREAd', [head, b]), 'lamp.pdb')).toMatchObject({ title: 'The Lamp', author: 'A. Tester', chapters: [{ title: 'Chapter One', paragraphs: [para(1), para(2)] }, { title: 'Chapter Two', paragraphs: [para(3)] }] });
   });
-  it('says so when a shop has locked the book, or when only a Kindle can open it', () => {
+  it('14.4 says so when a shop has locked the book, or when only a Kindle can open it', () => {
     expect(why(() => readBook(mobi(html, { lock: true }), 'bought.azw'))).toBe('locked');
     expect(why(() => readBook(strToU8('CONT\u0002\u0000 something else entirely'), 'new.kfx'))).toBe('kindle');
     expect(why(() => readBook(mobi(html).slice(0, 900), 'half.mobi'))).toBe('broken');

@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { fitSize, rowCounter } from './pace';
+import { fitSize, needMs, rowCounter } from './pace';
 
 const LONG = '“Do not confuse it,” replied the constable, “with those chance dynamite outbreaks from Russia or from Ireland, which are really the outbreaks of oppressed, if mistaken, men. This is a vast philosophic movement, consisting of an outer and an inner ring. You might even call the outer ring the laity and the inner ring the priesthood.';
 
-describe('fitting words on a page', () => {
+describe('4.3 A beat counts only when it was on screen long enough to read', () => {
+  it('never under a second, and longer for more words', () => {
+    expect(needMs('Oh.')).toBeGreaterThanOrEqual(1000);
+    const five = needMs('one two three four five'), fifty = needMs(Array.from({ length: 50 }, () => 'word').join(' '));
+    expect(fifty).toBeGreaterThan(five);
+    // Nobody reads faster than about 460 words a minute, and a slow reader isn’t held back.
+    expect((50 / fifty) * 60_000).toBeLessThanOrEqual(500); expect((50 / fifty) * 60_000).toBeGreaterThan(350);
+  });
+});
+
+describe('18.5 The words always fit their screen', () => {
   it('breaks lines where a browser breaks them', () => {
     expect([rowCounter(LONG, 312)(22), rowCounter(LONG, 342)(22)]).toEqual([13, 12]);
     expect(rowCounter('one\ntwo\n\nthree', 300)(20)).toBe(4);

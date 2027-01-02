@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dot, fill, group, keep, line, oval, words, type Art } from './draw';
+import { bend, dot, fill, group, keep, line, oval, words, type Art } from './draw';
 import { HOME } from './pose';
 import { idle } from './player';
 import { drawCat } from './puppet';
@@ -7,7 +7,7 @@ import { drawCat } from './puppet';
 const cat = (t: number) => drawCat('C2', idle(HOME, t, 1), { stage: 2, wear: ['scarf'] });
 const count = (a: Art, was: Art = []): number => a.reduce((n, x, i) => n + (!x || x === was[i] ? 0 : 1 + (x.k === 'g' ? count(x.c, (was[i] as typeof x | undefined)?.c) : 0)), 0);
 
-describe('drawing only what moved', () => {
+describe('15.3 Twelve drawings a second, and only what moved is drawn again', () => {
   it('gives back the same drawing when nothing moved', () => {
     const a = cat(1);
     expect(keep(a, cat(1))).toBe(a);
@@ -34,5 +34,13 @@ describe('drawing only what moved', () => {
     ];
     for (const art of now) { const all = [...art, ...was.slice(art.length)]; expect(keep(was, all)).not.toBe(was); expect(keep(was, all)).toEqual(all); }
     expect(keep(was, was.map((n) => n && { ...n }))).toBe(was);
+  });
+});
+
+describe('1.3 Bending a body keeps every point of the artwork', () => {
+  it('whatever digit a number starts with', () => {
+    const d = 'M90 -98.5C9 9.25 -9 -90 99 0L9.5 -9Z';
+    expect(bend(d, (x, y) => [x, y])).toBe(d);
+    expect(bend(d, (x, y) => [x + 1, y * 2])).toBe('M91 -197C10 18.5 -8 -180 100 0L10.5 -18Z');
   });
 });

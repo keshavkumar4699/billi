@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lookUp, roots } from './dictionary';
 
-describe('looking up a word', () => {
+describe('4.7 A tap on a word shows what it means', () => {
   it('finds the form in the dictionary', () => {
     expect(roots('daisies')).toContain('daisy');
     expect(roots('running')).toContain('run');

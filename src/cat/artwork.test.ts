@@ -42,7 +42,7 @@ function compare(id: CatId) {
   return { shape: same / either, color: color / both };
 }
 
-describe('the six cats match the artwork', () => {
+describe('1.3 The six cats look like the artwork', () => {
   it.each(CAT_IDS)('%s has the same outline and the same colours in the same places', (id) => {
     const m = compare(id);
     expect(m.shape, `outline of ${id}`).toBeGreaterThan(0.95);

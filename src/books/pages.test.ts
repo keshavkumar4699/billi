@@ -7,7 +7,7 @@ import { layPages, pageRows, pageWith, paragraphs } from './pages';
 const book = (id: string) => unpack(JSON.parse(readFileSync(new URL(`../../assets/library/${id}.json`, import.meta.url), 'utf8')));
 const phone = { width: 310, height: 590, size: 17, line: 28, head: 3 }, rows = Math.floor(590 / 28);
 
-describe('a full page', () => {
+describe('4.11 The full page is one page of the book', () => {
   it.each(['alice', 'persuasion', 'innocence', 'tales'])('of %s holds one printed page, with nothing to scroll', (id) => {
     for (const c of book(id).chapters) { const s = { ...phone, verse: c.verse }; for (const p of layPages(c.beats, s)) if (p.to - p.from > 1) expect(pageRows(c.beats, p, s)).toBeLessThanOrEqual(rows); }
   });
