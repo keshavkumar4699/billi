@@ -64,7 +64,7 @@ function AtHome({ active }: { active: boolean }) {
     <View style={{ flex: 1, backgroundColor: W.field }}>
       <ScrollView ref={page} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 30 }}>
         <View style={{ height: high }}>
-          <Stage director={director} set="ROOM" look={{ ...look, bare: true }} cast={cast} width={width} height={high} floor={78} zoom={ZOOM[cast.stage] * 0.94} clear={top + 78} far={distanceOf(s)} active={active} follow />
+          <Stage director={director} set="ROOM" look={{ ...look, bare: true }} cast={cast} width={width} height={high} floor={78} zoom={ZOOM[cast.stage] * 0.94} clear={top + 78} far={distanceOf(s)} active={active} follow into={W.field} />
           <Touch director={director} label={`Pet ${name}`} style={{ position: 'absolute', left: width * 0.2, right: width * 0.24, bottom: 50, height: high * 0.56 }} />
           <View pointerEvents="box-none" style={[styles.head, { top: top + 2, left: 8 + side, right: 8 + side }]}>
             <StickerBtn name={look.night && sky.weather === 'clear' ? 'moon' : SKY[sky.weather]} label="Her weather" words={sky.temp !== undefined ? `${Math.round(sky.temp)}°`.replace('-', '−') : undefined} over size={48} tilt={-4} onPress={() => page.current?.scrollTo({ y: cards.current - 20, animated: true })} style={{ width: 62 }} />
@@ -104,13 +104,13 @@ function Away({ active }: { active: boolean }) {
   const { width, height, top, bottom, side } = useBox(), cast = useCast(), director = useDirector(false), s = useBilli(), { care, reader, cat } = s, days = shelterDays(care, care.day), wait = daysLeft(care, care.day), gone = care.place === 'gone', P = gone ? W : QUIET;
   useEffect(() => { director.setBase(gone ? null : 'S4'); }, [director, gone]);
   const high = Math.round(height * 0.6), left = Math.max(0, RULES.childGoalDays - care.childGoalDays), look = useLook();
-  const room = useMemo<Art>(() => [...setArt('ROOM', look).back, drawProp('cushion', { ...PROP, x: 14, s: 1.4, v: 0 }, { t: 0, cat: cat.id })], [look, cat.id]);
+  const room = useMemo<Art>(() => [...setArt('ROOM', look).back, drawProp('cushion', { ...PROP, x: 14, s: 1.4, v: 0 }, { t: 0, cat: cat.id, night: look.night })], [look, cat.id]);
   const unit = Math.max(560 / width, 290 / (high - 110)), wide = width * unit, shop = (to: 'shelter' | 'adopt') => useNav.getState().show({ id: 'shop', to });
   return (
     <View style={{ flex: 1, backgroundColor: P.field }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BAR + bottom + 24 }}>
         {gone ? <View pointerEvents="none"><Picture art={room} view={`${-wide / 2} ${-(high - 110) * unit} ${wide} ${high * unit}`} width={width} height={high} /></View>
-          : <Stage director={director} set="SHELTER" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={high} floor={120} clear={top + 50} active={active} follow />}
+          : <Stage director={director} set="SHELTER" look={{ weather: 'clear', night: false }} cast={cast} width={width} height={high} floor={120} clear={top + 50} active={active} follow into={P.field} />}
         <Edge width={width} to={P.field} h={18} kind="slope" style={[styles.edge, { bottom: undefined, top: high - 17 }]} />
         <View style={{ position: 'absolute', top: top + 8, left: 0, right: 0 }}><Plate bg={gone ? undefined : '#D3DADA'} stitch={gone ? undefined : '#6F7E83'}>{gone ? 'It’s quiet here' : <T k="head" c="#37424A" center>{cat.name} is at the shelter</T>}</Plate></View>
         <View style={{ paddingHorizontal: R.side + side, marginTop: -64, gap: R.gap }}>

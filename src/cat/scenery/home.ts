@@ -8,6 +8,12 @@ import { outlook } from './outside.ts';
 export type Tone = (c: string) => string;
 export const plain: Tone = (c) => c;
 export const towards = (to: string, by: number): Tone => (c) => mix(c, to, by);
+/** What a colour becomes when light of this colour falls on it. */
+export const under = (light: string): Tone => { const k = [1, 3, 5].map((i) => parseInt(light.slice(i, i + 2), 16) / 255); return (c) => `#${[1, 3, 5].map((i, j) => Math.round(parseInt(c.slice(i, i + 2), 16) * k[j]).toString(16).padStart(2, '0')).join('')}`.toUpperCase(); };
+/** The house at night, with one lamp on. */
+export const dusk = under('#8A9097');
+/** Flat light and flat shade, for the hour and the weather of a look. */
+export const indoors = (look: SetLook): Tone => (look.night ? dusk : look.weather === 'rain' ? under('#E3E8EA') : plain);
 
 /* ---------------------------------------------------------------- books */
 
@@ -80,18 +86,80 @@ export function wallpaper(x0: number, x1: number, y0: number, y1: number, color:
   return thick.art();
 }
 
+/* ------------------------------------------------------------ furniture */
+
+/**
+ * A bookcase, from the back board to the front edges. `x` holds the left side of every upright, `y` the top of every board
+ * that books stand on, and last the top of the case. `skip` leaves a space free for something else.
+ */
+export function bookcase(seed: number, x: number[], y: number[], t: Tone, o: { skip?: (col: number, row: number) => boolean; foot?: number; full?: number } = {}): Art {
+  const x0 = x[0], x1 = x[x.length - 1] + 9, top = y[y.length - 1], low = y[0] - (o.foot ?? 14), wood = t('#B98049'), edge = t(C.woodDark), lit = t('#D3A26A'), books = new Books(seed, t), r = dice(seed + 3);
+  const rows = y.slice(0, -1), boards = rows.map((v, i) => block(x0, v - (i ? 9 : o.foot ?? 14), x1, v)).join('');
+  x.slice(0, -1).forEach((a, i) => rows.forEach((v, j) => { if (!o.skip?.(i, j)) books.row(a + 10, x[i + 1] - 2, v, (y[j + 1] - v - (j + 2 < y.length ? 9 : 12)) * (o.full ?? 0.92)); }));
+  return [
+    fill(block(x0, low, x1, top - 2), t('#6E4722')), fill(rows.map((v, j) => block(x0, y[j + 1] - 20, x1, y[j + 1] - 10)).join(''), '#1F1D17', 0.16), ...books.art(),
+    fill(`${block(x0 - 5, top - 12, x1 + 5, top)}${boards}${x.map((a) => block(a, low, a + 9, top - 10)).join('')}`, wood), fill(`${block(x0 - 5, top - 12, x1 + 5, top - 9.6)}${rows.map((v, i) => block(x0, v - (i ? 9 : o.foot ?? 14), x1, v - (i ? 7.2 : (o.foot ?? 14) - 2))).join('')}`, edge, 0.7),
+    line(`${stroke([x0 - 3, top - 2], [x1 + 3, top - 2])}${rows.slice(1).map((v) => stroke([x0 + 2, v - 1.4], [x1 - 2, v - 1.4])).join('')}${x.map((a) => stroke([a + 1.6, y[0] + 2], [a + 1.6, top - 14])).join('')}`, lit, 1.5),
+    line([top - 6, ...rows.slice(1).map((v) => v - 5)].map((v) => dashes(r, Math.round((x1 - x0) / 46), x0 + 8, x1 - 8, v - 1.4, v + 1, [16, 34], 1.4)).join('') + x.map((a) => steps(y[0] + 12, top - 50, 58).map((v) => `M${at(a + 5.4, v + r.off(6))}q${s1(r.off(1.6))} -14 0 -30`).join('')).join(''), edge, 1, { o: 0.45 }),
+  ];
+}
+
+/** A chair to read in, with buttons in its back, a knitted square over its arm and her cushion. */
+export function armchair(x: number, t: Tone = plain): Art {
+  const p = (u: number, v: number): Pt => [x + u, v], r = dice(27), [cloth, deep, seat, lit] = ['#E0703A', '#BE5523', '#EA8650', '#F4A473'].map(t), b = new Heap(), m = new Heap(), rug = new Heap();
+  b.cut(t(C.woodDark), [[-50, -56], [-30, -33], [32, 35], [50, 56]].map(([a, c]) => shape([p(a - 4, 24), p(a + 4, 24), p(c + 2, 0), p(c - 2.4, 0)])).join(''));
+  b.cut(deep, `M${at(...p(-49, 34))}C${at(...p(-61, 92))} ${at(...p(-54, 139))} ${at(...p(-22, 141))}Q${at(...p(0, 146))} ${at(...p(22, 141))}C${at(...p(54, 139))} ${at(...p(61, 92))} ${at(...p(49, 34))}Z`);
+  b.cut(cloth, `M${at(...p(-44, 38))}C${at(...p(-53, 92))} ${at(...p(-47, 133))} ${at(...p(-20, 136))}Q${at(...p(0, 140))} ${at(...p(20, 136))}C${at(...p(47, 133))} ${at(...p(53, 92))} ${at(...p(44, 38))}Z`);
+  const buttons: [number, number][] = [[-20, 117], [0, 121], [20, 117], [-10, 101], [10, 101], [-21, 84], [0, 84], [21, 84]];
+  m.ink(deep, 1.5, [[0, 3], [1, 3], [1, 4], [2, 4], [3, 5], [3, 6], [4, 6], [4, 7]].map(([i, j]) => { const a = buttons[i], c = buttons[j]; return `M${at(...p(...a))}Q${at(...p((a[0] + c[0]) / 2 + (c[0] > a[0] ? -1.6 : 1.6), (a[1] + c[1]) / 2))} ${at(...p(...c))}`; }).join('') + [[-20, 117, -26, 132], [0, 121, 0, 135], [20, 117, 26, 132], [-21, 84, -35, 76], [21, 84, 35, 76]].map(([a, c, d, e]) => stroke(p(a, c), p(d, e))).join(''), 0.75);
+  m.ink(deep, 5, buttons.map(([u, v]) => stroke(p(u, v), p(u + 0.1, v))).join('')); m.ink(lit, 1.8, buttons.map(([u, v]) => stroke(p(u - 0.8, v + 1), p(u - 0.7, v + 1))).join(''));
+  m.ink(lit, 1.5, `M${at(...p(-44, 108))}C${at(...p(-43, 127))} ${at(...p(-34, 132))} ${at(...p(-20, 134.4))}Q${at(...p(-8, 136.6))} ${at(...p(4, 137))}`, 0.9); m.ink(lit, 1.4, [[-32, 106], [30, 104], [-36, 92], [34, 92], [-12, 110], [11, 111]].map(([u, v]) => ticks(r, ...p(u, v), 2, 4.4, 4)).join(''), 0.7);
+  const arm = (s: 1 | -1) => `M${at(...p(64 * s, 17))}L${at(...p(65 * s, 58))}C${at(...p(66 * s, 80))} ${at(...p(38 * s, 80))} ${at(...p(38 * s, 58))}L${at(...p(37 * s, 17))}Z`;
+  m.cut(deep, `M${at(...p(-46, 50))}L${at(...p(46, 50))}L${at(...p(46, 15))}L${at(...p(-46, 15))}Z`); m.cut(seat, `M${at(...p(-43, 61))}Q${at(...p(0, 72))} ${at(...p(43, 61))}Q${at(...p(47, 52))} ${at(...p(43, 44))}Q${at(...p(0, 49))} ${at(...p(-43, 44))}Q${at(...p(-47, 52))} ${at(...p(-43, 61))}Z`);
+  const f = new Heap(); f.ink(lit, 1.4, `M${at(...p(-41, 60))}Q${at(...p(0, 70.6))} ${at(...p(41, 60))}`); f.ink(deep, 1.3, `M${at(...p(-41, 46.6))}Q${at(...p(0, 51.4))} ${at(...p(41, 46.6))}`, 0.8); f.cut(cloth, `${block(x - 44, 24, x + 44, 41)}`); f.ink(deep, 1.3, steps(-36, 36, 9).map((u) => stroke(p(u, 25), p(u, 38))).join(''), 0.6); f.cut(cloth, arm(-1) + arm(1)); f.cut(seat, `M${at(...p(-51, 74))}a12 12 0 1 0 0.1 0ZM${at(...p(51, 74))}a12 12 0 1 0 0.1 0Z`);
+  f.ink(deep, 1.6, [-51, 51].map((u) => `M${at(...p(u + 9, 62))}C${at(...p(u + 9, 72))} ${at(...p(u - 9, 72))} ${at(...p(u - 8, 61))}C${at(...p(u - 7, 54))} ${at(...p(u + 4, 54))} ${at(...p(u + 4, 61))}Q${at(...p(u + 3, 66))} ${at(...p(u - 2, 64))}`).join('')); f.ink(lit, 1.4, [[-58, 40], [-46, 34], [58, 40], [47, 30], [-52, 24]].map(([u, v]) => ticks(r, ...p(u, v), 2, 5, 4)).join(''), 0.7); f.ink(t(C.brass), 2, steps(-43, 43, 5).map((u) => stroke(p(u, 19), p(u + 0.1, 19))).join(''));
+  // A blanket of knitted squares over the far arm.
+  const sq = [C.mustard, C.cream, C.slate, C.cream, C.collar, C.mustard, C.slate, C.mustard, C.cream].map(t), q = (u: number, v: number): Pt => p(40 + u * 28 + v * 1.5, 79 - v * 46 + Math.sin(u * 3.1) * 3.4 * (1 - v * 0.4));
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = sq[j * 3 + i], c = q((i + 0.5) / 3, (j + 0.5) / 3); rug.cut(k, shape([q(i / 3, j / 3), q((i + 1) / 3, j / 3), q((i + 1) / 3, (j + 1) / 3), q(i / 3, (j + 1) / 3)])); rug.ink(t(j * 3 + i === 2 || j * 3 + i === 4 || j * 3 + i === 6 ? C.cream : '#9A4A1B'), 1.4, `${stroke([c[0] - 2.6, c[1]], [c[0] + 2.6, c[1]])}${stroke([c[0], c[1] - 2.6], [c[0], c[1] + 2.6])}`, 0.85); }
+  rug.ink(t(C.cream), 1.5, steps(0.04, 1, 0.12).map((u) => { const e = q(u, 1); return stroke(e, [e[0] + r.off(0.8), e[1] - 6]); }).join(''));
+  const pad = (k: number): string => `M${at(...p(-13 - 19 * k, 60))}Q${at(...p(-18 - 17 * k, 79))} ${at(...p(-15 - 15 * k, 97))}Q${at(...p(-8, 93 + 2 * k))} ${at(...p(8 + 2 * k, 90 + 4 * k))}Q${at(...p(6 + 3 * k, 74))} ${at(...p(5 + 2 * k, 56))}Q${at(...p(-10, 59 - k))} ${at(...p(-13 - 19 * k, 60))}Z`;
+  return [oval(x, -3, 74, 7, C.ink, 0.14), ...b.art(), ...m.art(), fill(pad(1), t('#CC8A10')), fill(pad(0.86), t(C.mustard)), group([fill('M0 6c5 0 8 4 7 7.4c-1 2.6 -4 1.6 -7 1.6c-3 0 -6 1 -7 -1.6c-1 -3.4 2 -7.4 7 -7.4Z', t('#B9790A')), dot(-7.6, 3, 2.3, t('#B9790A')), dot(-2.8, -0.6, 2.5, t('#B9790A')), dot(2.8, -0.6, 2.5, t('#B9790A')), dot(7.6, 3, 2.3, t('#B9790A'))], `translate(${s1(x - 11)} -82) rotate(-6)`), ...f.art(), ...rug.art()];
+}
+
+/** A door for a mouse, in the skirting. */
+export const mouseDoor = (x: number, y: number, t: Tone, lit: boolean): Art => [
+  fill(`M${at(x - 11, y)}L${at(x - 11, y + 13)}A11 11 0 0 1 ${at(x + 11, y + 13)}L${at(x + 11, y)}Z`, t(C.cream)), fill(`M${at(x - 8, y)}L${at(x - 8, y + 13)}A8 8 0 0 1 ${at(x + 8, y + 13)}L${at(x + 8, y)}Z`, t('#9A4A1B')), line(stroke([x - 3, y + 1], [x - 3, y + 19]) + stroke([x + 2.6, y + 1], [x + 2.6, y + 19.4]), t('#7C3B25'), 1), dot(x, -(y + 13.4), 2.6, lit ? C.amber[2] : t('#FDE0A0')), dot(x + 5.2, -(y + 7), 1.2, t(C.brass)), fill(block(x - 13, y - 2.4, x + 13, y + 0.6), t(C.wood)),
+];
+
+/** Small books hung over a string, and little lamps between them, from wall to wall. */
+export function garland(y: number, sag: number, t: Tone, lit: boolean, span = 660): Art {
+  const book = new Heap(), page = new Heap(), bulb = new Heap(), glow = new Heap(), cord: string[] = [], tones = [C.orange, C.cream, C.slate, C.mustard, C.leaf, C.collar].map(t), wire = t('#75858B');
+  for (const m of [-span, 0, span]) {
+    const on = (u: number, k = sag): Pt => [m + u, y - k * (1 - (u / (span / 2)) ** 2)]; cord.push(`M${at(m - span / 2, y)}Q${at(m, y - sag * 2)} ${at(m + span / 2, y)}M${at(m - span / 2, y)}Q${at(m, y - sag * 3.5)} ${at(m + span / 2, y)}`);
+    for (let i = 0; i < 11; i++) { const u = -290 + i * 58, [a, b] = on(u), g = (u / (span / 2)) * 0.22, c = Math.cos(g), s = Math.sin(g), p = (v: number, w: number): Pt => [a + v * c + w * s, b - v * s + w * c], f = tones[i % 6]; book.cut(f, shape([p(0, 1), p(14, -2), p(12, -25), p(0, -21), p(-12, -25), p(-14, -2)])); page.cut(t('#FFFBEF'), shape([p(-11.4, -24.4), p(0, -20), p(11.4, -24.4), p(11.8, -27), p(0, -23), p(-11.8, -27)])); page.cut('#1F1D17', shape([p(0, 1), p(14, -2), p(12, -25), p(0, -21)]), 0, 0.1); page.ink(t(i % 6 === 1 || i % 6 === 3 ? '#B9790A' : C.cream), 1.3, `${stroke(p(-10, -8), p(-4, -7))}${stroke(p(-10, -12), p(-5, -11))}${stroke(p(4, -7), p(10, -8))}`, 0.8); page.ink(wire, 1.2, stroke(p(0, 1), p(0, -20)), 0.6); }
+    for (let i = 0; i < 12; i++) { const [a, b] = on(-302 + i * 55, sag * 1.75); bulb.cut(t(C.slate), block(a - 2.2, b - 6, a + 2.2, b + 1)); bulb.cut(lit ? C.amber[2] : t('#FDE9C0'), `M${at(a, b - 4)}c5 2 6.4 7.6 3.6 11.4c-1.8 2.2 -5.4 2.2 -7.2 0c-2.8 -3.8 -1.4 -9.4 3.6 -11.4Z`); bulb.ink('#FFFFFF', 1.2, stroke([a - 1.8, b - 9], [a - 1.9, b - 12]), 0.8); if (lit) { for (const [q, o] of [[24, 0.1], [14, 0.16]]) glow.cut(C.amber[1], `M${at(a - q, b - 9)}a${q} ${q} 0 1 0 ${q * 2} 0a${q} ${q} 0 1 0 ${-q * 2} 0Z`, 0, o); } }
+  }
+  return [line(cord.join(''), wire, 1.8), ...glow.art(), ...bulb.art(), ...book.art(), ...page.art()];
+}
+
+/** What can hang on a wall. Coordinates are those of the frame, from its middle, downwards. */
+export const bridgePicture = (t: Tone): Art => [fill('M-40 -50L40 -50L40 50L-40 50Z', t('#F6D9A4')), dot(8, -16, 12, t(C.orange)), fill('M-40 6L-28 6L-28 -12L-20 -20L-12 -12L-12 6L-6 6L-6 -18L8 -18L8 6L16 6L16 -8L24 -17L32 -8L32 6L40 6L40 20L-40 20Z', t('#B9896A')), fill('M-40 10L40 10L40 50L-40 50Z', t('#7E959B')), fill('M-40 2Q0 -16 40 2L40 26L26 26A26 22 0 0 0 -26 26L-40 26Z', t(C.slate)), line('M-34 34L-16 34M-6 30L14 30M2 38L22 38M-22 42L-4 42', t('#DDE6E2'), 1.6), line('M-30 8L-22 5M-8 1L2 0M14 2L24 5', t('#8D9BA1'), 1.4)];
+export const portrait = (t: Tone): Art => [fill('M-30 -40L30 -40L30 40L-30 40Z', t(C.mustard)), fill('M-11 30L-11.6 2L-15 -2L-12 -22L-6 -14L6 -14L12 -22L15 -2L11.6 2L12 30Z', t(C.ink)), dot(-5.6, -5, 3.4, t(C.cream)), dot(5.6, -5, 3.4, t(C.cream)), dot(-5, -5, 1.6, t(C.ink)), dot(6, -5, 1.6, t(C.ink)), fill('M-1.8 0L1.8 0L0 2.4Z', t(C.cream)), line('M-9 7L9 7', t(C.collar), 2.6), line('M-3 13L-3 17M2 12L2 16M-1 19L-1 23M5 18L5 22', t(C.cream), 1)];
+/** A fish, stitched on cloth in a hoop. */
+export const hoop = (x: number, y: number, r: number, t: Tone): Art => [dot(x + 2, -y + 3, r + 2, '#1F1D17', 0.12), dot(x, -y, r, t(C.brass)), dot(x, -y, r - 3.4, t('#8A6A2C')), dot(x, -y, r - 4.6, t('#E8EEEA')), group([fill('M-13 1Q-3 -10 9 -1L16 -7L15 7L9 2Q-3 11 -13 1Z', t(C.orange)), line('M-4 -3Q-2 0 -4 4M1 -3.4Q3 0 1 4.2M10.6 -2L14 -4.4M10.6 2L13.4 4.4', t('#FBD9A8'), 1.2), dot(-8, -0.5, 1.5, t(C.ink)), line('M-10 -12q3 -3 6 0q3 3 6 0M-4 13q3 -3 6 0q3 3 6 0', t('#8FB0B2'), 1.5), line(`M0 ${-r - 1}L0 ${-r - 6}`, t(C.brass), 3)], `translate(${s1(x)} ${s1(-y)})`)];
+
 /* ------------------------------------------------------------- windows */
 
 /** A window with its view, its bars, a sill, and light on the glass. */
-export function pane(x: number, y: number, w: number, h: number, look: SetLook, t: Tone = plain, frame = C.paper): Art {
-  const glass = block(x, y, x + w, y + h), f = t(frame), dark = mix(f, t('#8C7A52'), 0.34), mid = mix(f, t('#CDB98C'), 0.5), b = new Heap(), m = new Heap();
+export function pane(x: number, y: number, w: number, h: number, look: SetLook, t: Tone = plain, frame: string = C.paper): Art {
+  const glass = block(x, y, x + w, y + h), f = t(frame), lit = mix(f, '#FFFFFF', 0.5), dark = mix(f, t('#8C7A52'), 0.34), mid = mix(f, t('#CDB98C'), 0.5), b = new Heap(), m = new Heap();
   b.cut(dark, block(x - 12, y - 11, x + w + 12, y + h + 12)); b.cut(f, block(x - 11, y - 10, x + w + 10, y + h + 11)); b.cut(mid, block(x - 3, y - 3, x + w + 3, y + h + 3));
   m.cut(mid, `${block(x + w / 2 - 3, y, x + w / 2 + 3.6, y + h)}${block(x, y + h * 0.5 - 3.4, x + w, y + h * 0.5 + 2.4)}`); m.cut(f, `${block(x + w / 2 - 3, y, x + w / 2 + 2, y + h)}${block(x, y + h * 0.5 - 2, x + w, y + h * 0.5 + 2.4)}`);
   return [
-    ...b.art(), group([...outlook(x, y, w, h, look, t), fill(`${shape([[x + w * 0.08, y + h * 0.54], [x + w * 0.2, y + h * 0.54], [x + w * 0.44, y + h], [x + w * 0.32, y + h]])}${shape([[x + w * 0.25, y + h * 0.54], [x + w * 0.29, y + h * 0.54], [x + w * 0.5, y + h * 0.94], [x + w * 0.49, y + h]])}${shape([[x + w * 0.6, y], [x + w * 0.7, y], [x + w * 0.92, y + h * 0.48], [x + w * 0.82, y + h * 0.48]])}`, '#FFFFFF', look.night ? 0.07 : 0.2)], undefined, { clip: glass }), ...m.art(),
-    line(`${stroke([x - 8, y - 6], [x - 8, y + h + 7])}${stroke([x - 8, y + h + 7.4], [x + w + 6, y + h + 7.4])}`, '#FFFFFF', 1.5, { o: 0.6 }), dot(x + w / 2 + 0.4, -(y + h * 0.44), 2.2, t(C.brass)), line(stroke([x + w / 2 + 0.4, y + h * 0.44], [x + w / 2 + 0.4, y + h * 0.4]), t(C.brass), 2.2),
+    ...b.art(), group([...outlook(x, y, w, h, look, t), fill(`${shape([[x + w * 0.08, y + h * 0.54], [x + w * 0.2, y + h * 0.54], [x + w * 0.44, y + h], [x + w * 0.32, y + h]])}${shape([[x + w * 0.25, y + h * 0.54], [x + w * 0.29, y + h * 0.54], [x + w * 0.5, y + h * 0.94], [x + w * 0.49, y + h]])}${shape([[x + w * 0.6, y], [x + w * 0.7, y], [x + w * 0.92, y + h * 0.48], [x + w * 0.82, y + h * 0.48]])}`, '#FFFFFF', look.dusk ? 0.13 : look.night ? 0.07 : 0.2)], undefined, { clip: glass }), ...m.art(),
+    line(`${stroke([x - 8, y - 6], [x - 8, y + h + 7])}${stroke([x - 8, y + h + 7.4], [x + w + 6, y + h + 7.4])}`, lit, 1.5), dot(x + w / 2 + 0.4, -(y + h * 0.44), 2.2, t(C.brass)), line(stroke([x + w / 2 + 0.4, y + h * 0.44], [x + w / 2 + 0.4, y + h * 0.4]), t(C.brass), 2.2),
     // The sill, with its shadow on the wall.
-    fill(block(x - 16, y - 24, x + w + 18, y - 18), '#1F1D17', 0.1), fill(block(x - 18, y - 19, x + w + 18, y - 8), f), fill(block(x - 18, y - 19, x + w + 18, y - 15.4), mid), line(stroke([x - 15, y - 9.6], [x + w + 15, y - 9.6]), '#FFFFFF', 1.4, { o: 0.6 }), ...(look.weather === 'winter' && !look.night ? [fill(smooth([[x - 1, y - 2], [x + 2, y + 5], [x + w * 0.24, y + 8], [x + w * 0.48, y + 4], [x + w * 0.74, y + 8], [x + w - 2, y + 5], [x + w + 1, y - 2]]), t('#FFFFFF'))] : []),
+    fill(block(x - 16, y - 24, x + w + 18, y - 18), '#1F1D17', 0.1), fill(block(x - 18, y - 19, x + w + 18, y - 8), f), fill(block(x - 18, y - 19, x + w + 18, y - 15.4), mid), line(stroke([x - 15, y - 9.6], [x + w + 15, y - 9.6]), lit, 1.4), ...(look.weather === 'winter' && !look.night ? [fill(smooth([[x - 1, y - 2], [x + 2, y + 5], [x + w * 0.24, y + 8], [x + w * 0.48, y + 4], [x + w * 0.74, y + 8], [x + w - 2, y + 5], [x + w + 1, y - 2]]), t('#FFFFFF'))] : []),
   ];
 }
 

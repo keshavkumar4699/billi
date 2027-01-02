@@ -7,6 +7,8 @@ import { HOME, blend, type BodyShape, type Pose } from './pose.ts';
 import { PROP, drawProp, type PropState } from './props.ts';
 import { drawCat, faceAt, standingHeight, type Item, type Look } from './puppet.ts';
 import { underArch } from './scenery/canal.ts';
+import { door } from './scenery/room.ts';
+import { keepsakes } from './scenery/things.ts';
 import { SCENES, type Cam, type Key, type Scene, type SceneId } from './scenes.ts';
 import type { Weather } from './sets.ts';
 
@@ -131,7 +133,7 @@ function shadow(x: number, y: number, half: number, o = 1): Art {
  */
 export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId, o: { ground?: boolean } = {}): { art: Art; top: Art } {
   const tall = standingHeight(cast.cat, cast.stage);
-  const at = { t, cat: cast.cat, label: cast.label, tall, zoom: f.cam.s };
+  const at = { t, cat: cast.cat, label: cast.label, tall, zoom: f.cam.s, night: cast.night };
   let wear = cast.wear;
   // While an item is being put on, it is a prop, not yet hers.
   if (scene === 'W3') wear = wear.filter((i) => !HEAD.includes(i));
@@ -142,15 +144,17 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId, o: { g
   let cat = drawCat(cast.cat, pose, look);
   const shade = f.props.shadowCat;
   if (shade && shade.v > 0.5) cat = silhouette(cat, '#2A2824');
+  // Inside a heap of snow, only what has come out of it shows.
+  if ((f.props.drift?.o ?? 0) > 0.01) cat = [group(cat, undefined, { clip: ABOVE })];
   const back: Art = [], front: Art = [], top: Art = [], low: Art = o.ground ? shadow(f.cat.x, f.cat.y, STANDS[f.cat.body] * f.cat.s * (0.55 + 0.45 * (tall / 229)), f.cat.o) : [];
   if (o.ground && f.pal) low.push(...shadow(f.pal.x, f.pal.y, STANDS[f.pal.body] * f.pal.s, f.pal.o));
   const face = faceAt(cast.cat, f.cat, cast.stage);
   for (const [name, raw] of Object.entries(f.props).sort((a, b) => a[1].z - b[1].z)) {
-    if (name === 'shadowCat') continue;
+    if (name === 'shadowCat' || raw.o <= 0.01) continue;
     const p = raw.h ? { ...raw, x: raw.x + face[0] * raw.h, y: raw.y + face[1] * raw.h } : { ...raw };
     // A kitten hides behind a smaller book.
     if (name === 'upright') p.s *= 0.28 + 0.72 * (tall / 229);
-    const art = name === 'door' ? group(door(p.v)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast), undefined, { o: p.o })
+    const art = name === 'door' ? group(door(p.v, cast.night)) : name === 'shades' ? group(elders(cast, p), undefined, { o: p.o }) : name === 'memorial' ? group(memorial(cast, p.v), undefined, { o: p.o })
       : name === 'leaf' && scene === 'D3' && cast.gift && cast.gift !== 'leaf' ? group(GIFT_ART[cast.gift], move(p.x - 44 * (1 - raw.h), -p.y - 14 - 22 * (1 - raw.h), 0, p.s * (0.5 + 0.34 * (1 - raw.h))), { o: p.o }) : drawProp(name, p, at);
     const half = o.ground && !raw.h && THINGS[name.replace(/\d+$/, '')];
     if (half) low.push(...shadow(p.x, p.y, half * p.s, p.o));
@@ -161,16 +165,8 @@ export function compose(f: Frame, cast: Cast, t: number, scene?: SceneId, o: { g
   return { art: [...low, ...back, ...pal, ...cat, ...front], top };
 }
 
-/** The front door, from shut (0) to wide open (1). */
-function door(v: number): Art {
-  const w = 104 * (1 - v * 0.82), x = 144;
-  return [
-    fill('M40 -22L40 -286L144 -286L144 -22Z', '#FDF0CF'),
-    v > 0.05 ? fill(`M40 -22L144 -22L${144 - 60 * v} 64L${40 - 130 * v} 64Z`, '#FBE9C4', 0.85) : null,
-    fill(`M${x} -22L${x} -286L${x - w} ${-286 - v * 9}L${x - w} ${-22 + v * 9}Z`, C.orange), fill(`M${x - w * 0.14} -34L${x - w * 0.14} -272L${x - w * 0.86} ${-272 - v * 6}L${x - w * 0.86} ${-34 + v * 6}Z`, '#DB5F14'),
-    dot(x - w * 0.86, -146, 5 * (1 - v * 0.3), C.mustard),
-  ];
-}
+/** Everything above the snow. */
+const ABOVE = 'M-900 -1600L900 -1600L900 15L-900 15Z';
 
 /** Two older cats, only shapes. Never a person, a needle or a table. */
 function elders(cast: Cast, p: PropState): Art {
@@ -178,14 +174,12 @@ function elders(cast: Cast, p: PropState): Art {
   return [...big(-118, 1, 0.2), ...big(122, -1, p.w)];
 }
 
-/** Her portrait, her collar and the last book she heard. */
-function memorial(cast: Cast): Art {
+/** Her portrait, her collar and the last book she heard. At the end a tiny light glows in the corner of the frame. */
+function memorial(cast: Cast, glow: number): Art {
   return [
-    fill('M-760 -1400L760 -1400L760 400L-760 400Z', '#54636A'), fill('M-230 -60L230 -60L230 -42L-230 -42Z', C.wood), fill('M-230 -42L230 -42L230 -34L-230 -34Z', C.woodDark),
-    fill('M-96 -60L-96 -286L64 -286L64 -60Z', C.woodDark), fill('M-84 -72L-84 -274L52 -274L52 -72Z', C.cream),
-    group(drawCat(cast.cat, HOME, { stage: cast.stage, wear: [] }), move(-22, -74, 0, 0.72)), dot(40, -262, 4.6, C.amber[1]), dot(40, -262, 9, C.amber[2], 0.5),
-    group([drawProp('collar', { ...PROP, x: 0, y: 0 }, { t: 0, cat: cast.cat })], move(112, -126, 0, 0.9)),
-    group([drawProp('book', { ...PROP, v: 1 }, { t: 0, cat: cast.cat })], move(168, -60, 0, 0.72)),
+    ...keepsakes(), group(drawCat(cast.cat, HOME, { stage: cast.stage, wear: [] }), move(-16, -74, 0, 0.72)), ...(glow > 0.02 ? [dot(44, -266, 22 * glow, C.amber[1], 0.16), dot(44, -266, 13 * glow, C.amber[2], 0.4), dot(44, -266, 5 * glow, C.amber[1])] : []),
+    group([drawProp('hook', { ...PROP, x: 0, y: 0 }, { t: 0, cat: cast.cat }), drawProp('collar', { ...PROP, x: 0, y: -2 }, { t: 0, cat: cast.cat })], move(106, -152, 0, 1)),
+    group([drawProp('book', { ...PROP, v: 1 }, { t: 0, cat: cast.cat })], move(168, -62, 0, 0.86)),
   ];
 }
 

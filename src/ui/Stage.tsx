@@ -20,8 +20,8 @@ const FPS = 12;
 const SLOWEST = 200;
 /** With motion reduced, nothing moves. This only notices when it's time for another picture. */
 const CALM = { fps: 4, at: 1 };
-/** Seconds that one light takes to become another. */
-const MELT = 1.4;
+/** Seconds that one light takes to become another: when the weather turns, and when a scene brings its own evening. */
+const MELT = 1.4, FALL = 0.6;
 
 type Props = {
   director: Director;
@@ -50,6 +50,8 @@ type Props = {
   faint?: number;
   /** The page behind her draws the place itself (see `Scenery`). */
   clearing?: boolean;
+  /** The colour of the page below. The floor runs on into it, in three flat steps. */
+  into?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -78,7 +80,7 @@ const Moving = memo(function Moving({ rain, art, front, top, id, view, cam, away
 const camera = (c: Cam) => `scale(${c.s.toFixed(3)}) translate(${(-c.x).toFixed(1)} ${c.y.toFixed(1)})`;
 
 /** A set with her in it, drawn on twos: 12 pictures a second. */
-export function Stage({ director, set, look, cast, width, height, floor = 36, zoom = 1, clear, aim = 0, active = true, follow, hidden, far = 0, faint = 1, clearing, style }: Props) {
+export function Stage({ director, set, look: daily, cast, width, height, floor = 36, zoom = 1, clear, aim = 0, active = true, follow, hidden, far = 0, faint = 1, clearing, into, style }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const still = director.still, t = useTicks(active, still ? CALM.fps : FPS), at = still ? CALM.at : t;
 
@@ -88,8 +90,10 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   const shown = aim ? `${(aim - wide / 2).toFixed(1)}${view.slice(view.indexOf(' '))}` : view, frame = director.frame(t);
   const asked = director.scene ? SCENES[director.scene].set : null;
   const place = follow && asked && asked !== 'PAGE' && asked !== 'PLAIN' ? asked : set;
-  const scenery = useMemo(() => (clearing && place === set ? EMPTY : placed(place, look)), [clearing, set, place, look.weather, look.night, look.plain, look.bare]);
-  const now = compose(frame, cast, at, director.scene ?? undefined, GROUND), art = useKept(now.art), top = useKept(now.top);
+  // Some scenes play in the evening, whatever the time of day.
+  const hour = place === 'ROOM' ? director.hour : undefined, look = useMemo<SetLook>(() => (hour ? { ...daily, night: true, dusk: hour === 'dusk' } : daily), [daily, hour]);
+  const scenery = useMemo(() => (clearing && place === set ? EMPTY : placed(place, look)), [clearing, set, place, look.weather, look.night, look.dusk, look.plain, look.bare]);
+  const now = compose(frame, hour && !cast.night ? { ...cast, night: true } : cast, at, director.scene ?? undefined, GROUND), art = useKept(now.art), top = useKept(now.top);
   const cam = camera(frame.cam), away = far > 0 && place === set ? `translate(${((place === 'PAGE' ? -34 : 84) * far).toFixed(1)} ${(place === 'PAGE' ? 0 : -15 * far).toFixed(1)}) scale(${(1 - 0.17 * far).toFixed(3)})` : undefined;
   const rain = useKept(place === 'ROOM' && look.weather === 'rain' && !look.night && !look.plain ? windowRain(at) : NONE);
   // A change of place is a short fade, not a jump.
@@ -97,10 +101,10 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
   if (cut.current.place !== place) cut.current = { place, at: t };
   const veil = Math.max(0, 1 - (t - cut.current.at) / 0.34);
   // A change of weather or light melts from the old picture into the new one.
-  const mood = `${place} ${look.weather}${look.night ? ' night' : ''}`, melt = useRef({ place, mood, back: scenery.back, old: NONE, at: -9 });
-  if (melt.current.mood !== mood) melt.current = { place, mood, back: NONE, old: melt.current.place === place ? melt.current.back : NONE, at: t };
+  const mood = `${place} ${look.weather} ${hour ?? look.night}`, melt = useRef({ place, mood, hour, back: scenery.back, old: NONE, at: -9, over: MELT });
+  if (melt.current.mood !== mood) melt.current = { place, mood, hour, back: NONE, old: melt.current.place === place ? melt.current.back : NONE, at: t, over: melt.current.hour === hour ? MELT : FALL };
   melt.current.back = scenery.back;
-  const left = still || !melt.current.old.length ? 0 : Math.max(0, 1 - (t - melt.current.at) / MELT);
+  const left = still || !melt.current.old.length ? 0 : Math.max(0, 1 - (t - melt.current.at) / melt.current.over);
 
   return (
     <View style={[{ width, height, backgroundColor: place === 'PAGE' ? undefined : setSky(place, look), overflow: 'hidden' }, style]} pointerEvents="none" {...named(director)}>
@@ -109,6 +113,7 @@ export function Stage({ director, set, look, cast, width, height, floor = 36, zo
       {hidden && scenery.front.length > 0 && <Backdrop art={scenery.front} id={`${id}n`} view={view} cam="" width={width} height={height} />}
       {!hidden && <View style={[StyleSheet.absoluteFill, faint < 1 && { opacity: faint }]}><Moving rain={rain} art={art} front={scenery.front} top={top} id={id} view={shown} cam={cam} away={away} width={width} height={height} /></View>}
       {place !== 'PAGE' && <Grain />}
+      {into && INTO.map(([h, opacity]) => <View key={h} style={[styles.into, { height: h, backgroundColor: into, opacity }]} />)}
       {veil > 0 && place !== 'PAGE' && <View style={[StyleSheet.absoluteFill, { backgroundColor: setSky(place, look), opacity: veil }]} />}
     </View>
   );
@@ -122,6 +127,10 @@ export const Scenery = memo(function Scenery({ set, look, width, height, floor, 
 
 /** In a browser, the tests can read which scene is playing and what lies under it. */
 const named = (d: Director) => (Platform.OS === 'web' ? { dataSet: { scene: d.scene ?? 'home', under: d.under ?? '' } } : {});
+
+/** How high each step of the page reaches into the floor, and how much of it shows. */
+const INTO = [[40, 0.3], [25, 0.45], [11, 0.75]] as const;
+const styles = StyleSheet.create({ into: { position: 'absolute', left: 0, right: 0, bottom: 0 } });
 
 const NONE: Art = [], EMPTY = { back: NONE, front: NONE }, GROUND = { ground: true };
 /** The drawing to show now, made of last time's parts wherever they still fit. */

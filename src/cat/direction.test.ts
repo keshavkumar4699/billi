@@ -237,6 +237,9 @@ describe('15.10 Cut paper: flat shapes, no outlines and no shading', () => {
       expect([...colours], `${name} ${v}`).toEqual(['#5A6368']);
     }
   });
+  it('and the sitter’s too, in a mustard sleeve', () => {
+    for (const v of [0, 1]) { const [skin, ...sleeve] = nodes([drawProp('sitter', { ...PROP, v }, { t: 0, cat: 'C2' })]).flatMap((n) => ('f' in n && n.f && n.f !== 'none' ? [n.f] : [])); expect(skin).toBe('#5A6368'); expect(sleeve[0]).toBe('#F0A61C'); expect(sleeve).not.toContain('#5A6368'); }
+  });
 });
 
 describe('15.11 With reduced motion she holds the fifth drawing', () => {

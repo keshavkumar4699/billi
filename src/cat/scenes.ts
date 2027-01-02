@@ -16,13 +16,16 @@ export type Scene = {
   sound: Cue[]; buzz: Cue[];
   /** Its sound and touch belong to every round of a loop, and not only to the first. */
   again: boolean;
+  /** It plays in the evening, whatever the time of day: from which second on, and how late it is. */
+  light?: Light;
 };
+export type Light = [from: number, hour: 'dusk' | 'night'];
 
 type Change = Partial<Pose>;
 type Things = { cam?: Partial<Cam>; pal?: Change; [prop: string]: Partial<PropState> | Partial<Cam> | Change | null | undefined };
 type Row = [number, Change, Things?];
 type Options = {
-  then?: Scene['then']; sound?: Cue[]; buzz?: Cue[]; again?: boolean;
+  then?: Scene['then']; sound?: Cue[]; buzz?: Cue[]; again?: boolean; light?: Light;
   /** The drawing a loop passes through on its way back to the first. */
   back?: number;
 };
@@ -58,7 +61,7 @@ function build(id: SceneId, set: SetId, length: number, rows: Row[], o: Options 
     }
     return { t, cat, pal, cam, props };
   });
-  return { id, set, length, keys, path: o.then === 'loop' ? round(keys, length, o.back) : keys, then: o.then ?? 'home', sound: o.sound ?? [], buzz: o.buzz ?? [], again: !!o.again };
+  return { id, set, length, keys, path: o.then === 'loop' ? round(keys, length, o.back) : keys, then: o.then ?? 'home', sound: o.sound ?? [], buzz: o.buzz ?? [], again: !!o.again, light: o.light };
 }
 
 // Faces.
@@ -418,7 +421,7 @@ const table = {
     [0.7, {}, { collar: { r: -38 } }],
     [1.6, {}, { collar: { r: 20 } }],
     [2.8, {}, { collar: { r: -8 } }],
-    [4, {}, { collar: { r: 0 }, sunpatch: { x: -50, y: 8, s: 1.3, o: 0.8, z: 1 } }],
+    [4, {}, { collar: { r: 0 }, sunpatch: { c: 1, z: 1 } }],
     [4.7, {}, { sunpatch: { o: 0.5 } }],
   ], { then: 'hold', sound: [[0, 'bell']] }],
   S5: ['DOORWAY', 4, [
@@ -446,13 +449,13 @@ const table = {
     [4.4, { turn: 1.1, ...rest, earR: -8 }],
   ], { then: 'loop', sound: [[2.6, 'page']] }],
   S8: ['ROOM', 8, [
-    [0, { o: 0 }, { dim: { z: -1, o: 0.75 }, cushion: { x: 30, v: 1 }, sunpatch: { x: 30, y: -6, s: 1.7, o: 0.4 } }],
+    [0, { o: 0 }, { dim: { z: -1, o: 0.3 }, cushion: { x: 30, v: 1 }, sunpatch: { x: 24, y: -10, s: 1.9, o: 0.55, c: 2 } }],
     [1.8, {}, { disc: { x: 28, y: 60, s: 1.4 } }],
-    [3.2, {}, { disc: { x: -120, y: 250 } }],
-    [4.6, {}, { disc: { x: -168, y: 330, s: 0.8 } }],
-    [6.2, {}, { disc: { o: 0 }, memorial: { z: 1 } }],
-    [7.4, {}],
-  ], { then: 'hold' }],
+    [3.2, {}, { disc: { x: -158, y: 196, s: 1.1 } }],
+    [4.6, {}, { disc: { x: -186, y: 262, s: 0.42 }, glint: { x: -186, y: 160, z: -1 } }],
+    [6.2, {}, { disc: { o: 0 }, glint: null, memorial: { z: 1 } }],
+    [7.4, {}, { memorial: { v: 1 } }],
+  ], { then: 'hold', light: [0, 'dusk'] }],
 
   D1: ['PAGE', 2, [
     [0, { x: 96, glow: 0.5 }, { book: { x: -14, v: 1 } }],
@@ -479,13 +482,13 @@ const table = {
     [3.1, { paw: 1, pawX: -18, pawY: -6, ...glad }, { leaf: { x: -14, y: -14 } }],
   ], { then: 'hold', sound: [[0.1, 'rustle'], [2.5, 'tinkle']], buzz: [[2.5, 'double']] }],
   D4: ['ROOM', 5, [
-    [0, { ...walk, flip: -1, x: 60, hy: 12, step: 0.8, ...TAIL.flat }, { dim: { z: -1, o: 0.55 } }],
+    [0, { ...walk, flip: -1, x: 60, hy: 12, step: 0.8, ...TAIL.flat }, { dim: { z: -1, o: 0.14 } }],
     [1.2, { ...sit, flip: 1, x: -130, y: 40, h: 1.1, turn: -0.9, ...TAIL.flat }],
     [2, { x: -192, y: 138, s: 0.62, h: 0.96, behind: 1, turn: 0 }],
     [3, { t0: -40, t1: -78, t2: -86, t3: -60 }],
-    [3.8, { ...TAIL.wrap }, { disc: { x: -156, y: 186, s: 0.3, z: -1 } }],
+    [3.8, { ...TAIL.wrap }, { disc: { x: -148, y: 177, s: 0.3, z: -1 } }],
     [4.5, { earR: 28 }],
-  ], { then: 'loop', back: 1, sound: [[0, 'wind']] }],
+  ], { then: 'loop', back: 1, sound: [[0, 'wind']], light: [0, 'dusk'] }],
   D5: ['PAGE', 1.8, [
     [0, { x: 96, h: 0.94, ...out }],
     [0.3, { glow: 0.3 }],
@@ -643,21 +646,21 @@ const table = {
     [4.3, { ...lie, flip: -1, x: 16, ...soft, px: 0.5, ...TAIL.flat }, { ball: { x: -62 } }],
   ], { then: 'loop' }],
   P6: ['ROOM', 6, [
-    [0, { ...curl, x: -6, ...soft }, { dim: { z: -1, o: 0.5 }, blanketFlat: { x: 6, s: 1.5 }, pal: { o: 0, ...walk, x: 130, flip: 1 } }],
+    [0, { ...curl, x: -6, ...soft }, { dim: { z: -1, o: 0.16 }, blanketFlat: { x: 6, s: 1.5 }, pal: { o: 0, ...walk, x: 130, flip: 1 } }],
     [1, {}, { pal: { o: 1, flip: -1, x: 84, y: 14, step: 0.6, hy: 14 } }],
     [1.8, { eye: 0.3 }, { pal: { ...lie, flip: 1, x: 62, y: 20, ...soft, ...TAIL.flat } }],
     [2.8, { ...shut }, { pal: { ...curl, flip: -1, x: 44, y: 12, ...shut } }],
     [4, { h: 1.06 }, { pal: { h: 0.97 } }],
     [5.2, { h: 0.97 }, { pal: { h: 1.06 } }],
-  ], { then: 'loop', back: 2, sound: [[2.8, 'purrSoft'], [4.4, 'purrSoft']] }],
+  ], { then: 'loop', back: 2, sound: [[2.8, 'purrSoft'], [4.4, 'purrSoft']], light: [0, 'dusk'] }],
   K1: ['ROOM', 5, [
     [0, { ...walk, flip: -1, x: 160, step: 0.8, ...TAIL.ess }, { basketBack: { x: -20 }, basketFront: { x: -20 } }],
     [0.9, { ...sit, flip: 1, x: 40, h: 1.04, y: 10, turn: -0.6, nod: 5, py: 1 }],
     [1.7, { x: -18, y: 26, turn: 0.9, h: 0.9 }],
-    [2.5, { ...loaf, x: -14, y: 24, ...soft, turn: 0 }, { dim: { o: 0.25, z: -1 } }],
-    [3.5, { ...curl, x: -22, y: 22, ...shut, joy: 1, earR: -4 }, { dim: { o: 0.45 }, moon: { x: -176, y: 250, s: 1.3, z: -1 } }],
+    [2.5, { ...loaf, x: -14, y: 24, ...soft, turn: 0 }, { dim: { o: 0.1, z: -1 } }],
+    [3.5, { ...curl, x: -22, y: 22, ...shut, joy: 1, earR: -4 }, { dim: { o: 0.3 } }],
     [4.4, { h: 1.06 }],
-  ], { then: 'hold', sound: [[0, 'bell']] }],
+  ], { then: 'hold', sound: [[0, 'bell']], light: [2.6, 'night'] }],
   K2: ['DOORWAY', 2.5, [
     [0, { x: 96, s: 0.74, ...up, ...wide, ...TAIL.flag }, { door: { v: 1 } }],
     [0.35, { ...run, flip: -1, x: 40, s: 0.86, y: 14, step: 1 }],
@@ -680,10 +683,10 @@ const table = {
     [0, { x: 24, y: 24, behind: 0, turn: 0.9 }, { cushion: { x: 24 } }],
     [0.25, { turn: 0, nod: -10, mouth: 1, ...shut, ...out }],
     [0.5, { h: 0.66, nod: 0, mouth: 0, ...level }],
-    [0.8, { ...curl, hy: -12, ...soft }, { dim: { o: 0.5, z: -1 } }],
-    [1.1, { hy: 0, ...shut }, { dim: { o: 0.95 }, moon: { x: -176, y: 250, s: 1.3, z: -1 } }],
+    [0.8, { ...curl, hy: -12, ...soft }, { dim: { o: 0.14, z: -1 } }],
+    [1.1, { hy: 0, ...shut }, { dim: { o: 0.5 } }],
     [1.35, { joy: 1, t3: 150 }],
-  ], { then: 'hold' }],
+  ], { then: 'hold', light: [0.6, 'night'] }],
   N3: ['ROOM', 2, [
     [0, { ...curl, x: 120, y: 24, ...shut, earL: -4 }, { cushion: { x: 120 }, book: { x: -96, v: 1 } }],
     [0.2, { hy: -26, ...wide, ...up }],
@@ -741,13 +744,13 @@ const table = {
     [2.2, { tilt: 5 }, { strip: { x: 44, y: -60, r: 60, o: 0 } }],
   ], { then: 'hold' }],
   N10: ['ROOM', 5, [
-    [0, { ...curl, x: 20, y: 24, ...soft }, { dim: { z: -2, o: 0.8 }, moon: { x: -176, y: 250, s: 1.3, z: -1 }, cushion: { x: 20 }, lamp: { x: -110, v: 0 } }],
+    [0, { ...curl, x: 20, y: 24, ...soft }, { dim: { z: -2, o: 0.4 }, cushion: { x: 20 }, lamp: { x: -110, v: 0 } }],
     [0.8, { blanket: 0.9, eye: 0.3 }],
     [1.6, { ...shut, joy: 1 }, { lamp: { v: 1 } }],
     [2.8, { h: 1.06 }],
     [3.8, { h: 1 }, { book: { x: 138, v: 0 }, leaf: { x: 168, y: 10, s: 0.5, r: 80 } }],
     [4.6, { earL: 22 }],
-  ], { then: 'loop' }],
+  ], { then: 'loop', light: [0, 'night'] }],
 
   E1: ['ROOM', 3.5, [
     [0, { x: 60, paw: 1, pawX: -50, pawY: -12, turn: -0.5, py: 1 }, { book: { x: -14, v: 1, c: 2, s: 1.5, z: -1 } }],

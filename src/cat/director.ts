@@ -1,6 +1,6 @@
 import { HOME, type Pose } from './pose.ts';
 import { idle, mixFrames, sample, type Frame } from './player.ts';
-import { SCENES, type Cue, type Key, type SceneId } from './scenes.ts';
+import { SCENES, type Cue, type Key, type Light, type SceneId } from './scenes.ts';
 
 /**
  * Who wins when two things happen, from "Who wins" in the animation direction.
@@ -97,6 +97,11 @@ export class Director {
   get scene(): SceneId | null { return this.playing?.id ?? null; }
   /** What she does when nothing else happens. */
   get under(): SceneId | null { return this.base; }
+  /** The evening that a scene brings with it, once it has come to that. A touch leaves the light as it is. */
+  get hour(): Light[1] | undefined {
+    const p = this.playing, touch = p?.id[0] === 'H', id = touch ? this.base : p?.id, light = id && SCENES[id].light;
+    return p && light && (this.still || (touch ? p.under ?? 0 : this.now - p.start) >= light[0]) ? light[1] : undefined;
+  }
 
   setBase(id: SceneId | null) {
     const was = this.base;

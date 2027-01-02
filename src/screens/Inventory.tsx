@@ -43,7 +43,7 @@ export function Inventory({ active }: { active: boolean }) {
       <View style={{ flex: 1, backgroundColor: W.field }}>
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BAR + bottom + 30 }}>
           <View style={{ height: high }}>
-            <Stage director={director} set="SHELF" look={look} cast={cast} hidden={away} width={width} height={high} floor={56} clear={top + 62} active={active} />
+            <Stage director={director} set="SHELF" look={look} cast={cast} hidden={away} width={width} height={high} floor={56} clear={top + 62} active={active} into={W.field} />
             <Row style={{ position: 'absolute', top: top + 2, left: 8 + side, right: 8 + side, alignItems: 'flex-start' }}>
               <StickerBtn name="add" label="Add your own book" words="Add" over size={50} tilt={-5} onPress={addBook} style={{ width: 64 }} />
               <View style={{ flex: 1, paddingTop: 4 }}><Plate>{`${name}’s library`}</Plate></View>
