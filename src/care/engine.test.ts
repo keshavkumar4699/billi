@@ -146,5 +146,7 @@ describe('the sitter', () => {
 });
 
 it('grows with reading time', () => {
-  expect([0, 59 * 60_000, 60 * 60_000, 5 * 3_600_000].map(stageOf)).toEqual([0, 0, 1, 2]);
+  // A kitten, then a young cat, then the grown cat of the artwork.
+  const [young, grown] = RULES.growthMs;
+  expect([0, young - 1, young, grown - 1, grown].map(stageOf)).toEqual([0, 0, 1, 1, 2]);
 });

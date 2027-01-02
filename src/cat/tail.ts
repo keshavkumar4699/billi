@@ -1,11 +1,10 @@
 import type { CatId } from './cats.ts';
-import { fill, group, poly, type Art, type Pt } from './draw.ts';
+import { fill, group, poly, spline, type Art, type Pt } from './draw.ts';
 import type { Pose } from './pose.ts';
 import { TRACED } from './traced.ts';
 
 /** The four headings the traced curve stands for. */
 const REST = [6, 14, 38, 74];
-const STEPS = 2;
 
 type Line = { way: 1 | -1; turn: number[]; len: number[]; r: number[] };
 const lines = new Map<CatId, Line>();
@@ -46,18 +45,8 @@ export function tailLine(id: CatId, p: Pose, o: { at: Pt; rest: boolean; way: 1 
     const [x, y] = nodes[i];
     nodes.push([x + Math.cos(a) * len * o.way, Math.min(-r[i + 1], y - Math.sin(a) * len)]);
   }
-  const mid: Pt[] = [], thick: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = nodes[Math.max(0, i - 1)], b = nodes[i], c = nodes[i + 1], e = nodes[Math.min(n, i + 2)];
-    for (let j = 0; j < STEPS; j++) {
-      const t = j / STEPS, t2 = t * t, t3 = t2 * t;
-      mid.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - e[m]) * t2 + (3 * b[m] - a[m] - 3 * c[m] + e[m]) * t3)) as Pt);
-      thick.push(r[i] + (r[i + 1] - r[i]) * t);
-    }
-  }
-  mid.push(nodes[n]); thick.push(r[n]);
   const across = k > 0.5 && o.way * Math.cos((p.t0 * Math.PI) / 180) * o.way < -0.95;
-  return { mid, r: thick, front: p.body !== 'back' && p.body !== 'walk' && (across || (o.rest && k <= 0.5 && TRACED[id].tail.front)) };
+  return { mid: nodes, r, front: p.body !== 'back' && p.body !== 'walk' && (across || (o.rest && k <= 0.5 && TRACED[id].tail.front)) };
 }
 
 const edgeOf = (t: Tail, i: number, side: number, more = 0): Pt => {
@@ -65,13 +54,16 @@ const edgeOf = (t: Tail, i: number, side: number, more = 0): Pt => {
   return [t.mid[i][0] - (dy / len) * r, t.mid[i][1] + (dx / len) * r];
 };
 
+/** Round the two sides, with a smooth curve along each and a round tip if `tip` is her tail's own width there. */
+function around(left: Pt[], right: Pt[], tip?: number): string {
+  const side = (p: Pt[]) => { const d = spline(p); return d.slice(d.indexOf('C')); }, back = [...right].reverse(), [x, y] = back[0].map((v) => v.toFixed(2));
+  return `${spline(left)}${tip ? `A${tip.toFixed(2)} ${tip.toFixed(2)} 0 0 0 ${x} ${y}` : `L${x} ${y}`}${side(back)}Z`;
+}
+
 /** The tail's outline with a round tip. `more` makes it that much fatter all round. */
 export function tailPath(t: Tail, more = 0): string {
-  const n = t.mid.length, l: Pt[] = [], r: Pt[] = [], cap: Pt[] = [], end = t.mid[n - 1], R = t.r[n - 1] + more, b = t.mid[n - 2];
-  for (let i = 0; i < n; i++) { l.push(edgeOf(t, i, 1, more)); r.push(edgeOf(t, i, -1, more)); }
-  const a = Math.atan2(end[1] - b[1], end[0] - b[0]);
-  for (let i = 1; i < 8; i++) { const q = a + Math.PI / 2 - (i / 8) * Math.PI; cap.push([end[0] + Math.cos(q) * R, end[1] + Math.sin(q) * R]); }
-  return poly([...l, ...cap, ...r.reverse()]);
+  const all = t.mid.map((_, i) => i);
+  return around(all.map((i) => edgeOf(t, i, 1, more)), all.map((i) => edgeOf(t, i, -1, more)), t.r[t.r.length - 1] + more);
 }
 
 /** One band, from one share of the length to another. `more` makes it wider than her tail, for when it is cut to a torn edge. */
@@ -87,16 +79,13 @@ function band(t: Tail, from: number, to: number, more = 0.12): string {
   const hi = Math.min(1, to), L: Pt[] = [at(from, 1)], R: Pt[] = [at(from, -1)];
   for (let i = 0; i < n; i++) if (sum[i] > from * total && sum[i] < hi * total) { L.push(edgeOf(t, i, 1, more)); R.push(edgeOf(t, i, -1, more)); }
   L.push(at(hi, 1)); R.push(at(hi, -1));
-  const cap: Pt[] = [];
-  if (to > 1) {
-    const end = t.mid[n - 1], b = t.mid[n - 2], a = Math.atan2(end[1] - b[1], end[0] - b[0]), r = t.r[n - 1] + more;
-    for (let i = 1; i < 8; i++) { const q = a + Math.PI / 2 - (i / 8) * Math.PI; cap.push([end[0] + Math.cos(q) * r, end[1] + Math.sin(q) * r]); }
-  }
-  return poly([...L, ...cap, ...R.reverse()]);
+  return around(L, R, to > 1 ? t.r[n - 1] + more : undefined);
 }
 
 /** Bristling: twice as wide, with a torn edge. */
-function zigTail(t: Tail): string {
+function zigTail(tail: Tail): string {
+  const twice = <V,>(list: V[], half: (a: V, b: V) => V) => list.flatMap((v, i) => (i ? [half(list[i - 1], v), v] : [v]));
+  const t: Tail = { ...tail, mid: twice(tail.mid, (a, b): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), r: twice(tail.r, (a, b) => (a + b) / 2) };
   const side = (s: number) => t.mid.map((_, i) => edgeOf(t, i, s, t.r[i] * ((i % 2 ? 1.5 : 0.25) * Math.sin(Math.PI * Math.min(0.94, 0.3 + (i / t.mid.length) * 0.66))))).map(([x, y]): Pt => [x, Math.min(0, y)]);
   return poly([...side(1), ...side(-1).reverse()]);
 }

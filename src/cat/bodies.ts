@@ -1,7 +1,7 @@
 import { C } from '../theme.ts';
 import { CATS, type CatId, type CatSpec } from './cats.ts';
 import { bend, bendCurve, fill, line, poly, straight, toD, type Art, type Curve, type Pt } from './draw.ts';
-import { grain, GRAIN } from './grain.ts';
+import { floorShade, grain, GRAIN } from './grain.ts';
 import type { Pose } from './pose.ts';
 import { tailWay } from './tail.ts';
 import { TRACED } from './traced.ts';
@@ -62,7 +62,7 @@ function sitting(cat: CatSpec, p: Pose, stage: number): Torso {
     curve: bendCurve(t.body, f), neck, headScale: 1, headRot: 0, slope: (Math.atan2(r[1] - l[1], r[0] - l[0]) * 180) / Math.PI,
     tail: { at: p.tk < 0.001 ? f(...(t.tail.pts[0].slice(0, 2) as Pt)) : mixPt(f(...(t.tail.pts[0].slice(0, 2) as Pt)), [cat.b * 0.72 * wide * tailWay(cat.id), -6], p.tk), rest: true, way: tailWay(cat.id) },
     belly: f((cat.nx + 2) * 0.4, -cat.h * 0.28), marks: [...marks, ...t.lines.map(([d, c, w]) => line(bend(d, f), c, w))],
-    paper: grain(`${cat.id}sit`, t.body, cat.grain, { ...g }), stretch: `scale(${r2((wide + top) / 2)} ${r2(H)})`,
+    paper: [...floorShade(cat.id), ...grain(`${cat.id}sit`, t.body, cat.grain, { ...g })], stretch: `scale(${r2((wide + top) / 2)} ${r2(H)})`,
     back: [], front: p.behind ? [] : t.legs.map((d, i) => fill(bend(d, (x, y) => { const q = f(x, y); return [q[0] + feet[i] * (1 - Math.min(1, -y / 48)), q[1]]; }), cat.legLine)),
     collar: 'band', n: cat.n * top,
   };
